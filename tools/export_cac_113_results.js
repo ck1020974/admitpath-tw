@@ -53,8 +53,14 @@ const rawApply = readJson(path.join(outputs, 'apply113_sieve_rapid.json'), []);
 // 格式：[{ "programCode": "002222", "cell": "文13", "subjects": ["國文"], "score": "13", "note": "..." }]
 // 人工看圖補的整列（OCR 沒讀到的系組）：tools/apply113_manual_rows.json（由 cac_113_review.py import 產生）。
 for (const fix of readJson(path.join(__dirname, 'apply113_manual_rows.json'), [])) {
+  // 篩選級分以人工核對為準；名額與倍率仍沿用 OCR 逐格讀到的值（人工表沒有這兩欄）。
+  const ocrRows = rawApply.filter((row) => row.program_code === fix.programCode);
+  const ocrQuota = ocrRows.length === 1 ? ocrRows[0].quota : null;
+  const ocrMultipliers = ocrRows.map((row) => row.multipliers).find((m) => m && Object.keys(m).length) || {};
   for (let i = rawApply.length - 1; i >= 0; i -= 1) if (rawApply[i].program_code === fix.programCode) rawApply.splice(i, 1);
   rawApply.push({
+    quota: ocrQuota,
+    multipliers: ocrMultipliers,
     program_code: fix.programCode,
     code_source: 'manual',
     school_code: fix.programCode.slice(0, 3),
@@ -116,7 +122,18 @@ for (const rows of groups.values()) {
     unparsed_cells: rows.flatMap((r) => r.unparsed_cells),
     min_confidence: Math.min(...rows.map((r) => r.min_confidence ?? 1)),
     merged_rows: rows.length,
+    // 男女分列或各主修分列：名額相加；倍率取第一個有讀到的列（同系組相同）。
+    quota: rows.every((r) => /^\d+$/.test(r.quota || '')) ? String(rows.reduce((sum, r) => sum + Number(r.quota), 0)) : null,
+    multipliers: rows.map((r) => r.multipliers).find((m) => m && Object.keys(m).length) || {},
   });
+}
+
+// 預計甄試人數＝招生名額×最低篩選倍率（無條件進位）。114/115 官方資料約 97% 符合此規則；
+// 男女分列、有術科或 APCS 的系組不適用，不推算。
+function estimatedInterviewCount(row) {
+  const values = Object.values(row.multipliers || {}).map(Number).filter((v) => v > 0);
+  if (!/^\d+$/.test(row.quota || '') || !values.length || row.merged_rows || row.art_thresholds?.length) return null;
+  return String(Math.ceil(Number(row.quota) * Math.min(...values) - 1e-9));
 }
 const apply = applyRows.map((row) => {
   if (!row.art_thresholds) {
@@ -133,6 +150,10 @@ const apply = applyRows.map((row) => {
     // 系組名來自圖片 OCR，可能有錯字；串接 114/115 時另以代碼與名稱相似度比對。
     departmentNameOcr: clean(row.department_name_ocr),
     genderRequirement: row.gender || '',
+    // 招生名額與篩選倍率：官方圖檔逐格辨識（ocr_apply_sieve_rapid.py 的 CellReader）。
+    ...(row.quota ? { quota: row.quota } : {}),
+    ...(Object.keys(row.multipliers || {}).length ? { screeningMultipliers: row.multipliers } : {}),
+    ...(estimatedInterviewCount(row) ? { expectedSecondStageCount: estimatedInterviewCount(row), expectedSecondStageCountEstimated: true } : {}),
     applySieveResult: ranked.length ? {
       sieveResultStandard: ranked.map((item) => item.label).join('、'),
       sieveResultItems: ranked.map(({ subjects, score, label }) => ({ type: subjects.length > 1 ? 'combined' : 'single', subjects, score, label })),

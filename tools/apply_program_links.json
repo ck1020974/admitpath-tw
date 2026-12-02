@@ -1,0 +1,800 @@
+{
+  "description": "人工確認的個人申請系組更名對照（由 tools/cac_113_review.py import 產生）。",
+  "links": [
+    {
+      "schoolName": "中信金融管理學院",
+      "departmentName": "科技金融學系",
+      "programCode113": "113052",
+      "note": "114 人工智慧學系改名為科技金融學系。113 個申代碼為 113052。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "動物科學保健暨園藝科技學系(動物科學組)",
+      "programCode113": "017242",
+      "note": "動物科學組承接原動物科學系。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "動物科學保健暨園藝科技學系(園藝科技組)",
+      "programCode113": "017232",
+      "note": "園藝科技組承接園藝暨生物技術學系。113 個申代碼為 017232。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "哲學與歷史學系(史學組)",
+      "programCode113": "017042",
+      "note": "115 史學組承接史學系。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "哲學與歷史學系(哲學組)",
+      "programCode113": "017012",
+      "note": "115 哲學組承接哲學系。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "大氣與地質科學系",
+      "programCode113": "017142",
+      "note": "大氣科學系與地質學系整併。以大氣科學系作單一代表。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "政治與經濟學系",
+      "programCode113": "017182",
+      "note": "政治學系與經濟學系整併。以政治學系為代表，勿直接比較篩選門檻。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "教育與學習科技學系",
+      "programCode113": "017512",
+      "note": "114 教育學系更名。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "歐美語文學系",
+      "programCode113": "017072",
+      "note": "英、法、俄文整併。以原英國語文學系為代表。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "紡織科技創新與應用工程學系",
+      "programCode113": "017322",
+      "note": "114 紡織工程學系更名。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "公共行政與國際事務學系（國際與兩岸事務組）",
+      "programCode113": "130162",
+      "note": "公共事務學系國際與兩岸事務組改名。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "公共行政與國際事務學系（行政管理組）",
+      "programCode113": "130172",
+      "note": "公共事務學系行政管理組改名。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "社會工作學系(A組)",
+      "programCode113": "130142",
+      "note": "A 組與原社會學暨社會工作學系同沿革。115 分組，級分須分開比較。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "社會工作學系",
+      "programCode113": "059242",
+      "note": "承接原應用社會學系社會工作組。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "社會工作學系長期照顧管理組",
+      "programCode113": "059252",
+      "note": "長期照顧管理組延續，所屬學系改名。"
+    },
+    {
+      "schoolName": "國立中山大學",
+      "departmentName": "人文暨科技跨領域學系",
+      "programCode113": "027322",
+      "note": "115 同名領域由學士學位學程改制為學系。"
+    },
+    {
+      "schoolName": "國立成功大學",
+      "departmentName": "統計與資料科學學系",
+      "programCode113": "004272",
+      "note": "115 統計學系更名。"
+    },
+    {
+      "schoolName": "國立東華大學",
+      "departmentName": "族群關係與文化學系",
+      "programCode113": "034442",
+      "note": "113 個申同名同碼，原表發現的是缺漏成績。"
+    },
+    {
+      "schoolName": "國立東華大學",
+      "departmentName": "華文文學與創作學系",
+      "programCode113": "034292",
+      "note": "115 華文文學系更名。"
+    },
+    {
+      "schoolName": "國立臺南藝術大學",
+      "departmentName": "藝術史與文化資產學系",
+      "programCode113": "063012",
+      "note": "115 藝術史學系更名。"
+    },
+    {
+      "schoolName": "國立臺灣師範大學",
+      "departmentName": "晨光招生(表演藝術學系)",
+      "programCode113": "002482",
+      "note": "晨光招生組延續，表演藝術學士學位學程改制。"
+    },
+    {
+      "schoolName": "國立臺灣師範大學",
+      "departmentName": "表演藝術學士學位學程",
+      "programCode113": "002502",
+      "note": "113 原一般個申系組 002502。晨光招生屬不同組。"
+    },
+    {
+      "schoolName": "國立臺灣師範大學",
+      "departmentName": "表演藝術學系",
+      "programCode113": "002502",
+      "note": "115 學程改為學系，沿用 113 一般個申系組 002502。"
+    },
+    {
+      "schoolName": "大同大學",
+      "departmentName": "事業與資訊經營學系",
+      "programCode113": "019062",
+      "note": "事業經營與資訊經營合併。取事業經營學系為代表，分數須分年看。"
+    },
+    {
+      "schoolName": "大同大學",
+      "departmentName": "數位媒體設計學系互動媒體設計組",
+      "programCode113": "019102",
+      "note": "114 媒體設計學系更名，互動媒體設計組延續。"
+    },
+    {
+      "schoolName": "大同大學",
+      "departmentName": "數位媒體設計學系數位遊戲設計組",
+      "programCode113": "019112",
+      "note": "114 媒體設計學系更名，數位遊戲設計組延續。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "環境與安全工程學系(永續環境組)",
+      "programCode113": "042082",
+      "note": "原環境工程學系改名後，環境組延續。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "環境與安全工程學系(環境永續組)",
+      "programCode113": "042082",
+      "note": "115 環境永續組延續原環工系環境方向。"
+    },
+    {
+      "schoolName": "實踐大學",
+      "departmentName": "數位多媒體遊戲設計學系互動遊戲設計組(高雄校區)",
+      "programCode113": "050612",
+      "note": "互動遊戲組延續，母系由資訊模擬與設計更名。"
+    },
+    {
+      "schoolName": "實踐大學",
+      "departmentName": "數位多媒體遊戲設計學系遊戲美術設計組(高雄校區)",
+      "programCode113": "050832",
+      "note": "遊戲美術組延續，母系由資訊模擬與設計更名。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "翔飛A組(醫技系、物治系)",
+      "programCode113": "108192",
+      "note": "翔飛 A 組承接同一招生計畫。可分發學系由五系調整為醫技與物治。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "資訊工程學系",
+      "programCode113": "108072",
+      "note": "原醫學資訊學系更名。113 個人申請系組代碼為 108072。"
+    },
+    {
+      "schoolName": "淡江大學",
+      "departmentName": "公共行政暨法律學系",
+      "programCode113": "014272",
+      "note": "115 公共行政學系更名。"
+    },
+    {
+      "schoolName": "淡江大學",
+      "departmentName": "歐洲語文學系俄文組",
+      "programCode113": "014142",
+      "note": "114 俄文組承接 113 年的俄國語文學系。"
+    },
+    {
+      "schoolName": "淡江大學",
+      "departmentName": "歐洲語文學系德文組",
+      "programCode113": "014112",
+      "note": "114 歐洲語文學系德文組承接德國語文學系。"
+    },
+    {
+      "schoolName": "淡江大學",
+      "departmentName": "歐洲語文學系法文組",
+      "programCode113": "014102",
+      "note": "114 歐洲語文學系法文組承接法國語文學系。"
+    },
+    {
+      "schoolName": "淡江大學",
+      "departmentName": "歐洲語文學系西文組",
+      "programCode113": "014122",
+      "note": "114 歐洲語文學系西文組承接西班牙語文學系。"
+    },
+    {
+      "schoolName": "淡江大學",
+      "departmentName": "統計與資料科學學系",
+      "programCode113": "014242",
+      "note": "114 統計學系更名。"
+    },
+    {
+      "schoolName": "真理大學",
+      "departmentName": "國際經營與貿易學系",
+      "programCode113": "079262",
+      "note": "114 國際企業與貿易學系更名。"
+    },
+    {
+      "schoolName": "真理大學",
+      "departmentName": "國際經營與貿易學系(青年儲蓄帳戶組)",
+      "programCode113": "079272",
+      "note": "國企與貿易系更名，延續青年儲蓄帳戶組。"
+    },
+    {
+      "schoolName": "義守大學",
+      "departmentName": "國際傳媒與娛樂管理英語學士學位學程(國際學院)",
+      "programCode113": "045322",
+      "note": "114 由國際傳媒與娛樂管理學系改為英語學士學位學程。"
+    },
+    {
+      "schoolName": "臺北市立大學",
+      "departmentName": "公共事務學系",
+      "programCode113": "035082",
+      "note": "115 社會暨公共事務學系更名。"
+    },
+    {
+      "schoolName": "臺北市立大學",
+      "departmentName": "數據科學與數學系",
+      "programCode113": "035132",
+      "note": "115 數學系更名。"
+    },
+    {
+      "schoolName": "輔仁大學",
+      "departmentName": "圖書資訊學系",
+      "programCode113": "020102",
+      "note": "113 有同名同碼的個人申請紀錄。原表漏了篩選級分。"
+    },
+    {
+      "schoolName": "輔仁大學",
+      "departmentName": "心理學系",
+      "programCode113": "020642",
+      "note": "113 個申為心理學系 020642。臨床心理學系另列。"
+    },
+    {
+      "schoolName": "輔仁大學",
+      "departmentName": "餐旅管理學系",
+      "programCode113": "020462",
+      "note": "113 為餐旅管理學系 020462。114 的同碼另屬兒童與家庭學系。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "應用中文與華語文教學系文教傳播組（桃園校區）",
+      "programCode113": "046222",
+      "note": "文教傳播組承接應用中國文學系語文傳播組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "應用中文與華語文教學系語文創作組（桃園校區）",
+      "programCode113": "046232",
+      "note": "語文創作組延續，母系整併更名。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "智慧醫療與永續管理學系健康永續管理組（桃園校區）",
+      "programCode113": "046562",
+      "note": "原醫療資訊與管理學系健康產業管理組，115 調整為健康永續管理組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "資訊應用與金融保險學系資訊組（臺北校區）",
+      "programCode113": "046082",
+      "note": "資訊組承接原風險管理與保險學系資訊應用組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "資訊應用與金融保險學系金融組（臺北校區）",
+      "programCode113": "046072",
+      "note": "114 金融組承接 113 保險金融行銷組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "都市設計與永續發展學系智慧城市與無人機應用組（桃園校區）",
+      "programCode113": "046322",
+      "note": "都市規劃與防災學系更名，智慧城市與無人機應用組延續。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "都市設計與永續發展學系都市更新與土地開發組（桃園校區）",
+      "programCode113": "046332",
+      "note": "都市規劃與防災學系更名，都市更新與土地開發組延續。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "金融科技應用學系（桃園校區）",
+      "programCode113": "046442",
+      "note": "金融科技應用學士學位學程改為學系。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "金融科技應用學系（青年儲蓄帳戶組．桃園校區）",
+      "programCode113": "046652",
+      "note": "原學程改為學系，青年儲蓄帳戶組延續。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "電機工程學系（桃園校區）",
+      "programCode113": "046512",
+      "note": "電子與電通等系整併。以原電子工程半導體光電組為代表。"
+    },
+    {
+      "schoolName": "靜宜大學",
+      "departmentName": "行銷與數位經營管理學系",
+      "programCode113": "018162",
+      "note": "114 企業管理學系更名。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 聽力暨語言治療學系聽力組",
+      "programCode113": "152032",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 聽力暨語言治療學系聽力組(薪傳組)",
+      "programCode113": "152092",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 聽力暨語言治療學系聽力組(青年儲蓄帳戶組)",
+      "programCode113": "152122",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 聽力暨語言治療學系語言組",
+      "programCode113": "152042",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 視光學系",
+      "programCode113": "152052",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 視光學系(薪傳組)",
+      "programCode113": "152102",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 護理學系",
+      "programCode113": "152022",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 護理學系(薪傳組)",
+      "programCode113": "152082",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 醫學檢驗暨再生醫學學系",
+      "programCode113": "152062",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 醫學檢驗暨再生醫學學系(薪傳組)",
+      "programCode113": "152112",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 醫學系",
+      "programCode113": "152012",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "馬偕醫學院",
+      "departmentName": "馬偕醫學大學 醫學系(薪傳組)",
+      "programCode113": "152072",
+      "note": "114 校名改為馬偕醫學大學，原招生組沿用。"
+    },
+    {
+      "schoolName": "高雄醫學大學",
+      "departmentName": "薪火招生(牙醫學系)",
+      "programCode113": "007242",
+      "note": "薪火招生 A2 牙醫學系改為同系薪火招生。"
+    },
+    {
+      "schoolName": "高雄醫學大學",
+      "departmentName": "薪火招生(藥學系)",
+      "programCode113": "007252",
+      "note": "薪火招生 A3 藥學系改為同系薪火招生。"
+    },
+    {
+      "schoolName": "高雄醫學大學",
+      "departmentName": "薪火招生(醫學系)",
+      "programCode113": "007232",
+      "note": "薪火招生 A1 醫學系改為同系薪火招生。"
+    },
+    {
+      "schoolName": "高雄醫學大學",
+      "departmentName": "薪火招生C組(應化、醫化與香粧品學系)",
+      "programCode113": "007272",
+      "note": "薪火招生 C 組延續，但組內學系異動，門檻須分年查。"
+    },
+    {
+      "schoolName": "中國文化大學",
+      "departmentName": "家庭科學系",
+      "programCode113": "017272",
+      "note": "115 生活應用科學系更名為家庭科學系。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "語文學系(應用英日語組)",
+      "programCode113": "130122",
+      "note": "114 外文英日組併入語文學系。113 個申代碼 130122。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "語文學系(應用英韓語組)",
+      "programCode113": "130132",
+      "note": "114 外文英韓組併入語文學系。113 個申代碼 130132。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "語文學系(華語文創組)",
+      "programCode113": "130092",
+      "note": "114 中文與外文兩系整併。華語文創組對應原中國文學與應用學系。"
+    },
+    {
+      "schoolName": "國立清華大學",
+      "departmentName": "環境與文化資源學系",
+      "programCode113": "011112",
+      "note": "環境與文化資源學系承接竹師教育學院學士班乙組（永續發展教育組）。"
+    },
+    {
+      "schoolName": "國立臺灣大學",
+      "departmentName": "中國文學系",
+      "programCode113": "001012",
+      "note": "113 同校、同系、同一個申招生代碼。原表漏抓最低篩選級分。"
+    },
+    {
+      "schoolName": "國立臺灣大學",
+      "departmentName": "人類學系",
+      "programCode113": "001052",
+      "note": "113 同校、同系、同一個申招生代碼。原表漏抓最低篩選級分。"
+    },
+    {
+      "schoolName": "國立臺灣大學",
+      "departmentName": "哲學系",
+      "programCode113": "001042",
+      "note": "113 同校、同系、同一個申招生代碼。原表漏抓最低篩選級分。"
+    },
+    {
+      "schoolName": "國立臺灣大學",
+      "departmentName": "圖書資訊學系",
+      "programCode113": "001062",
+      "note": "113 同校、同系、同一個申招生代碼。原表漏抓最低篩選級分。"
+    },
+    {
+      "schoolName": "國立臺灣大學",
+      "departmentName": "外國語文學系",
+      "programCode113": "001022",
+      "note": "113 同校、同系、同一個申招生代碼。原表漏抓最低篩選級分。"
+    },
+    {
+      "schoolName": "國立臺灣大學",
+      "departmentName": "日本語文學系",
+      "programCode113": "001072",
+      "note": "113 同校、同系、同一個申招生代碼。原表漏抓最低篩選級分。"
+    },
+    {
+      "schoolName": "國立臺灣大學",
+      "departmentName": "歷史學系",
+      "programCode113": "001032",
+      "note": "113 同校、同系、同一個申招生代碼。原表漏抓最低篩選級分。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "外語暨新興科技應用學系",
+      "programCode113": "108162",
+      "note": "原外國語文學系更名。113 一般組代碼為 108162。"
+    },
+    {
+      "schoolName": "輔仁大學",
+      "departmentName": "人文與社區創新學士學位學程",
+      "programCode113": "020042",
+      "note": "113 個申有同名同碼的招生紀錄。原表漏資料。"
+    },
+    {
+      "schoolName": "輔仁大學",
+      "departmentName": "營養科學系",
+      "programCode113": "020502",
+      "note": "113 個申有同名招生紀錄，當年代碼 020502。"
+    }
+  ],
+  "confirmedNew": [
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "社會工作學系(B組)",
+      "note": "115 同系新分 B 組。113 無獨立 B 組。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "社會工作學系醫務社會工作組",
+      "note": "115 新設醫務社工招生分組。原生死學系社會工作組屬另一系。"
+    },
+    {
+      "schoolName": "國立中山大學",
+      "departmentName": "護理學系",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "國立彰化師範大學",
+      "departmentName": "智慧車輛工程學系",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "國立臺東大學",
+      "departmentName": "護理學系",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "AI創新設計學士學位學程(創新數位媒體組)",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "AI創新設計學士學位學程(商業視覺設計組)",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "半導體學士學位學程",
+      "note": "承接 114 新開的半導體學程。113 個申無對應學程。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "環境與安全工程學系(安全科技組)",
+      "note": "環工系更名後的安全科技組。113 無同名獨立招生組。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "環境與安全工程學系(青年儲蓄帳戶組)",
+      "note": "青年儲蓄帳戶為獨立招生名額。原表所列環工為一般組。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "經營管理學系",
+      "note": "原屬慈濟科大，合校後新增此大學申請入學系組。113 無同一組。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "翔飛B組(藥學系)",
+      "note": "115 以翔飛特殊組招生。113 一般組的代碼不可沿用。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "翔飛C組(護理學系)",
+      "note": "115 以翔飛特殊組招生。113 一般組的代碼不可沿用。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "資訊科技與管理學系",
+      "note": "原屬慈濟科大，合校後新增此大學申請入學系組。113 無同一組。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "醫務暨健康管理學系",
+      "note": "原屬慈濟科大，合校後新增此大學申請入學系組。113 無同一組。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "醫學影像暨放射科學系",
+      "note": "原屬慈濟科大，合校後新增此大學申請入學系組。113 無同一組。"
+    },
+    {
+      "schoolName": "義守大學",
+      "departmentName": "視覺藝術與設計學系",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "逢甲大學",
+      "departmentName": "澳洲新南威爾斯大學設計雙學士學位學程",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "逢甲大學",
+      "departmentName": "澳洲昆士蘭大學電機工程雙學士學位學程",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "逢甲大學",
+      "departmentName": "金融學院學士班",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "智慧醫療與永續管理學系（青年儲蓄帳戶組．桃園校區）",
+      "note": "115 青年儲蓄帳戶為獨立招生組。原表兩個候選都屬其他系組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "資訊應用與金融保險學系（青年儲蓄帳戶組．臺北校區）",
+      "note": "青年儲蓄帳戶為獨立招生組。原表的桃園應英青年組屬其他系。"
+    },
+    {
+      "schoolName": "長榮大學",
+      "departmentName": "營建工程安全學士學位學程",
+      "note": "114 新設營建工程安全學程。消防安全學程仍另列。"
+    },
+    {
+      "schoolName": "靜宜大學",
+      "departmentName": "人工智慧應用學系(APCS組)",
+      "note": "114 為人工智慧應用學系的 APCS 獨立組。113 所列 APCS 組屬其他學系。"
+    },
+    {
+      "schoolName": "靜宜大學",
+      "departmentName": "人工智慧應用學系(資安組)",
+      "note": "114 新的資安招生組。113 所列資訊管理學系人工智慧應用組為不同系。"
+    },
+    {
+      "schoolName": "高雄醫學大學",
+      "departmentName": "薪火招生(運動醫學系)",
+      "note": "115 獨立的運醫薪火招生組。113 運醫原在多系 C 組內。"
+    },
+    {
+      "schoolName": "中原大學",
+      "departmentName": "半導體產業學士學位學程",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "亞洲大學",
+      "departmentName": "人工智慧學系(資安組)",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "亞洲大學",
+      "departmentName": "半導體學士學位學程",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "人工智慧技術與應用學士學位學程",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "公共行政與國際事務學系（宗教事務組）",
+      "note": "宗教事務為新招生分組。113 公共事務原有國際與行政兩組。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "公共行政與國際事務學系（科技應用與地方創生組）",
+      "note": "科技應用與地方創生為新招生分組。113 公共事務原有國際與行政兩組。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "語文學系（歷史與文化傳播組）",
+      "note": "114 語文學系新增歷史與文化傳播組。原歷史學系仍是另一招生系組。"
+    },
+    {
+      "schoolName": "佛光大學",
+      "departmentName": "運動與健康促進管理學士學位學程",
+      "note": "原為管理學院學程，113 採單獨招生。114 更名並列入個人申請。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "半導體應用學士學位學程IC製程組",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "半導體應用學士學位學程IC設計組",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "半導體應用學士學位學程封裝與材料組",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "音樂跨域設計與藝術管理學士學位學程展演創作組",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "南華大學",
+      "departmentName": "音樂跨域設計與藝術管理學士學位學程藝術管理組",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "國立中央大學",
+      "departmentName": "法律與政府學系",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "國立中正大學",
+      "departmentName": "機械工程國際學士學位學程",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "國立臺中教育大學",
+      "departmentName": "全校不分系學士學位學程",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "國立臺北教育大學",
+      "departmentName": "台灣語言與文化學系",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "半導體學士學位學程(半導體製程組)",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "大葉大學",
+      "departmentName": "半導體學士學位學程(半導體設備組)",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "慈濟大學",
+      "departmentName": "資訊工程學系(APCS組)",
+      "note": "115 資訊工程系新增 APCS 獨立組。113 醫學資訊學系為一般組。"
+    },
+    {
+      "schoolName": "輔仁大學",
+      "departmentName": "跨領域全英語學士學位學程",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "人工智慧應用暨管理學士學位學程（臺北校區）",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "銘傳大學",
+      "departmentName": "傳播學院全媒體大一不分系學士班（臺北校區）",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "靜宜大學",
+      "departmentName": "晶片設計學士學位學程",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "靜宜大學",
+      "departmentName": "晶片設計學士學位學程(資安組)",
+      "note": "115 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "靜宜大學",
+      "departmentName": "智慧媒體與創新科技應用學士學位學程",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    },
+    {
+      "schoolName": "靜宜大學",
+      "departmentName": "永續環境與智慧科技學士學位學程",
+      "note": "114 年新增學系、學程或招生組。113 年此管道無同一系組。"
+    }
+  ]
+}
