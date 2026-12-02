@@ -75,6 +75,17 @@ node tools/run_tests.js
 - 116 學年度：特殊選才 746 筆（2,288 名）、資安外加 34 筆（89 名），依教育部兩份招生資訊附件匯入；特殊選才入口預設顯示 116 年度，115 年度仍可查詢。
 - 115 學年度：個人申請、繁星推薦
 - 114 學年度：個人申請、繁星推薦、分發入學
+- 113 學年度：分發入學最低錄取分數（`site/data/distribution_results_113.json`，1,839 系組），供趨勢分析，尚未接到網站查詢畫面。個人申請篩選結果與繁星錄取標準：甄選會已關閉 113 學年度檔案（回傳 403），尚未收錄。
+
+### 113–115 分發入學趨勢
+
+```powershell
+npm install --no-save pdfjs-dist@4.10.38
+node tools/parse_uac_distribution_pdf.mjs <113_result_school_data.pdf> 113 site/data/distribution_results_113.json
+node tools/build_distribution_trends.js
+```
+
+`build_distribution_trends.js` 以校名＋系組名串接三年資料（分發每年重編代碼），輸出 `site/data/distribution_trends_113_115.json`；`sameWeightsAcrossYears` 為 false 表示三年採計或加權不同，總分不宜直接比較。缺少系組的推測原因寫在 `docs/audits/113-115-distribution-coverage.md` 與 `.csv`。校名更改在程式內的 `SCHOOL_ALIASES` 維護。
 
 資料以大學甄選入學委員會、考試分發委員會等公開資料為基礎整理；正式使用前仍應以各招生簡章與官方公告為準。
 
