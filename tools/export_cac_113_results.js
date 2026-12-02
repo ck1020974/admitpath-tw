@@ -52,10 +52,15 @@ const rawApply = readJson(path.join(outputs, 'apply113_sieve_rapid.json'), []);
 // 人工判讀的格子（OCR 只讀到「文13」等無法判斷的情況）：tools/apply113_manual_cells.json
 // 格式：[{ "programCode": "002222", "cell": "文13", "subjects": ["國文"], "score": "13", "note": "..." }]
 // 人工看圖補的整列（OCR 沒讀到的系組）：tools/apply113_manual_rows.json（由 cac_113_review.py import 產生）。
-for (const fix of readJson(path.join(__dirname, 'apply113_manual_rows.json'), [])) {
-  // 篩選級分以人工核對為準；名額與倍率仍沿用 OCR 逐格讀到的值（人工表沒有這兩欄）。
+// 另有手動維護的覆寫：tools/apply113_manual_overrides.json（看圖核對整列，含名額；不會被 review import 覆蓋）。
+const manualRows = [
+  ...readJson(path.join(__dirname, 'apply113_manual_rows.json'), []),
+  ...readJson(path.join(__dirname, 'apply113_manual_overrides.json'), []),
+];
+for (const fix of manualRows) {
+  // 篩選級分以人工核對為準；名額與倍率沒有人工值時，沿用 OCR 逐格讀到的值。
   const ocrRows = rawApply.filter((row) => row.program_code === fix.programCode);
-  const ocrQuota = ocrRows.length === 1 ? ocrRows[0].quota : null;
+  const ocrQuota = fix.quota || (ocrRows.length === 1 ? ocrRows[0].quota : null);
   const ocrMultipliers = ocrRows.map((row) => row.multipliers).find((m) => m && Object.keys(m).length) || {};
   for (let i = rawApply.length - 1; i >= 0; i -= 1) if (rawApply[i].program_code === fix.programCode) rawApply.splice(i, 1);
   rawApply.push({

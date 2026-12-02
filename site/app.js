@@ -6278,7 +6278,7 @@ function starTrendHtml(record) {
 
 // 各管道 113–115 趨勢檔（依校名＋系組名串接，系組代碼改變也對得上）；第一次打開該管道詳情才下載。
 // 趨勢檔另有版本號：更新趨勢資料時改 TREND_VERSION，瀏覽器就會重新下載，不必讓整份核心資料重抓。
-const TREND_VERSION = "20261202-apply113quota";
+const TREND_VERSION = "20261202-fju-apcs";
 const TREND_FILES = {
   personal_application: `./data/apply_trends_113_115.json?t=${TREND_VERSION}`,
   star_recommendation: `./data/star_trends_113_115.json?t=${TREND_VERSION}`,

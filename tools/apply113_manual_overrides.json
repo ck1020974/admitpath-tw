@@ -1,0 +1,39 @@
+[
+  {
+    "programCode": "020252",
+    "schoolName": "輔仁大學",
+    "departmentName": "資訊工程學系APCS組",
+    "quota": "2",
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["APCS識讀", "APCS實作"], "score": "6" },
+      { "subjects": ["國文", "英文", "數A"], "score": "28" }
+    ],
+    "note": "2026-12-02 依官方圖檔 020.png【APCS組】核對（OCR 未讀到名額）。"
+  },
+  {
+    "programCode": "020302",
+    "schoolName": "輔仁大學",
+    "departmentName": "電機工程學系APCS組",
+    "quota": "5",
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["APCS識讀", "APCS實作"], "score": "5" },
+      { "subjects": ["英文", "數A", "自然"], "score": "24" }
+    ],
+    "note": "2026-12-02 依官方圖檔核對：OCR 把 020302 與 020572 兩列合成一列，分數混在一起。"
+  },
+  {
+    "programCode": "020572",
+    "schoolName": "輔仁大學",
+    "departmentName": "資訊管理學系APCS組",
+    "quota": "4",
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["APCS識讀", "APCS實作"], "score": "4" },
+      { "subjects": ["國文", "數B"], "score": "14" },
+      { "subjects": ["英文"], "score": "5" }
+    ],
+    "note": "2026-12-02 依官方圖檔核對：分數原被併入 020302；OCR 把音樂系一列誤讀成 020572。"
+  }
+]
