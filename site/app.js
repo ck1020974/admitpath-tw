@@ -6271,7 +6271,7 @@ function starTrendHtml(record) {
 
 // 各管道 113–115 趨勢檔（依校名＋系組名串接，系組代碼改變也對得上）；第一次打開該管道詳情才下載。
 // 趨勢檔另有版本號：更新趨勢資料時改 TREND_VERSION，瀏覽器就會重新下載，不必讓整份核心資料重抓。
-const TREND_VERSION = "20261203-renames";
+const TREND_VERSION = "20261203-codefix";
 const TREND_FILES = {
   personal_application: `./data/apply_trends_113_115.json?t=${TREND_VERSION}`,
   star_recommendation: `./data/star_trends_113_115.json?t=${TREND_VERSION}`,
@@ -6308,10 +6308,15 @@ function trendPeersByYear(record, years, fromTrendRow) {
   const program = trendProgram(record);
   const sameCode = channelProgramPeers(record);
   const byYear = new Map(years.map((year) => {
+    // 代碼每年可能重新分配（例如 114 的 134232 和 115 的 134232 是不同系組），
+    // 有趨勢檔對應時一律以它為準；沒有對應的系組才退回用同代碼找。
     const linkedCode = program?.years?.[year]?.programCode;
-    const found = sameCode.find((item) => Number(item.year) === year)
-      || (linkedCode && (state.recordsByChannelProgram?.get(`${record.channelKey}|${linkedCode}`) || []).find((item) => Number(item.year) === year))
-      || (program?.years?.[year] ? { year, fromTrendFile: true, ...fromTrendRow(program.years[year]) } : null);
+    // 趨勢檔還沒載入時先不顯示其他年度（載入後會重畫），避免先閃出別系的資料。
+    const indexLoaded = Boolean(state.trendIndexes[record.channelKey]);
+    const found = program
+      ? ((linkedCode && (state.recordsByChannelProgram?.get(`${record.channelKey}|${linkedCode}`) || []).find((item) => Number(item.year) === year))
+        || (program.years?.[year] ? { year, fromTrendFile: true, ...fromTrendRow(program.years[year]) } : null))
+      : indexLoaded ? sameCode.find((item) => Number(item.year) === year) : null;
     return [year, found || null];
   }));
   byYear.set(Number(record.year), record);
