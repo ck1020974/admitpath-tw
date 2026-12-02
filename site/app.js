@@ -6207,7 +6207,7 @@ function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [
     <div class="trend-head"><h3>${escapeHtml(title)}</h3>${tags ? `<div class="trend-tags">${tags}</div>` : ""}</div>
     <div class="trend-scroll"><table class="trend-table">
       <colgroup><col class="trend-label-col">${years.map(() => "<col>").join("")}</colgroup>
-      <thead><tr><th></th>${years.map((year) => `<th scope="col" class="${year === currentYear ? "is-current" : ""}">${year}</th>`).join("")}</tr></thead>
+      <thead><tr><th></th>${years.map((year) => `<th scope="col" class="${year === currentYear ? "is-current" : ""}"><span class="trend-cell"><span class="trend-val">${year}</span><span class="trend-slot"></span></span></th>`).join("")}</tr></thead>
       <tbody>${body}</tbody>
     </table></div>
     ${notes.length ? `<p class="stage-note">${notes.map(escapeHtml).join("；")}</p>` : ""}

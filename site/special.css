@@ -199,15 +199,16 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
 .trend-na { color: var(--subtle); }
 .trend-mul { display: block; color: var(--muted); font-size: 11px; font-weight: 600; }
 /* 數字靠右對齊；增減固定放在右側 38px 的欄位，有無箭頭都不影響數字位置 */
-.trend-cell { display: inline-grid; grid-template-columns: auto 38px; column-gap: 3px; align-items: baseline; }
-.trend-cell .trend-val { text-align: right; }
+/* 年份表頭和數字共用同一種格子：固定寬度的數字框（置中）＋右側箭頭欄，中心線一致 */
+.trend-cell { display: inline-grid; grid-template-columns: 52px 38px; column-gap: 3px; align-items: baseline; }
+.trend-cell .trend-val { text-align: center; white-space: nowrap; }
+.trend-table thead .trend-val { font-size: 12px; font-weight: 700; color: inherit; }
 .trend-slot { text-align: left; white-space: nowrap; }
 .trend-delta { color: var(--muted); font-size: 11px; font-weight: 700; }
 /* ▲ 紅、▼ 綠（只看方向，名額和分數一致） */
 .trend-delta.is-up { color: #c0392b; }
 .trend-delta.is-down { color: #2e8b57; }
 /* 年份表頭和數字對齊：留出右側增減欄位的寬度 */
-.trend-table thead th:not(:first-child) { padding-right: calc(10px + 38px + 3px); }
 .trend-table tr.trend-divider th { padding: 14px 10px 4px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; background: transparent; }
 .trend-table tr.trend-divider th { text-align: left; }
 
@@ -215,8 +216,7 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
   .trend-table .trend-label-col { width: 30%; }
   .trend-table th, .trend-table td { padding: 8px 6px; font-size: 13px; }
   .trend-val { font-size: 14px; }
-  .trend-cell { grid-template-columns: auto 32px; column-gap: 2px; }
-  .trend-table thead th:not(:first-child) { padding-right: calc(6px + 32px + 2px); }
+  .trend-cell { grid-template-columns: 42px 30px; column-gap: 2px; }
 }
 
 /* 繁星學群標籤、分發檢定 */
