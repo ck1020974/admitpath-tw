@@ -21,13 +21,13 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="YUHSIN 祐馨升學網：校系查詢、落點分析、十八學群、追蹤清單">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="./styles.css?v=20261106-channel-row">
-  <link rel="stylesheet" href="./special.css?v=20261105-closing">
+  <link rel="stylesheet" href="./styles.css?v=20261202-detail">
+  <link rel="stylesheet" href="./special.css?v=20261202-detail">
   <link rel="stylesheet" href="./support.css?v=20261106-buttons">
   <link rel="stylesheet" href="./workbench.css?v=20261106-buttons">
   <link rel="stylesheet" href="./layout.css?v=20261106-buttons">
   <link rel="stylesheet" href="./student-account.css?v=20261123-menu">
-  <link rel="stylesheet" href="./mobile.css?v=20261120-mobile">
+  <link rel="stylesheet" href="./mobile.css?v=20261202-detail">
 </head>
 <body data-active-view="overview">
   <div class="app-shell">
@@ -507,14 +507,23 @@
 
   <aside class="detail-drawer" id="detailDrawer" aria-hidden="true">
     <div class="drawer-head">
-      <div>
+      <div class="drawer-title">
         <p class="eyebrow" id="detailMeta">校系詳情</p>
         <h2 id="detailTitle">--</h2>
       </div>
+      <div class="detail-nav" id="detailNav" hidden>
+        <button class="icon-button" type="button" id="detailPrevButton" aria-label="上一筆" title="上一筆（←）">‹</button>
+        <span class="detail-nav-pos" id="detailNavPos" aria-live="polite"></span>
+        <button class="icon-button" type="button" id="detailNextButton" aria-label="下一筆" title="下一筆（→）">›</button>
+      </div>
       <button class="solid-button detail-compare-button" id="detailCompareButton" data-drawer-compare>加入追蹤</button>
-      <button class="icon-button" id="closeDrawerButton" aria-label="關閉">×</button>
+      <button class="icon-button detail-close" id="closeDrawerButton" aria-label="關閉">×</button>
     </div>
     <div class="drawer-body" id="detailBody"></div>
+    <div class="drawer-foot" id="detailFoot">
+      <a class="ghost-button detail-foot-link" id="detailOfficialLink" href="#" target="_blank" rel="noopener" hidden>官方簡章</a>
+      <button class="solid-button detail-compare-button" type="button" data-drawer-compare>加入追蹤</button>
+    </div>
   </aside>
 
   <aside class="advanced-filter-drawer" id="advancedFilterDrawer" aria-hidden="true">
@@ -569,7 +578,7 @@
   <script src="./admission-catalog.js?v=20261105-school-merge"></script>
   <script src="./explorer-link.js?v=20261023-intros"></script>
   <script src="./group-introductions.js?v=20261023-intros"></script>
-  <script src="./app.js?v=20261120-mobile"></script>
+  <script src="./app.js?v=20261202-detail"></script>
   <script src="./back-to-top.js?v=20261030-2"></script>
 </body>
 </html>

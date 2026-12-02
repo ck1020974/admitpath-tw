@@ -1286,6 +1286,11 @@ function bindElements() {
     "detailTitle",
     "detailCompareButton",
     "detailBody",
+    "detailNav",
+    "detailNavPos",
+    "detailPrevButton",
+    "detailNextButton",
+    "detailOfficialLink",
     "advancedFilterDrawer",
     "advancedFilterBody",
     "advancedFilterSummary",
@@ -1369,9 +1374,24 @@ function bindEvents() {
     const retry = event.target.closest("[data-retry-detail]");
     if (retry) openDetail(retry.dataset.retryDetail);
   });
-  document.getElementById("detailCompareButton").addEventListener("click", () => {
+  document.querySelectorAll("[data-drawer-compare]").forEach((button) => button.addEventListener("click", () => {
     const id = els.detailCompareButton.dataset.recordId;
     if (id) toggleCompare(id);
+  }));
+  // 上一筆／下一筆：順序取自使用者點進來的那個清單（校系查詢、落點分析、追蹤清單各自的排序）。
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-detail], [data-detail-card], [data-placement-detail]");
+    if (!trigger || els.detailDrawer.contains(trigger)) return;
+    state.detailSequence = detailSequenceFrom(trigger);
+  }, true);
+  els.detailPrevButton?.addEventListener("click", () => stepDetail(-1));
+  els.detailNextButton?.addEventListener("click", () => stepDetail(1));
+  document.addEventListener("keydown", (event) => {
+    if (!state.openDetailId || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest?.("input, select, textarea, [contenteditable]")) return;
+    if (event.key === "ArrowLeft") stepDetail(-1);
+    else if (event.key === "ArrowRight") stepDetail(1);
+    else if (event.key === "Escape") closeDrawer();
   });
   document.getElementById("closeAdvancedFiltersButton").addEventListener("click", closeAdvancedFilters);
   document.addEventListener("pointerdown", (event) => {
@@ -1521,7 +1541,14 @@ function buildRecordIndexes() {
   state.recordsBySchool = new Map();
   state.techSchoolKeys = new Set();
   state.groupRowRecords = new WeakMap();
+  // 詳情頁近三年趨勢：同管道、同志願代碼的各年度資料。
+  state.recordsByChannelProgram = new Map();
   state.records.forEach((record) => {
+    if (record.programCode && !record.specialSelection) {
+      const key = `${record.channelKey}|${record.programCode}`;
+      if (!state.recordsByChannelProgram.has(key)) state.recordsByChannelProgram.set(key, []);
+      state.recordsByChannelProgram.get(key).push(record);
+    }
     const schoolKey = normalize(record.schoolName);
     if (!state.recordsBySchool.has(schoolKey)) state.recordsBySchool.set(schoolKey, []);
     state.recordsBySchool.get(schoolKey).push(record);
@@ -5667,10 +5694,28 @@ function openDetail(id) {
   els.detailTitle.textContent = `${record.schoolName} ${record.departmentName}`;
   els.detailCompareButton.dataset.recordId = record.id;
   updateDetailCompareButton(record.id);
+  updateDetailNav(record.id);
+  updateDetailOfficialLink(record);
+  markDetailCurrent(record.id);
   const needsDetail = record.detailChunk !== undefined && !record.detailLoaded;
   els.detailBody.innerHTML = needsDetail
     ? `<div class="empty-state detail-loading" role="status">正在載入校系詳情…</div>`
     : detailHtml(record, result);
+  els.detailBody.scrollTop = 0;
+  // 近三年趨勢檔第一次用到才下載，載好後重畫這一筆（捲動位置保留）。
+  if (TREND_FILES[record.channelKey] && !record.specialSelection && !state.trendIndexes[record.channelKey]) {
+    ensureTrendIndex(record.channelKey)
+      .then(() => {
+        if (state.openDetailId !== record.id || (record.detailChunk !== undefined && !record.detailLoaded)) return;
+        const top = els.detailBody.scrollTop;
+        els.detailBody.innerHTML = detailHtml(record, result);
+        els.detailBody.scrollTop = top;
+      })
+      .catch(() => {
+        if (state.openDetailId !== record.id) return;
+        els.detailBody.querySelector(".trend-card .stage-note")?.replaceChildren("近三年資料暫時無法載入，請稍後再試。");
+      });
+  }
   const drawerWasOpen = Boolean(state.openDetailId);
   els.detailDrawer.classList.add("open");
   els.detailDrawer.setAttribute("aria-hidden", "false");
@@ -5683,7 +5728,9 @@ function openDetail(id) {
   if (!needsDetail) return;
   loadRecordDetail(record)
     .then(() => {
-      if (state.openDetailId === record.id) els.detailBody.innerHTML = detailHtml(record, result);
+      if (state.openDetailId !== record.id) return;
+      els.detailBody.innerHTML = detailHtml(record, result);
+      updateDetailOfficialLink(record);
     })
     .catch(() => {
       if (state.openDetailId !== record.id) return;
@@ -5700,14 +5747,64 @@ function openDetail(id) {
 function updateDetailCompareButton(id) {
   if (!els.detailCompareButton) return;
   const included = state.compare.some((item) => item.id === id);
-  els.detailCompareButton.textContent = included ? "已加入追蹤" : "加入追蹤";
-  els.detailCompareButton.classList.toggle("is-added", included);
+  document.querySelectorAll("[data-drawer-compare]").forEach((button) => {
+    button.textContent = included ? "已加入追蹤" : "加入追蹤";
+    button.classList.toggle("is-added", included);
+  });
+}
+
+const DETAIL_TRIGGER_SELECTOR = "[data-detail], [data-detail-card], [data-placement-detail]";
+
+function detailSequenceFrom(trigger) {
+  const scope = trigger.closest("section[id$='View'], #compareGrid, main") || document.body;
+  const ids = [...scope.querySelectorAll(DETAIL_TRIGGER_SELECTOR)]
+    .map((el) => el.dataset.detail || el.dataset.detailCard || el.dataset.placementDetail)
+    .filter(Boolean);
+  return [...new Set(ids)];
+}
+
+function updateDetailNav(id) {
+  if (!els.detailNav) return;
+  const sequence = state.detailSequence || [];
+  const index = sequence.indexOf(id);
+  const usable = index >= 0 && sequence.length > 1;
+  els.detailNav.hidden = !usable;
+  if (!usable) return;
+  els.detailNavPos.textContent = `${index + 1} / ${sequence.length}`;
+  els.detailPrevButton.disabled = index === 0;
+  els.detailNextButton.disabled = index === sequence.length - 1;
+}
+
+function stepDetail(delta) {
+  const sequence = state.detailSequence || [];
+  const index = sequence.indexOf(state.openDetailId);
+  const nextId = index >= 0 ? sequence[index + delta] : "";
+  if (!nextId) return;
+  openDetail(nextId);
+  document.querySelector(".is-detail-current")?.scrollIntoView({ block: "nearest" });
+}
+
+// 清單上標示目前開著的這一筆；切換上下筆時清單也跟著捲到這一筆。
+function markDetailCurrent(id) {
+  document.querySelectorAll(".is-detail-current").forEach((el) => el.classList.remove("is-detail-current"));
+  if (!id) return;
+  const trigger = document.querySelector(`[data-detail-card="${CSS.escape(id)}"], [data-detail="${CSS.escape(id)}"], [data-placement-detail="${CSS.escape(id)}"]`);
+  (trigger?.closest(".rec-row, [data-detail-card]") || trigger)?.classList.add("is-detail-current");
+}
+
+function updateDetailOfficialLink(record) {
+  const link = els.detailOfficialLink;
+  if (!link) return;
+  const url = record.detailUrl || record.specialSelection?.url || record.sourceUrl || "";
+  link.hidden = !url;
+  if (url) link.href = url;
 }
 
 function closeDrawer() {
   els.detailDrawer.classList.remove("open");
   els.detailDrawer.setAttribute("aria-hidden", "true");
   state.openDetailId = "";
+  markDetailCurrent("");
   if (state.applyingRoute) return;
   if (state.detailInHistory && window.history?.back) {
     state.detailInHistory = false;
@@ -5935,6 +6032,467 @@ function detailFooterHtml(links, note) {
   return `<p class="sp-footnote">${list.map(([label, url]) => `<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`).join("・")}${list.length && note ? "<br>" : ""}${note ? escapeHtml(note) : ""}</p>`;
 }
 
+// 第二階段比例條：各項目佔總成績的比例。百分比缺漏或加總不是 100% 時，照實際加總畫，並註明。
+function percentNumber(value) {
+  const match = String(value ?? "").match(/(\d+(?:\.\d+)?)\s*%?/);
+  return match ? Number(match[1]) : null;
+}
+
+function stageShareHtml(segments) {
+  const parts = segments.filter((seg) => seg.pct > 0);
+  if (!parts.length) return "";
+  const total = Math.round(parts.reduce((sum, seg) => sum + seg.pct, 0) * 100) / 100;
+  const bar = parts.map((seg, index) => `<span class="share-seg share-c${index % 6}" style="flex:${seg.pct}" title="${escapeAttr(`${seg.label} ${seg.pct}%`)}"></span>`).join("");
+  const shown = (seg) => seg.valueText ?? `${seg.pct}%`;
+  const legend = parts.map((seg, index) => `<li><span class="share-dot share-c${index % 6}" aria-hidden="true"></span><span class="share-name">${escapeHtml(seg.label)}</span><b>${escapeHtml(shown(seg))}</b>${seg.note ? `<small>${escapeHtml(seg.note)}</small>` : ""}</li>`).join("");
+  const checkTotal = parts.every((seg) => seg.valueText == null);
+  return `<div class="share-bar" role="img" aria-label="${escapeAttr(parts.map((seg) => `${seg.label} ${shown(seg)}`).join("、"))}">${bar}</div>
+    <ul class="share-legend">${legend}</ul>
+    ${checkTotal && Math.abs(total - 100) > 0.5 ? `<p class="stage-note">各項比例合計 ${escapeHtml(total)}%，以官方分則為準。</p>` : ""}`;
+}
+
+function sameScoreStepsHtml(order) {
+  const steps = (order || []).map((text) => String(text).replace(/^[一二三四五六七八九十]+、/, "").trim()).filter(Boolean);
+  if (!steps.length) return "";
+  return `<div class="same-score"><span>同分參酌</span><ol>${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>`;
+}
+
+// 重要時程：民國年日期轉成時間軸，已過的日期轉灰、下一個要到的日期標示出來。
+const APPLY_DATE_LABELS = [
+  ["screening_notice", "甄試通知"],
+  ["submission_deadline", "備審截止"],
+  ["screening_date", "指定項目甄試"],
+  ["score_review_deadline", "成績複查截止"],
+  ["result_announcement", "榜示"],
+];
+
+function rocDate(text) {
+  const match = String(text || "").match(/(\d{2,3})\s*[.\/年]\s*(\d{1,2})\s*[.\/月]\s*(\d{1,2})/);
+  return match ? new Date(Number(match[1]) + 1911, Number(match[2]) - 1, Number(match[3])) : null;
+}
+
+function applyTimelineHtml(dates, today = new Date()) {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const items = APPLY_DATE_LABELS
+    .map(([key, label]) => ({ label, raw: dates?.[key], date: rocDate(dates?.[key]) }))
+    .filter((item) => valueOk(item.raw));
+  if (!items.length) return "";
+  items.sort((a, b) => (a.date && b.date ? a.date - b.date : 0));
+  const nextIndex = items.findIndex((item) => item.date && item.date >= day);
+  const md = (item) => item.date ? `${item.date.getMonth() + 1}/${item.date.getDate()}` : String(item.raw);
+  return `<ol class="apply-timeline">${items.map((item, index) => {
+    const status = item.date && item.date < day ? "is-past" : index === nextIndex ? "is-next" : "";
+    return `<li class="${status}"><span class="tl-date">${escapeHtml(md(item))}</span><span class="tl-label">${escapeHtml(item.label)}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+// ===== 近三年趨勢（個人申請）=====
+// 以志願代碼串接各年度；只列數字與增減，不下結論，讓學生自己判斷。
+const TREND_YEARS = 3;
+
+function trendSubjectLabel(subjects) {
+  const list = (subjects || []).map((subject) => compactSubjectName(subject));
+  return list.length > 1 ? list.map((name) => name.replace(/^(國|英|社|自)[文會然]?$/, "$1")).join("+") : (list[0] || "");
+}
+
+function trendSieveItems(record) {
+  const result = record?.applySieveResult;
+  const ranked = (result?.rankedItems || []).filter((item) => item.subjects?.length);
+  const items = ranked.length ? ranked : (result?.sieveResultItems || []).filter((item) => item.subjects?.length);
+  return items.map((item) => ({
+    key: subjectSetKey(item.subjects),
+    label: trendSubjectLabel(item.subjects),
+    multiplier: valueOk(item.multiplier) ? String(item.multiplier) : "",
+    score: valueOk(item.score) && /^\d+(\.\d+)?$/.test(String(item.score).trim()) ? Number(item.score) : null,
+  }));
+}
+
+function trendDeltaHtml(current, previous, unit = "") {
+  if (current == null || previous == null) return "";
+  const diff = Math.round((current - previous) * 100) / 100;
+  if (!diff) return `<span class="trend-delta is-flat" aria-label="持平">–</span>`;
+  return `<span class="trend-delta ${diff > 0 ? "is-up" : "is-down"}" aria-label="${diff > 0 ? "增加" : "減少"} ${Math.abs(diff)}${unit}">${diff > 0 ? "▲" : "▼"}${Math.abs(diff)}${unit}</span>`;
+}
+
+// 共用的趨勢表：rows 依年份給 cells，{ num, text, note, unit, compare }。
+// compare === false 表示這一年的規則與前一年不同，不計增減。
+function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [], missingYears = [] }) {
+  const cellHtml = (cell, previous) => {
+    if (!cell || (cell.num == null && !cell.text)) return `<td class="trend-na">—</td>`;
+    const shown = cell.text ?? cell.num;
+    const delta = cell.compare === false || !previous ? "" : trendDeltaHtml(cell.num, previous.num, cell.unit || "");
+    return `<td><span class="trend-val">${escapeHtml(shown)}</span>${delta}${cell.note ? `<small class="trend-mul">${escapeHtml(cell.note)}</small>` : ""}</td>`;
+  };
+  const rowHtml = (row) => `<tr><th scope="row">${escapeHtml(row.label)}${row.small ? `<small>${escapeHtml(row.small)}</small>` : ""}</th>${row.cells.map((cell, index) => cellHtml(cell, row.cells[index - 1])).join("")}</tr>`;
+  const body = groups.filter((group) => group.rows.length).map((group) => `${group.heading ? `<tr class="trend-divider"><th scope="row" colspan="${years.length + 1}">${escapeHtml(group.heading)}</th></tr>` : ""}${group.rows.map(rowHtml).join("")}`).join("");
+  const missing = missingYears;
+  return `<section class="detail-section trend-card">
+    <div class="trend-head"><h3>${escapeHtml(title)}</h3>${tags ? `<div class="trend-tags">${tags}</div>` : ""}</div>
+    <div class="trend-scroll"><table class="trend-table">
+      <colgroup><col class="trend-label-col">${years.map(() => "<col>").join("")}</colgroup>
+      <thead><tr><th></th>${years.map((year) => `<th scope="col" class="${year === currentYear ? "is-current" : ""}">${year}</th>`).join("")}</tr></thead>
+      <tbody>${body}</tbody>
+    </table></div>
+    <p class="stage-note">${notes.concat(missing.length ? [`${missing.join("、")} 年度尚無資料`] : []).map(escapeHtml).join("；")}。</p>
+  </section>`;
+}
+
+function trendYears(currentYear) {
+  return Array.from({ length: TREND_YEARS }, (_, index) => currentYear - (TREND_YEARS - 1) + index);
+}
+
+function trendNumber(value) {
+  const text = String(value ?? "").trim();
+  const match = valueOk(text) ? text.match(/-?\d+(?:\.\d+)?/) : null;
+  return match ? Number(match[0]) : null;
+}
+
+function channelProgramPeers(record) {
+  return state.recordsByChannelProgram?.get(`${record.channelKey}|${record.programCode}`) || [record];
+}
+
+function trendCountRow(label, years, byYear, pick) {
+  return { label, cells: years.map((year) => (byYear.get(year) ? { num: trendNumber(pick(byYear.get(year))) } : null)) };
+}
+
+function applyTrendHtml(record) {
+  const currentYear = Number(record.year);
+  const years = trendYears(currentYear);
+  const { byYear, program } = trendPeersByYear(record, years, (row) => ({ applySieveResult: { sieveResultItems: row.sieveResultItems || [] } }));
+  // 趨勢檔標示三年篩選科目相同時，倍率缺漏的年度（113 由圖檔辨識，沒有倍率）也可比較。
+  const comparable = program?.comparableAcrossYears === true;
+
+  // 篩選列：以本年度的篩選順序為主，往年多出來的組合排在後面。
+  const sieveByYear = new Map(years.map((year) => [year, trendSieveItems(byYear.get(year))]));
+  const rowKeys = [];
+  [currentYear, ...years.slice().reverse()].forEach((year) => sieveByYear.get(year).forEach((item) => {
+    if (!rowKeys.some((row) => row.key === item.key)) rowKeys.push({ key: item.key, label: item.label, multiplier: item.multiplier });
+  }));
+  const sieveRows = rowKeys.map((row) => ({
+    label: row.label,
+    small: row.multiplier ? `${row.multiplier} 倍` : "",
+    cells: years.map((year, index) => {
+      const item = sieveByYear.get(year).find((entry) => entry.key === row.key);
+      if (!item || item.score == null) return null;
+      const previous = index ? sieveByYear.get(years[index - 1]).find((entry) => entry.key === row.key) : null;
+      const multiplierKnown = previous?.multiplier && item.multiplier;
+      return {
+        num: item.score,
+        compare: Boolean(previous) && (multiplierKnown ? previous.multiplier === item.multiplier : comparable),
+        note: item.multiplier && item.multiplier !== row.multiplier ? `${item.multiplier} 倍` : "",
+      };
+    }),
+  }));
+
+  const noResult = !(sieveByYear.get(currentYear) || []).some((item) => item.score != null);
+  return trendCardHtml({
+    title: "近三年名額與一階篩選",
+    years,
+    currentYear,
+    tags: [record.examRequired === "是" ? `<span class="trend-tag">需考術科</span>` : "", dataQualityStatusPillHtml(record)].join(""),
+    groups: [
+      { rows: [
+        trendCountRow("名額", years, byYear, (item) => item.quota),
+        trendCountRow("甄試人數", years, byYear, (item) => item.expectedSecondStageCount),
+      ] },
+      { heading: "一階最低通過級分", rows: sieveRows },
+    ],
+    notes: [
+      "▲▼ 為與前一年相比的增減，篩選倍率不同的年度不計增減",
+      noResult ? `${record.year} 年度：${personalApplicationNoResultLabel(record)}` : "",
+      ...years.filter((year) => byYear.get(year)?.fromTrendFile).map((year) => `${year} 年度只有一階篩選結果（官方圖檔辨識），未含名額與甄試人數`),
+    ].filter(Boolean),
+    missingYears: years.filter((year) => !byYear.get(year)),
+  });
+}
+
+// 繁星：名額、錄取人數、在校排名門檻與各比序項目的最後錄取標準。
+function starTrendHtml(record) {
+  const currentYear = Number(record.year);
+  const years = trendYears(currentYear);
+  const { byYear } = trendPeersByYear(record, years, (row) => ({ quota: row.quota, starAdmissionResult: row }));
+  const result = record.starAdmissionResult;
+  const isEight = result?.standardType === "eight";
+  const standardRows = (round) => {
+    const field = round === 1 ? "firstRoundStandard" : "secondRoundStandard";
+    const labels = [];
+    [currentYear, ...years.slice().reverse()].forEach((year) => (byYear.get(year)?.starAdmissionResult?.distributionStandards || []).forEach((item) => {
+      if (valueOk(item[field]) && !labels.includes(item.item)) labels.push(item.item);
+    }));
+    return labels.map((label) => ({
+      label,
+      cells: years.map((year, index) => {
+        const item = (byYear.get(year)?.starAdmissionResult?.distributionStandards || []).find((entry) => entry.item === label);
+        if (!item || !valueOk(item[field])) return null;
+        const text = String(item[field]).trim();
+        const previous = index ? (byYear.get(years[index - 1])?.starAdmissionResult?.distributionStandards || []).find((entry) => entry.item === label) : null;
+        return { num: trendNumber(text), text, unit: /%/.test(text) ? "%" : "", compare: Boolean(previous) && previous.rank === item.rank };
+      }),
+    }));
+  };
+  const rankCell = (item) => {
+    const text = item?.starRankStandard?.academicRankPercentileStandard;
+    return valueOk(text) ? { num: trendNumber(text), text: String(text).replace(/\s+/g, ""), unit: "%" } : null;
+  };
+  const group = record.starGroup || record.category;
+  return trendCardHtml({
+    title: "近三年名額與錄取標準",
+    years,
+    currentYear,
+    tags: [group && group !== "一般" ? `<span class="trend-tag is-neutral">${escapeHtml(group)}</span>` : "", dataQualityStatusPillHtml(record)].join(""),
+    groups: [
+      { rows: [
+        trendCountRow("名額", years, byYear, (item) => item.quota),
+        trendCountRow(isEight ? "通過篩選" : "錄取人數", years, byYear, (item) => item.starAdmissionResult?.totalCount),
+        { label: "在校排名門檻", cells: years.map((year) => rankCell(byYear.get(year))) },
+      ] },
+      { heading: "比序標準・第一輪", rows: standardRows(1) },
+      { heading: "比序標準・第二輪", rows: standardRows(2) },
+    ],
+    notes: [
+      "比序標準為最後錄取者的數值，排名百分比越小代表在校排名越前面",
+      "▲▼ 為與前一年相比的增減，比序順位不同的年度不計增減",
+    ],
+    missingYears: years.filter((year) => !byYear.get(year)),
+  });
+}
+
+// 各管道 113–115 趨勢檔（依校名＋系組名串接，系組代碼改變也對得上）；第一次打開該管道詳情才下載。
+const TREND_FILES = {
+  personal_application: "./data/apply_trends_113_115.json",
+  star_recommendation: "./data/star_trends_113_115.json",
+  exam_distribution: "./data/distribution_trends_113_115.json",
+};
+const trendFileRequests = new Map();
+state.trendIndexes = {};
+
+function ensureTrendIndex(channelKey) {
+  if (state.trendIndexes[channelKey]) return Promise.resolve(state.trendIndexes[channelKey]);
+  if (!TREND_FILES[channelKey]) return Promise.resolve(null);
+  if (!trendFileRequests.has(channelKey)) {
+    trendFileRequests.set(channelKey, fetchJson(TREND_FILES[channelKey]).then((data) => {
+      const index = new Map();
+      (data.programs || []).forEach((program) => Object.entries(program.years || {}).forEach(([year, row]) => {
+        if (row?.programCode) index.set(`${year}-${row.programCode}`, program);
+      }));
+      state.trendIndexes[channelKey] = index;
+      return index;
+    }).catch((error) => {
+      trendFileRequests.delete(channelKey);
+      throw error;
+    }));
+  }
+  return trendFileRequests.get(channelKey);
+}
+
+function trendProgram(record) {
+  return state.trendIndexes[record.channelKey]?.get(`${record.year}-${record.programCode}`) || null;
+}
+
+// 先找同代碼的年度資料；代碼改過的用趨勢檔對應的代碼找；網站沒有那一年的完整資料時，用趨勢檔的欄位補。
+function trendPeersByYear(record, years, fromTrendRow) {
+  const program = trendProgram(record);
+  const sameCode = channelProgramPeers(record);
+  const byYear = new Map(years.map((year) => {
+    const linkedCode = program?.years?.[year]?.programCode;
+    const found = sameCode.find((item) => Number(item.year) === year)
+      || (linkedCode && (state.recordsByChannelProgram?.get(`${record.channelKey}|${linkedCode}`) || []).find((item) => Number(item.year) === year))
+      || (program?.years?.[year] ? { year, fromTrendFile: true, ...fromTrendRow(program.years[year]) } : null);
+    return [year, found || null];
+  }));
+  byYear.set(Number(record.year), record);
+  return { byYear, program };
+}
+
+function distributionTrendHtml(record) {
+  if (!state.trendIndexes.exam_distribution) {
+    return `<section class="detail-section trend-card"><div class="trend-head"><h3>近三年名額與最低錄取分數</h3></div><p class="stage-note" role="status">近三年資料載入中…</p></section>`;
+  }
+  const currentYear = Number(record.year);
+  const years = trendYears(currentYear);
+  const program = trendProgram(record);
+  const current = distributionResult(record);
+  const rowFor = (year) => {
+    const row = program?.years?.[year] || (year === currentYear && current ? { ...current, programCode: record.programCode } : null);
+    if (!row) return null;
+    const rec = year === currentYear ? record : (state.recordsByChannelProgram?.get(`exam_distribution|${row.programCode}`) || []).find((item) => Number(item.year) === year);
+    return { ...row, quota: rec?.quota, weights: String(row.weightedSubjectsCompact || "").split(/\s+/).filter(Boolean).sort().join(" ") };
+  };
+  const rows = years.map(rowFor);
+  const scoreCells = rows.map((row, index) => {
+    if (!row || trendNumber(row.regularMinScore) == null) return null;
+    const previous = rows[index - 1];
+    const sameWeights = Boolean(previous) && previous.weights === row.weights;
+    return { num: trendNumber(row.regularMinScore), compare: sameWeights, note: previous && previous.weights && !sameWeights ? "採計不同" : "" };
+  });
+  const missingNotes = (program?.missingYears || []).filter((item) => years.includes(Number(item.year))).map((item) => `${item.year} 年度：${item.label}`);
+  return trendCardHtml({
+    title: "近三年名額與最低錄取分數",
+    years,
+    currentYear,
+    tags: dataQualityStatusPillHtml(record),
+    groups: [
+      { rows: [
+        { label: "名額", cells: rows.map((row) => (row && trendNumber(row.quota) != null ? { num: trendNumber(row.quota) } : null)) },
+        { label: "錄取人數", cells: rows.map((row) => (row && trendNumber(row.admittedCount) != null ? { num: trendNumber(row.admittedCount) } : null)) },
+        { label: "最低錄取總分", small: "一般生", cells: scoreCells },
+      ] },
+    ],
+    notes: [
+      "▲▼ 為與前一年相比的增減，採計科目或加權不同的年度不計增減",
+      ...missingNotes,
+    ],
+    missingYears: missingNotes.length ? [] : years.filter((year, index) => !rows[index]),
+  });
+}
+
+// ===== 審查準備清單 =====
+// 甄選會「學習歷程審查資料」代碼。R 以後是各校系自訂的「其他」項目，名稱以資料內文字為準。
+const REVIEW_CODE_NAMES = {
+  A: "修課紀錄",
+  B: "書面報告",
+  C: "實作作品",
+  D: "自然探究成果",
+  E: "社會探究成果",
+  F: "自主學習計畫與成果",
+  G: "社團活動經驗",
+  H: "擔任幹部經驗",
+  I: "服務學習經驗",
+  J: "競賽表現",
+  K: "非修課成果作品",
+  L: "檢定證照",
+  M: "特殊優良表現",
+  N: "多元表現綜整心得",
+  O: "學習歷程反思",
+  P: "就讀動機",
+  Q: "未來學習計畫",
+};
+
+const halfWidthCodes = (text) => String(text || "")
+  .replace(/[Ａ-Ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+  .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+  .replace(/．/g, ".");
+
+// 「修課紀錄(A)、課程學習成果(B、C)、其他(R.自傳)」→ [{ group, items: [{ code, name }] }]
+function parseReviewItems(text) {
+  const source = halfWidthCodes(text);
+  const groups = [];
+  const re = /([^、()（）]+?)\s*[(（]([^()（）]*)[)）]/g;
+  let match;
+  while ((match = re.exec(source))) {
+    let group = match[1].trim();
+    const tokens = match[2].split(/[、,，]/).map((token) => token.trim()).filter(Boolean);
+    const items = tokens.map((token) => {
+      const code = token.match(/^([A-Z])(?:\s*[.:：]\s*(.+))?$/);
+      if (!code) return null;
+      return { code: code[1], name: (code[2] || REVIEW_CODE_NAMES[code[1]] || "").trim() };
+    }).filter(Boolean);
+    // 「R.自傳(說明)」這種寫法：代碼在組名上。
+    const head = group.match(/^([A-Z])\s*[.:：]\s*(.+)$/);
+    if (head) { items.unshift({ code: head[1], name: head[2].trim() }); group = "其他"; }
+    if (!items.length) continue;
+    const existing = groups.find((item) => item.group === group);
+    if (existing) existing.items.push(...items); else groups.push({ group, items });
+  }
+  return groups;
+}
+
+// 只抓簡章寫得很明確的規則：「AOPQN必備」「必備：A、O」與字數「OP各600字」「(N.綜整心得)：500字內」。
+function parseReviewRules(text) {
+  const source = halfWidthCodes(text);
+  const required = new Set();
+  const words = {};
+  for (const match of source.matchAll(/(?<![A-Za-z])([A-Q]{1,8}|[A-Q](?:\s*[、,，]\s*[A-Q])+)\s*(?:項目)?\s*(?:均為|皆為|為)?\s*必備/g)) match[1].replace(/[^A-Q]/g, "").split("").forEach((code) => required.add(code));
+  for (const match of source.matchAll(/必備(?:項目)?\s*[:：]\s*([A-Q](?:\s*[、,，]\s*[A-Q])*)/g)) match[1].replace(/[^A-Q]/g, "").split("").forEach((code) => required.add(code));
+  for (const match of source.matchAll(/(?<![A-Za-z])([A-Q]{1,4})\s*各?\s*(\d{2,4})\s*字/g)) [...match[1]].forEach((code) => { words[code] ||= match[2]; });
+  for (const match of source.matchAll(/[(（]?\s*([A-Z])\s*\.[^()（）。；;\d]{1,16}[)）]?[^。；;\d]{0,12}?(\d{2,4})\s*字/g)) words[match[1]] ||= match[2];
+  // 「(O)高中學習歷程反思：請以中文1000字以內」「多元表現(N)以二頁共800字為限」
+  for (const match of source.matchAll(/[(（]\s*([A-Z])\s*[)）][^()（）。；;\d、]{0,20}?(\d{2,4})\s*字/g)) words[match[1]] ||= match[2];
+  return { required, words };
+}
+
+// 「1.xxx 2.xxx」依連續編號斷成條列；編號不連續就保持原文，避免把日期或小數切開。
+const CHINESE_ORDINALS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+
+function splitNumberedText(text) {
+  const source = halfWidthCodes(text).replace(/\s*\n\s*/g, " ").trim();
+  const styles = [
+    { re: /(?<![\d.])(\d{1,2})[.、](?!\d)/g, value: (token) => Number(token), strip: /^\d{1,2}[.、]\s*/ },
+    { re: /(?<![一二三四五六七八九十])([一二三四五六七八九十])、/g, value: (token) => CHINESE_ORDINALS.indexOf(token) + 1, strip: /^[一二三四五六七八九十]、\s*/ },
+  ];
+  for (const style of styles) {
+    const cuts = [];
+    let expected = 1;
+    for (const match of source.matchAll(style.re)) {
+      if (style.value(match[1]) !== expected) continue;
+      cuts.push(match.index);
+      expected += 1;
+    }
+    if (cuts.length >= 2 && cuts[0] <= 2) return cuts.map((start, index) => source.slice(start, cuts[index + 1]).replace(style.strip, "").trim()).filter(Boolean);
+  }
+  return [source];
+}
+
+// ===== 分發入學詳情 =====
+function distributionDetailHtml(record, result) {
+  const weighted = (record.weightedSubjects || []).filter((item) => valueOk(item?.raw) && item.raw !== "---" && Number(item.weight) > 0);
+  const totalWeight = weighted.reduce((sum, item) => sum + Number(item.weight), 0);
+  const segments = weighted.map((item) => {
+    const weight = distributionWeightLabel(item.weight);
+    return {
+      label: distributionSubjectLabel(item.subject),
+      pct: Number(item.weight),
+      valueText: `×${weight}`,
+      note: [item.exam_type, totalWeight ? `佔加權 ${Math.round((Number(item.weight) / totalWeight) * 1000) / 10}%` : ""].filter(Boolean).join("・"),
+    };
+  });
+  const tieOrder = weighted
+    .filter((item) => /^\d+$/.test(String(item.tie_break_order || "")))
+    .sort((a, b) => Number(a.tie_break_order) - Number(b.tie_break_order))
+    .map((item) => `${distributionSubjectLabel(item.subject)}（${item.exam_type || ""}）`.replace("（）", ""));
+  const thresholds = valueOk(record.testRequirementStandard) ? splitNumberedText(record.testRequirementStandard).map((line) => line.replace(/^\d{1,2}[.、]\s*/, "").replace(/\s+(?=[A-Z(（])/g, "")) : [];
+  const scoring = `<section class="detail-section">
+    <h3>採計科目與加權</h3>
+    ${segments.length ? stageShareHtml(segments) : `<p class="sp-req-note is-top">${escapeHtml(record.weightedSubjectsText || "未列採計科目")}</p>`}
+    ${thresholds.length ? `<div class="detail-list dist-threshold">${kv("學測／英聽檢定", thresholds.join("；"))}</div>` : ""}
+    ${sameScoreStepsHtml(tieOrder)}
+    ${valueOk(result?.regularTieBreak) ? `<p class="stage-note">${escapeHtml(record.year)} 年度最低分同分時，比到「${escapeHtml(result.regularTieBreak)}」才決定錄取。</p>` : ""}
+  </section>`;
+  const notes = valueOk(record.selectionNotes) ? splitNumberedText(record.selectionNotes) : [];
+  const notesHtml = notes.length ? `<section class="detail-section">
+    <h3>選系說明</h3>
+    <div class="rv-desc">${notes.length > 1 ? `<ol>${notes.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ol>` : `<p>${escapeHtml(notes[0])}</p>`}</div>
+  </section>` : "";
+  return distributionTrendHtml(record) + scoring + notesHtml + detailFooterHtml([
+    ["招生簡章", record.sourceUrl],
+    [`${record.year} 分發結果`, result?.sourceUrl],
+  ], `資料來源：${record.sourceOrganization || "大學考試入學分發委員會"}；實際規定以官方公告為準。`);
+}
+
+function reviewPrepHtml(cac) {
+  if (!cac.reviewItems && !cac.reviewDescription && !cac.interviewOrTestDescription) return "";
+  const groups = parseReviewItems(cac.reviewItems);
+  const { required, words } = parseReviewRules(cac.reviewDescription);
+  const chip = (item) => {
+    const isRequired = required.has(item.code);
+    return `<li class="rv-chip${isRequired ? " is-req" : ""}"><b>${escapeHtml(item.code)}</b>${escapeHtml(item.name || "")}${words[item.code] ? `<small>${escapeHtml(words[item.code])}字</small>` : ""}${isRequired ? `<span class="sr-only">（必備）</span>` : ""}</li>`;
+  };
+  const grid = groups.length
+    ? `<div class="rv-groups">${groups.map((group) => `<div class="rv-group"><span class="rv-group-name">${escapeHtml(group.group)}</span><ul class="rv-chips">${group.items.map(chip).join("")}</ul></div>`).join("")}</div>`
+    : (cac.reviewItems ? `<p class="stage-note is-body">${escapeHtml(cac.reviewItems)}</p>` : "");
+  const desc = valueOk(cac.reviewDescription) && !/^無$/.test(String(cac.reviewDescription).trim()) ? splitNumberedText(cac.reviewDescription) : [];
+  const descHtml = desc.length
+    ? `<div class="rv-desc"><h4>簡章說明</h4>${desc.length > 1 ? `<ol>${desc.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ol>` : `<p>${escapeHtml(desc[0])}</p>`}</div>`
+    : "";
+  const legend = required.size ? `<span class="rv-legend"><i class="rv-chip is-req" aria-hidden="true">必備</i>簡章標示的必備項目</span>` : "";
+  return `<section class="detail-section review-prep">
+    <h3>審查準備清單${legend}</h3>
+    ${grid}
+    ${descHtml}
+    ${cac.interviewOrTestDescription ? `<details class="sp-raw"><summary>甄試時間與地點等細節</summary><p>${escapeHtml(cac.interviewOrTestDescription)}</p></details>` : ""}
+  </section>`;
+}
+
 function gsatStandardScore(year, subject, standard) {
   const score = state.gsatStandards?.[String(year)]?.[normalizeSubject(subject)]?.[String(standard || "").trim()];
   return score != null ? String(score) : "";
@@ -5942,15 +6500,6 @@ function gsatStandardScore(year, subject, standard) {
 
 function personalApplicationDetailHtml(record) {
   const cac = record.cacDetail;
-  const quota = Number(record.quota) || 0;
-  const interview = Number(record.expectedSecondStageCount) || 0;
-  const ratio = quota && interview ? ` <small>約 ${Math.round((interview / quota) * 10) / 10} 倍</small>` : "";
-  const summary = detailSummaryHtml([
-    ["名額", `${escapeHtml(record.quota || "--")} 名`],
-    interview ? ["甄試", `${interview} 人${ratio}`] : null,
-    valueOk(record.screeningDate) ? ["甄試日期", escapeHtml(record.screeningDate)] : null,
-    record.examRequired === "是" ? ["術科", "需考術科"] : null,
-  ], `<div class="detail-status-row">${dataQualityStatusPillHtml(record)}</div>`);
 
   // 第一階段：門檻、篩選倍率與上一年度篩選級分合成一張表。
   const ranked = (record.applySieveResult?.rankedItems || []).filter((item) => item.subjects?.length);
@@ -5987,38 +6536,44 @@ function personalApplicationDetailHtml(record) {
   const stage1 = `<section class="detail-section">
     <h3>第一階段</h3>
     ${rows.length ? `<table class="stage-table">
-      <colgroup><col class="c-subject"><col class="c-std"><col class="c-num"><col class="c-mul"><col class="c-num"></colgroup><thead><tr><th>科目</th><th>門檻</th><th>級分</th><th class="col-split">篩選</th><th>級分</th></tr></thead>
+      <colgroup><col class="c-subject"><col class="c-std"><col class="c-num"><col class="c-mul"><col class="c-num"></colgroup><thead><tr class="stage-group"><th rowspan="2">科目</th><th colspan="2">學測檢定</th><th class="col-split" colspan="2">一階篩選</th></tr><tr><th>標準</th><th>級分</th><th class="col-split">倍率</th><th>最低通過</th></tr></thead>
       <tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.standard)}</td><td class="num">${escapeHtml(row.standardScore)}</td><td class="col-split">${escapeHtml(row.multiplier)}</td><td class="num strong">${escapeHtml(row.result)}</td></tr>`).join("")}</tbody>
     </table>` : `<p class="sp-req-note is-top">未設學測檢定與倍率。</p>`}
-    <p class="stage-note">門檻級分為 ${escapeHtml(record.year)} 學年度五標；篩選級分為 ${escapeHtml(record.year)} 學年度一階通過的最低級分${noResult ? `（${escapeHtml(personalApplicationNoResultLabel(record))}）` : ""}。</p>
+    <p class="stage-note">檢定級分為 ${escapeHtml(record.year)} 學年度五標；最低通過為 ${escapeHtml(record.year)} 學年度一階通過的最低級分${noResult ? `（${escapeHtml(personalApplicationNoResultLabel(record))}）` : ""}。</p>
     ${specializations.length ? `<div class="detail-list">${specializations.map((sp) => kv(`${sp.major}（${sp.quota}名）`, `${sp.artStandards ? `術科檢定 ${sp.artStandards}；` : ""}${(sp.rankedItems || []).map((item) => `${(item.subjects || []).join("+")}${item.multiplier ? ` ${item.multiplier}倍` : ""} ${item.score || "未列"}`).join("；")}`)).join("")}</div>` : ""}
     ${valueOk(cac.overEnrollmentScreening) ? `<p class="stage-note">超額篩選：${escapeHtml(String(cac.overEnrollmentScreening).replace(/\s*\n\s*/g, " "))}</p>` : ""}
-    <details class="sp-raw"><summary>怎麼看這張表</summary><p>先通過「門檻」的級分，再依「篩選」倍率由大到小篩選，同倍率的科目合計。右側級分是該年度實際篩到的最低分；標示「併計」的科目已和同倍率科目加總，看下方合計列。可當作參考線，但符合不代表一定通過或錄取。術科、主修與 APCS 須另外核對簡章。</p></details>
+    <details class="sp-raw"><summary>怎麼看這張表</summary><p>先通過「學測檢定」的級分，再依「一階篩選」倍率由大到小篩選，同倍率的科目合計。「最低通過」是該年度實際篩到的最低分；標示「併計」的科目已和同倍率科目加總，看下方合計列。可當作參考線，但符合不代表一定通過或錄取。術科、主修與 APCS 須另外核對簡章。</p></details>
   </section>`;
 
   const items = cac.secondStageItems || [];
-  const weights = (cac.screeningSubjects || []).filter((item) => valueOk(item.score_weight) && valueOk(item.subject)).map((item) => `${compactSubjectName(item.subject)}${String(item.score_weight).replace("*", "×")}`);
+  const weights = (cac.screeningSubjects || []).filter((item) => valueOk(item.score_weight) && valueOk(item.subject)).map((item) => `${compactSubjectName(item.subject)}${String(item.score_weight).replace("*", "×").replace(/\.0+$|(\.\d*?)0+$/, "$1")}`);
+  const itemNote = (item) => {
+    if (!valueOk(item.standard)) return "";
+    const text = String(item.standard).trim();
+    return /^\d+(\.\d+)?\s*分$/.test(text) ? `最低 ${text.replace(/\s*分$/, "")} 分` : text;
+  };
+  const segments = [
+    { label: "學測", pct: percentNumber(cac.academicPercentage), note: weights.join("、") },
+    cac.artPercentage ? { label: "術科", pct: percentNumber(cac.artPercentage), note: "" } : null,
+    ...items.map((item) => ({ label: item.item, pct: percentNumber(item.percentage), note: itemNote(item) })),
+  ].filter(Boolean);
+  const unweighted = items.filter((item) => !(percentNumber(item.percentage) > 0));
+  const hasShare = segments.some((seg) => seg.pct > 0);
   const stage2 = `<section class="detail-section">
     <h3>第二階段</h3>
-    <div class="detail-list">
-      ${kv("學測成績", `${cac.academicPercentage || "--"}${weights.length && cac.academicPercentage && cac.academicPercentage !== "0%" ? `（${weights.join("、")}）` : ""}`)}
-      ${cac.artPercentage ? kv("術科成績", cac.artPercentage) : ""}
-      ${items.map((item) => kv(item.item, [valueOk(item.standard) ? item.standard : "", item.percentage ? `佔 ${item.percentage}` : ""].filter(Boolean).join("，") || "--")).join("")}
+    ${hasShare ? stageShareHtml(segments) : ""}
+    ${(!hasShare ? items : unweighted).length || cac.apcsSubjects?.length ? `<div class="detail-list">
+      ${(!hasShare ? items : unweighted).map((item) => kv(item.item, [itemNote(item), item.percentage ? `佔 ${item.percentage}` : ""].filter(Boolean).join("，") || "不計分")).join("")}
       ${cac.apcsSubjects?.length ? kv("APCS", cac.apcsSubjects.map((item) => `${shortSubject(item.subject)} ${item.standard || "--"}，倍率 ${item.screening_multiplier || "--"}`).join("；")) : ""}
-    </div>
-    ${cac.sameScoreOrder?.length ? `<p class="stage-note">同分參酌：${escapeHtml(cac.sameScoreOrder.map((text) => String(text).replace(/^[一二三四五六七八九十]+、/, "")).join(" › "))}</p>` : ""}
+    </div>` : ""}
+    ${sameScoreStepsHtml(cac.sameScoreOrder)}
+    ${applyTimelineHtml(cac.importantDates || (valueOk(record.screeningDate) ? { screening_date: record.screeningDate } : null))}
   </section>`;
 
-  const review = (cac.reviewItems || cac.reviewDescription || cac.interviewOrTestDescription) ? `<section class="detail-section">
-    <h3>審查重點</h3>
-    <div class="detail-list">
-      ${cac.reviewItems ? kv("審查項目", cac.reviewItems) : ""}
-      ${cac.reviewDescription ? kv("審查說明", cac.reviewDescription) : ""}
-    </div>
-    ${cac.interviewOrTestDescription ? `<details class="sp-raw"><summary>甄試時間與地點等細節</summary><p>${escapeHtml(cac.interviewOrTestDescription)}</p></details>` : ""}
-  </section>` : "";
+  const review = reviewPrepHtml(cac);
 
-  return summary + stage1 + stage2 + review + detailFooterHtml([
+  // 最上方改放近三年趨勢；原本摘要的名額、甄試人數併入趨勢表，甄試日期併入第二階段時程。
+  return applyTrendHtml(record) + stage1 + stage2 + review + detailFooterHtml([
     ["官方校系分則", record.detailUrl],
     ["一階篩選原表", record.applySieveResult?.sourceImageUrl],
   ], `資料來源：${record.sourceOrganization || "大學甄選入學委員會"}；實際規定以官方公告為準。`);
@@ -6027,15 +6582,9 @@ function personalApplicationDetailHtml(record) {
 function starDetailHtml(record) {
   const cac = record.cacDetail;
   const result = record.starAdmissionResult;
-  const rank = record.starRankStandard?.academicRankPercentileStandard;
   const isEight = result?.standardType === "eight";
-  const group = record.starGroup || record.category;
-  const summary = detailSummaryHtml([
-    ["名額", `${escapeHtml(record.quota || "--")} 名`],
-    group && group !== "一般" ? ["學群", escapeHtml(group)] : null,
-    rank ? ["在校排名", escapeHtml(rank)] : null,
-    result && valueOk(result.totalCount) ? [isEight ? "通過篩選" : "錄取", `${escapeHtml(result.totalCount)} 人`] : null,
-  ], `<div class="detail-status-row">${dataQualityStatusPillHtml(record)}</div>`);
+  // 最上方：近三年名額、錄取人數、在校排名門檻與比序標準。
+  const summary = starTrendHtml(record);
 
   // 檢定：科目、門檻、級分三欄；優先用錄取標準 PDF 中的實際級分。
   const pdf = result?.testRequirements || [];
@@ -6089,6 +6638,7 @@ function detailHtml(record, result) {
   if (record.channelKey === "tech_application") return techApplicationDetailHtml(record);
   if (record.channelKey === "personal_application" && !record.militaryAdmission && record.cacDetail) return personalApplicationDetailHtml(record);
   if (record.channelKey === "star_recommendation" && record.cacDetail) return starDetailHtml(record);
+  if (record.channelKey === "exam_distribution") return distributionDetailHtml(record, result);
   const weighted = record.weightedSubjects?.filter((item) => item.raw && item.raw !== "--" && item.raw !== "---") || [];
   const cac = record.cacDetail;
   return `
