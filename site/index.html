@@ -382,6 +382,7 @@
       <button type="button" class="hot-tab" role="tab" data-hot-tab="social" aria-selected="false">社心</button>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="humanities" aria-selected="false">文史哲</button>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="arts" aria-selected="false">藝術</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="undeclared" aria-selected="false">不分系</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="electrical-cs" aria-label="電資">
       <span class="placement-popular-label" aria-hidden="true"></span>
@@ -486,6 +487,13 @@
       <button type="button" class="placement-chip" data-placement-popular-category="表演藝術學類" data-category-event="drama" aria-pressed="false" title="表演藝術學類（戲劇、劇場、舞蹈）">戲劇</button>
       <button type="button" class="placement-chip" data-placement-popular-category="廣電電影學類" data-category-event="film" aria-pressed="false" title="廣電電影學類（廣播、電視、電影）">廣電</button>
     </div>
+    <!-- 不分系依入學後可選系的範圍細分；判斷規則見 app.js 的 undeclaredKind。 -->
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="undeclared" aria-label="不分系" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="全校不分系" data-category-event="undeclared-school" aria-pressed="false" title="全校不分系、大一大二不分系、書院、博雅等：入學後可在全校選系">全校不分系</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="學院不分系" data-category-event="undeclared-college" aria-pressed="false" title="理學院學士班、工學院學士班、學院大一不分系等：入學後在該學院內選系">學院不分系</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="跨系招生組" data-category-event="undeclared-cross" aria-pressed="false" title="臺大希望組、成大成星、中央向日葵等扶助弱勢的跨系招生組：入學後在組內幾個系中選系">跨系招生組</button>
+    </div>
   </template>
     <footer class="site-foot">
       <div class="site-foot-inner">
@@ -578,7 +586,7 @@
   <script src="./admission-catalog.js?v=20261105-school-merge"></script>
   <script src="./explorer-link.js?v=20261023-intros"></script>
   <script src="./group-introductions.js?v=20261023-intros"></script>
-  <script src="./app.js?v=20261203-deltacolor"></script>
+  <script src="./app.js?v=20261203-undeclared"></script>
   <script src="./back-to-top.js?v=20261030-2"></script>
 </body>
 </html>

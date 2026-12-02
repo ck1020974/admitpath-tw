@@ -11,7 +11,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(require.resolve('../site/admission-catalog.js'), 'utf8'), context);
 context.AdmissionCatalog = context.window.AdmissionCatalog;
 context.AdmissionCatalog.initialize(records, special);
-for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'placementSchoolScopeAllows', 'placementMatchesFilters', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'groupRowsToNeedles', 'stripSchoolCampus', 'matchesGroup']) {
+for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'placementSchoolScopeAllows', 'placementMatchesFilters', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'undeclaredShortcutKind', 'undeclaredKind', 'groupRowsToNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup']) {
   vm.runInContext(source.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`))[0], context);
 }
 for (const [school, region] of [['國立臺灣大學', 'area-north'], ['國立中興大學', 'area-central'], ['國立成功大學', 'area-south'], ['國立東華大學', 'area-east']]) {
@@ -48,7 +48,12 @@ for (const departmentName of ['財務金融學系', '財務工程與精算數學
   assert(context.placementMatchesFilters(record, finance), record.id);
 }
 const categories = [...html.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
-assert.equal(new Set(categories).size, 69);
+assert.equal(new Set(categories).size, 72);
+// 不分系依可選系範圍細分；單一系的特殊招生（晨光招生(生命科學系)）不算跨系招生組。
+const undeclared = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: category })).map(r => r.schoolName + r.departmentName);
+assert(undeclared('全校不分系').some(n => n.includes('成功大學全校不分系')), 'school-wide undeclared');
+assert(undeclared('學院不分系').some(n => n.includes('清華大學理學院學士班')) && !undeclared('學院不分系').some(n => /主修|大數據/.test(n)), 'college undeclared');
+assert(undeclared('跨系招生組').some(n => n.includes('希望組')) && !undeclared('跨系招生組').some(n => /晨光招生\(生命科學系\)|醫學系（展翅A組）/.test(n)), 'cross-department recruitment');
 // 中文、設計、化學、半導體直接比對系名。
 const byName = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: category })).map(r => r.departmentName);
 const chinese = byName('中文');
@@ -99,7 +104,7 @@ for (const scope of ['ntu', 'nthu', 'nycu', 'ncku', 'nccu', 'ntnu', 'central', '
   assert(html.includes(`data-placement-school-scope="${scope}"`), scope);
   assert(scopeSchools(scope).size > 0, scope);
 }
-const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管理學類', '統計', '公共衛生', '特殊教育', '幼兒教育', '社會學', '人工智慧', '中醫', '公共行政', '外交'];
+const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管理學類', '統計', '公共衛生', '特殊教育', '幼兒教育', '社會學', '人工智慧', '中醫', '公共行政', '外交', '全校不分系', '學院不分系', '跨系招生組'];
 for (const category of byNameCategories) assert(byName(category).length > 0, category);
 for (const category of categories.filter(item => !byNameCategories.includes(item))) assert(groups.some(g => g.categoryName === category), category);
 assert(!html.includes('id="changePlacementChannel"'));
