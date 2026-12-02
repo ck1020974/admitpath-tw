@@ -6116,7 +6116,7 @@ function trendSieveItems(record) {
 function trendDeltaHtml(current, previous, unit = "") {
   if (current == null || previous == null) return "";
   const diff = Math.round((current - previous) * 100) / 100;
-  if (!diff) return `<span class="trend-delta is-flat" aria-label="持平">–</span>`;
+  if (!diff) return "";
   return `<span class="trend-delta ${diff > 0 ? "is-up" : "is-down"}" aria-label="${diff > 0 ? "增加" : "減少"} ${Math.abs(diff)}${unit}">${diff > 0 ? "▲" : "▼"}${Math.abs(diff)}${unit}</span>`;
 }
 
@@ -6124,10 +6124,12 @@ function trendDeltaHtml(current, previous, unit = "") {
 // compare === false 表示這一年的規則與前一年不同，不計增減。
 function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [], missingYears = [] }) {
   const cellHtml = (cell, previous) => {
-    if (!cell || (cell.num == null && !cell.text)) return `<td class="trend-na">—</td>`;
+    // 數字固定靠右，增減放在右側固定寬度的欄位，有沒有箭頭都不會推動數字。
+    const slot = (value, delta = "") => `<span class="trend-cell"><span class="trend-val">${value}</span><span class="trend-slot">${delta}</span></span>`;
+    if (!cell || (cell.num == null && !cell.text)) return `<td class="trend-na">${slot("—")}</td>`;
     const shown = cell.text ?? cell.num;
     const delta = cell.compare === false || !previous ? "" : trendDeltaHtml(cell.num, previous.num, cell.unit || "");
-    return `<td><span class="trend-val">${escapeHtml(shown)}</span>${delta}${cell.note ? `<small class="trend-mul">${escapeHtml(cell.note)}</small>` : ""}</td>`;
+    return `<td>${slot(escapeHtml(shown), delta)}${cell.note ? `<small class="trend-mul">${escapeHtml(cell.note)}</small>` : ""}</td>`;
   };
   const rowHtml = (row) => `<tr><th scope="row">${escapeHtml(row.label)}${row.small ? `<small>${escapeHtml(row.small)}</small>` : ""}</th>${row.cells.map((cell, index) => cellHtml(cell, row.cells[index - 1])).join("")}</tr>`;
   const body = groups.filter((group) => group.rows.length).map((group) => `${group.heading ? `<tr class="trend-divider"><th scope="row" colspan="${years.length + 1}">${escapeHtml(group.heading)}</th></tr>` : ""}${group.rows.map(rowHtml).join("")}`).join("");
@@ -6497,7 +6499,7 @@ function reviewPrepHtml(cac) {
     : (cac.reviewItems ? `<p class="stage-note is-body">${escapeHtml(cac.reviewItems)}</p>` : "");
   const desc = valueOk(cac.reviewDescription) && !/^無$/.test(String(cac.reviewDescription).trim()) ? splitNumberedText(cac.reviewDescription) : [];
   const descHtml = desc.length
-    ? `<div class="rv-desc"><h4>簡章說明</h4>${desc.length > 1 ? `<ol>${desc.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ol>` : `<p>${escapeHtml(desc[0])}</p>`}</div>`
+    ? `<details class="rv-desc"><summary>簡章說明</summary>${desc.length > 1 ? `<ol>${desc.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ol>` : `<p>${escapeHtml(desc[0])}</p>`}</details>`
     : "";
   const legend = required.size ? `<span class="rv-legend"><i class="rv-chip is-req">必備</i></span>` : "";
   return `<section class="detail-section review-prep">
@@ -6546,13 +6548,21 @@ function personalApplicationDetailHtml(record) {
     const key = subjectSetKey([row.name]);
     if (rows.some((other) => other.name.includes("+") && other.multiplier === row.multiplier && other.result !== "—" && subjectSetKey(other.name.split("+")).split("+").includes(key))) row.result = "併計";
   });
+  // 單科實際最低門檻：檢定級分與一階最低通過取較高者標紅（只有其中一個就標那一個；相同時標最低通過）。
+  rows.forEach((row) => {
+    if (row.name.includes("+") || /APCS|主修|術科/.test(row.name)) return;
+    const std = /^\d+(\.\d+)?$/.test(row.standardScore) ? Number(row.standardScore) : null;
+    const res = /^\d+(\.\d+)?$/.test(row.result) ? Number(row.result) : null;
+    if (res != null && (std == null || res >= std)) row.keyResult = true;
+    else if (std != null) row.keyStandard = true;
+  });
   const specializations = record.applySieveResult?.specializations || [];
   const noResult = !ranked.some((rank) => valueOk(rank.score));
   const stage1 = `<section class="detail-section">
     <h3>第一階段</h3>
     ${rows.length ? `<table class="stage-table">
       <colgroup><col class="c-subject"><col class="c-std"><col class="c-num"><col class="c-mul"><col class="c-num"></colgroup><thead><tr class="stage-group"><th rowspan="2">科目</th><th colspan="2">學測檢定</th><th class="col-split" colspan="2">一階篩選</th></tr><tr><th>標準</th><th>級分</th><th class="col-split">倍率</th><th>最低通過</th></tr></thead>
-      <tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.standard)}</td><td class="num">${escapeHtml(row.standardScore)}</td><td class="col-split">${escapeHtml(row.multiplier)}</td><td class="num strong">${escapeHtml(row.result)}</td></tr>`).join("")}</tbody>
+      <tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.standard)}</td><td class="num${row.keyStandard ? " is-key" : ""}">${escapeHtml(row.standardScore)}</td><td class="col-split">${escapeHtml(row.multiplier)}</td><td class="num strong${row.keyResult ? " is-key" : ""}">${escapeHtml(row.result)}</td></tr>`).join("")}</tbody>
     </table>` : `<p class="sp-req-note is-top">未設學測檢定與倍率。</p>`}
     ${specializations.length ? `<div class="detail-list">${specializations.map((sp) => kv(`${sp.major}（${sp.quota}名）`, `${sp.artStandards ? `術科檢定 ${sp.artStandards}；` : ""}${(sp.rankedItems || []).map((item) => `${(item.subjects || []).join("+")}${item.multiplier ? ` ${item.multiplier}倍` : ""} ${item.score || "未列"}`).join("；")}`)).join("")}</div>` : ""}
     ${valueOk(cac.overEnrollmentScreening) ? `<p class="stage-note">超額篩選：${escapeHtml(String(cac.overEnrollmentScreening).replace(/\s*\n\s*/g, " "))}</p>` : ""}
