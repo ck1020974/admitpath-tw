@@ -2176,7 +2176,7 @@ function undeclaredShortcutKind(category) {
 
 function undeclaredKind(departmentName) {
   const name = String(departmentName || "").replace(/\s+/g, "");
-  // 扶助弱勢的跨系招生組：入學後在組內數個系中選系。括號內只有一個系（晨光招生(生命科學系)、醫學系（展翅A組））是單一系的特殊招生，不算。
+  // 跨系招生組（按鈕名稱「希望」）：入學後在組內數個系中選系。括號內只有一個系（晨光招生(生命科學系)、醫學系（展翅A組））是單一系的特殊招生，不算。
   const crossRecruitment = /希望組|向日葵聯合招生|西灣南星|嘉星招生|成星招生|旭日招生|興翼招生|揚鷹招生|政星招生|屯蒙-|展翅[A-Z]組|薪火招生|翔飛[A-Z]組|柳川招生/;
   if (crossRecruitment.test(name)) {
     const singleDepartment = /^[^（(]*(?:系|學程)[（(]/.test(name)
