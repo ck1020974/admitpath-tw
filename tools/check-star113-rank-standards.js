@@ -14,7 +14,8 @@ const percent = (text) => Number(String(text).replace(/[^\d.]/g, ''));
 
 const tiers = {};
 for (const value of Object.values(data.standards)) tiers[value] = (tiers[value] || 0) + 1;
-const expected = { '前 20%': 11, '前 30%': 12, '前 40%': 5, '前 50%': 35 };
+// 整理表 64 校（不含不在 113 名單的明道）＋另行查證的 022 高師大（前40%）、026 中山醫（前50%）。
+const expected = { '前 20%': 11, '前 30%': 12, '前 40%': 6, '前 50%': 36 };
 for (const [tier, count] of Object.entries(expected)) if (tiers[tier] !== count) fail(`${tier} 應有 ${count} 校，實際 ${tiers[tier] || 0}`);
 
 const schools = new Map(rows.map((row) => [row.schoolCode, row.schoolName]));
