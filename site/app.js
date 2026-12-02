@@ -1546,7 +1546,13 @@ function buildRecordIndexes() {
   // 詳情頁近三年趨勢：同管道、同志願代碼的各年度資料。
   state.recordsByChannelProgram = new Map();
   state.latestYearByChannel = new Map();
+  state.techRecordsByName = new Map();
   state.records.forEach((record) => {
+    if (record.channelKey === "tech_application") {
+      const key = techNameKey(record);
+      if (!state.techRecordsByName.has(key)) state.techRecordsByName.set(key, []);
+      state.techRecordsByName.get(key).push(record);
+    }
     if (Number(record.year) > (state.latestYearByChannel.get(record.channelKey) || 0)) state.latestYearByChannel.set(record.channelKey, Number(record.year));
     if (record.programCode && !record.specialSelection) {
       const key = `${record.channelKey}|${record.programCode}`;
@@ -5889,57 +5895,112 @@ function closeDrawer() {
   }
 }
 
+// ===== 四技申請詳情 =====
+// 四技的志願代碼每年會重新分配（114、115 同代碼約三成是不同系組），近三年改用「校名＋系名」串接。
+const TECH_DATE_LABELS = [
+  ["uploadDeadline", "備審截止"],
+  ["interview", "複試"],
+  ["scoreAnnounce", "公告總成績"],
+  ["recheckDeadline", "複查截止"],
+  ["admissionAnnounce", "公告錄取"],
+];
+
+const techNameKey = (record) => `${normalize(record.schoolName)}|${normalize(String(record.departmentName || "").replace(/[()（）\s]/g, ""))}`;
+
+function techTrendHtml(record) {
+  const years = trendYears(record);
+  const peers = state.techRecordsByName?.get(techNameKey(record)) || [record];
+  const byYear = new Map(years.map((year) => [year, peers.find((item) => Number(item.year) === year) || null]));
+  byYear.set(Number(record.year), record);
+  const weightsKey = (item) => String(item?.weightedSubjectsText || "").replace(/\s+/g, "");
+  const levelCells = years.map((year, index) => {
+    const item = byYear.get(year);
+    const tech = item?.techApplication;
+    if (!tech) return null;
+    if (tech.screeningStandard === 0) return { num: null, text: "未篩除", compare: false };
+    const level = trendNumber(tech.screeningLevel);
+    if (level == null) return null;
+    const previous = index ? byYear.get(years[index - 1]) : null;
+    // 顯示兩位小數，和增減的精度一致（12.33 → 12.67 ▲0.34）。
+    return { num: level, text: String(Math.round(level * 100) / 100), compare: Boolean(previous) && weightsKey(previous) === weightsKey(item) };
+  });
+  return trendCardHtml({
+    title: "近三年",
+    years,
+    currentYear: Number(record.year),
+    groups: [
+      { rows: [
+        trendCountRow("名額", years, byYear, (item) => item.quota),
+        trendCountRow("複試人數", years, byYear, (item) => item.expectedSecondStageCount),
+      ] },
+      { heading: "一階門檻", rows: [{ label: "加權平均", small: "級分", cells: levelCells }] },
+    ],
+  });
+}
+
 function techApplicationDetailHtml(record) {
   const tech = record.techApplication || {};
-  const dates = tech.dates || {};
   const items = tech.secondStageItems || [];
-  const weighted = items.filter((item) => item.percentage != null);
-  const portfolio = (tech.portfolio || []).filter((item) => item.requirement === "有採計").map((item) => item.item.replace(/^[A-D]-?\d?\./, "").replace(/（.*$/, ""));
+  const shortItem = (name) => String(name || "").replace("學科能力測驗", "學測");
+
+  // 第一階段：學測各科加權（和分發相同的比例條）＋最低篩選標準。
+  const weighted = (record.weightedSubjects || []).filter((item) => Number(item.weight) > 0);
+  const totalWeight = weighted.reduce((sum, item) => sum + Number(item.weight), 0);
+  const weightBar = weighted.length ? stageShareHtml(weighted.map((item) => ({
+    label: distributionSubjectLabel(item.subject),
+    pct: Number(item.weight),
+    valueText: `×${distributionWeightLabel(item.weight)}`,
+    note: totalWeight ? `佔加權 ${Math.round((Number(item.weight) / totalWeight) * 1000) / 10}%` : "",
+  }))) : "";
   const screening = tech.screeningStandard === 0
-    ? "未篩除申請者（官方標準 0）"
-    : `加權平均 ${formatTechLevel(tech.screeningLevel)} 級分（百分制 ${Number(tech.screeningStandard).toFixed(2)}）`;
-  const section = (title, body) => body ? `<section class="detail-section"><h3>${title}</h3>${body}</section>` : "";
-  const list = (rows) => `<div class="detail-list">${rows.filter(Boolean).join("")}</div>`;
-  const text = (value) => value ? `<p style="white-space:pre-line;line-height:1.75">${escapeHtml(value)}</p>` : "";
-  return `
-    ${section("基本資料", list([
-      kv("年度", record.year),
-      kv("入學管道", "四技申請（科技校院日間部四年制申請入學）"),
-      kv("學校", record.schoolName),
-      kv("系組、學程", record.departmentName),
-      kv("志願代碼", record.programCode),
-      kv("招生名額", record.quota || "--"),
-      kv("預計複試人數", record.expectedSecondStageCount || "--"),
-    ]))}
-    ${section("第一階段：學測加權平均篩選", list([
-      kv("採計科目與加權", record.weightedSubjectsText || "--"),
-      kv("最低篩選標準", screening),
-      tech.apcsLevel != null ? kv("APCS 超額篩選", `APCS ${tech.apcsLevel} 級以上，加權成績 ${tech.apcsWeighted ?? "--"}`) : "",
-    ]) + `<p class="detail-note">加權平均＝各科級分×加權的總和 ÷（15×加權總和）。最低篩選標準是這一年通過一階的最低分，不同年度會變動。</p>`)}
-    ${section("第二階段：複試", list([
-      kv("方式", tech.reviewOnly ? "書面審查，不必到校" : `須到校：${tech.onsiteItems}`),
-      ...weighted.map((item) => kv(item.item.replace("學科能力測驗", "學測"), `${item.percentage}%`)),
-      kv("同分參酌順序", items.map((item) => item.item.replace("學科能力測驗", "學測")).join(" → ")),
-      kv("複試費", record.screeningFee ? `${record.screeningFee} 元` : "--"),
-      kv("備取", tech.waitlist || "--"),
-    ]))}
-    ${portfolio.length ? section("備審資料採計項目", `<p>${escapeHtml(portfolio.join("、"))}</p>`) : ""}
-    ${section("重要日期", list([
-      dates.uploadDeadline ? kv("上傳備審資料截止", dates.uploadDeadline) : "",
-      dates.interview ? kv("複試日期", dates.interview) : "",
-      dates.scoreAnnounce ? kv("公告總成績", dates.scoreAnnounce) : "",
-      dates.admissionAnnounce ? kv("公告錄取名單", dates.admissionAnnounce) : "",
-    ]))}
-    ${section("和個人申請不同的地方", `<p>四技申請和大學個人申請可以同時報名，志願分開計算，各自最多 6 個（部分學校限選更少）。錄取後要直接向各科大報到，時間比大學分發早；若最後選擇一般大學，記得在期限內向科大聲明放棄。</p>`)}
-    ${section("複試說明", text(tech.interviewNotes))}
-    ${section("備註", text(tech.notes))}
-    <section class="detail-section">
-      <h3>來源</h3>
-      <p><a href="${escapeAttr(tech.standardUrl || record.sourceUrl)}" target="_blank" rel="noreferrer noopener">${escapeHtml(record.year)} 學年度各校系第一階段最低篩選標準</a></p>
-      <p><a href="${escapeAttr(tech.minuteUrl || record.sourceUrl)}" target="_blank" rel="noreferrer noopener">${escapeHtml(record.year)} 學年度招生學校系組、學程資料</a></p>
-      <p><a href="${escapeAttr(record.detailUrl || record.sourceUrl)}" target="_blank" rel="noreferrer noopener">${escapeHtml(record.sourceOrganization)}簡章分則</a></p>
-    </section>
-  `;
+    ? "未篩除申請者"
+    : valueOk(tech.screeningLevel) ? `加權平均 ${Math.round(Number(tech.screeningLevel) * 100) / 100} 級分（百分制 ${Number(tech.screeningStandard).toFixed(2)}）` : "";
+  const stage1 = `<section class="detail-section">
+    <h3>第一階段</h3>
+    ${weightBar}
+    <div class="detail-list dist-threshold">
+      ${screening ? kv("最低篩選", screening) : ""}
+      ${tech.apcsLevel != null ? kv("APCS 超額篩選", `APCS ${tech.apcsLevel} 級以上，加權成績 ${tech.apcsWeighted ?? "--"}`) : ""}
+    </div>
+  </section>`;
+
+  // 第二階段：有比例的項目畫比例條；同分參酌依項目順序。
+  const shares = items.filter((item) => Number(item.percentage) > 0).map((item) => ({ label: shortItem(item.item), pct: Number(item.percentage) }));
+  const stage2 = `<section class="detail-section">
+    <h3>第二階段</h3>
+    ${shares.length ? stageShareHtml(shares) : ""}
+    <div class="detail-list dist-threshold">
+      ${kv("方式", tech.reviewOnly ? "書面審查，不必到校" : `須到校：${tech.onsiteItems || "詳見簡章"}`)}
+      ${record.screeningFee ? kv("複試費", `${record.screeningFee} 元`) : ""}
+      ${valueOk(tech.waitlist) ? kv("備取", tech.waitlist) : ""}
+    </div>
+    ${sameScoreStepsHtml(items.map((item) => shortItem(item.item)))}
+    ${applyTimelineHtml(tech.dates, TECH_DATE_LABELS)}
+  </section>`;
+
+  // 備審資料：列出有採計的項目（不採計的不列）。
+  const portfolio = (tech.portfolio || []).filter((item) => item.requirement && item.requirement !== "不採計");
+  const groupsOf = { A: "修課紀錄", B: "課程學習成果", C: "多元表現", D: "學習歷程自述" };
+  const grouped = Object.entries(groupsOf).map(([letter, name]) => [name, portfolio.filter((item) => item.item.startsWith(letter))]).filter(([, list]) => list.length);
+  const chipName = (item) => item.item.replace(/^[A-D]-?\d?\./, "").replace(/（.*$/, "");
+  const chipCode = (item) => (item.item.match(/^[A-D](-\d)?/) || [""])[0];
+  const portfolioHtml = grouped.length ? `<section class="detail-section review-prep">
+    <h3>備審資料</h3>
+    <div class="rv-groups">${grouped.map(([name, list]) => `<div class="rv-group"><span class="rv-group-name">${escapeHtml(name)}</span><ul class="rv-chips">${list.map((item) => `<li class="rv-chip"><b>${escapeHtml(chipCode(item))}</b>${escapeHtml(chipName(item))}</li>`).join("")}</ul></div>`).join("")}</div>
+  </section>` : "";
+
+  const folded = (title, text) => valueOk(text) ? `<details class="rv-desc"><summary>${escapeHtml(title)}</summary><p style="white-space:pre-line">${escapeHtml(text)}</p></details>` : "";
+  const more = `<section class="detail-section">
+    ${folded("複試說明", tech.interviewNotes)}
+    ${folded("備註", tech.notes)}
+    ${folded("和個人申請的差異", "四技申請和大學個人申請可以同時報名，志願分開計算，各自最多 6 個（部分學校限選更少）。錄取後要直接向各科大報到，時間比大學分發早；若最後選擇一般大學，記得在期限內向科大聲明放棄。")}
+  </section>`;
+
+  return techTrendHtml(record) + stage1 + stage2 + portfolioHtml + more + detailFooterHtml([
+    ["簡章分則", record.detailUrl || record.sourceUrl],
+    [`${record.year} 最低篩選標準`, tech.standardUrl],
+    [`${record.year} 系組資料`, tech.minuteUrl],
+  ], "以官方公告為準");
 }
 
 // 報名狀態：依招生資料的報名起訖日（教育部彙整，部分為暫定）與使用者裝置今天日期比較。
@@ -6145,11 +6206,12 @@ function rocDate(text) {
   return match ? new Date(Number(match[1]) + 1911, Number(match[2]) - 1, Number(match[3])) : null;
 }
 
-function applyTimelineHtml(dates, today = new Date()) {
+function applyTimelineHtml(dates, labels = APPLY_DATE_LABELS, today = new Date()) {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const items = APPLY_DATE_LABELS
+  const items = labels
     .map(([key, label]) => ({ label, raw: dates?.[key], date: rocDate(dates?.[key]) }))
-    .filter((item) => valueOk(item.raw));
+    // 「詳見複試說明」這類文字不是日期，不放進時間軸。
+    .filter((item) => valueOk(item.raw) && (item.date || String(item.raw).length <= 8));
   if (!items.length) return "";
   items.sort((a, b) => (a.date && b.date ? a.date - b.date : 0));
   const nextIndex = items.findIndex((item) => item.date && item.date >= day);
