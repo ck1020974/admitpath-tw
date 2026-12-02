@@ -51,6 +51,24 @@ const star = starRows.map((row) => ({
 const rawApply = readJson(path.join(outputs, 'apply113_sieve_rapid.json'), []);
 // 人工判讀的格子（OCR 只讀到「文13」等無法判斷的情況）：tools/apply113_manual_cells.json
 // 格式：[{ "programCode": "002222", "cell": "文13", "subjects": ["國文"], "score": "13", "note": "..." }]
+// 人工看圖補的整列（OCR 沒讀到的系組）：tools/apply113_manual_rows.json（由 cac_113_review.py import 產生）。
+for (const fix of readJson(path.join(__dirname, 'apply113_manual_rows.json'), [])) {
+  for (let i = rawApply.length - 1; i >= 0; i -= 1) if (rawApply[i].program_code === fix.programCode) rawApply.splice(i, 1);
+  rawApply.push({
+    program_code: fix.programCode,
+    code_source: 'manual',
+    school_code: fix.programCode.slice(0, 3),
+    school_name: fix.schoolName,
+    department_name_ocr: fix.departmentName,
+    gender: '',
+    sieve_items: fix.sieveItems.map((item, index) => ({ subjects: item.subjects, score: String(item.score), kind: 'gsat', confidence: 1, raw: 'manual', x: index, manual: true })),
+    unparsed_cells: [],
+    unparsed_boxes: [],
+    official_blank: Boolean(fix.officialBlank),
+    min_confidence: fix.sieveItems.length ? 1 : null,
+    source_image_url: `https://www.cac.edu.tw/cacportal/apply_his_report/113/113_sieve_standard/report/pict/${fix.programCode.slice(0, 3)}.png`,
+  });
+}
 const manualCells = readJson(path.join(__dirname, 'apply113_manual_cells.json'), []);
 for (const fix of manualCells) {
   const row = rawApply.find((r) => r.program_code === fix.programCode && r.unparsed_cells.includes(fix.cell));

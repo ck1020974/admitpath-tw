@@ -141,16 +141,106 @@ def parse_cell(text):
     return None
 
 
-def parse_school(items, school):
-    codes = sorted([i for i in items if re.fullmatch(r"\d{6}", i["text"]) and i["x"] < 120], key=lambda i: i["y"])
+def official_codes(year):
+    """各校官方校系代碼（依代碼排序，與圖檔列序相同）。113 用文字版分發標準一覽表，114/115 用網站紀錄。"""
+    if year == 113:
+        path = ROOT / "tools" / "apply113_program_names.json"
+        programs = json.loads(path.read_text(encoding="utf-8"))["programs"] if path.exists() else []
+        codes = [p["programCode"] for p in programs]
+    else:
+        path = ROOT / "site" / "data" / "records" / f"{year}_personal_application.json"
+        codes = [r["programCode"] for r in json.loads(path.read_text(encoding="utf-8"))] if path.exists() else []
+    by_school = {}
+    for code in sorted(set(codes)):
+        by_school.setdefault(code[:3], []).append(code)
+    return by_school
+
+
+def edit_distance(a, b):
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        current = [i]
+        for j, cb in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        previous = current
+    return previous[-1]
+
+
+def resolve_code(text, official):
+    """代碼欄的文字 → 官方代碼。完全相符，或只差一碼且唯一（例如「01502」→「001502」）。"""
+    digits = re.sub(r"\D", "", text)
+    if not 5 <= len(digits) <= 8:
+        return None, None
+    if official is None:
+        return (digits, "exact") if len(digits) == 6 else (None, None)
+    if digits in official:
+        return digits, "exact"
+    close = [code for code in official if edit_distance(digits, code) <= 1]
+    return (close[0], "fuzzy") if len(close) == 1 else (None, None)
+
+
+def find_rows(items, school, official, zoom):
+    """找出每一列的位置與代碼。
+    1. 代碼欄讀到的數字：完全相符或只差一碼的官方代碼。
+    2. 「性別要求」欄（無／男／女）每列都有：該列沒有代碼時，把代碼欄放大重新辨識。
+    3. 仍無代碼的列：若前後兩個已知代碼之間，官方清單缺的代碼數剛好等於這幾列，依順序對應。"""
+    anchors = []
+    for item in items:
+        if item["x"] < 130:
+            code, how = resolve_code(item["text"], official)
+            if code:
+                anchors.append({"y": item["y"] + item["h"] / 2, "code": code, "how": how, "item": item})
+    genders = [i for i in items if 85 <= i["x"] < 150 and i["text"].strip() in ("男", "女", "無")]
+    for gender in genders:
+        cy = gender["y"] + gender["h"] / 2
+        if any(abs(a["y"] - cy) <= 14 for a in anchors):
+            continue
+        row = {"y": cy, "code": None, "how": None, "item": None}
+        if zoom:
+            for z in zoom(0, cy - 16, 130, cy + 16):
+                code, how = resolve_code(z["text"], official)
+                if code:
+                    row.update(code=code, how="zoom" if how == "exact" else "zoom_fuzzy")
+                    break
+        anchors.append(row)
+    anchors.sort(key=lambda a: a["y"])
+    # 同一代碼出現在多列（音樂系各主修）是正常的；但代碼若被兩個不同位置搶到，保留原位置的。
+    if official:
+        index = {code: n for n, code in enumerate(official)}
+        used = {a["code"] for a in anchors if a["code"]}
+        n = 0
+        while n < len(anchors):
+            if anchors[n]["code"]:
+                n += 1
+                continue
+            run_end = n
+            while run_end < len(anchors) and not anchors[run_end]["code"]:
+                run_end += 1
+            before = anchors[n - 1]["code"] if n else None
+            after = anchors[run_end]["code"] if run_end < len(anchors) else None
+            lo = index[before] + 1 if before in index else 0
+            hi = index[after] if after in index else len(official)
+            gap = [code for code in official[lo:hi] if code not in used]
+            if len(gap) == run_end - n:
+                for anchor, code in zip(anchors[n:run_end], gap):
+                    anchor.update(code=code, how="order")
+                    used.add(code)
+            n = run_end
+    return [a for a in anchors if a["code"]]
+
+
+def parse_school(items, school, official=None, zoom=None):
+    found = find_rows(items, school, official, zoom)
+    codes = [dict(a["item"] or {"text": a["code"], "x": 0, "y": a["y"] - 10, "h": 20}, text=a["code"], how=a["how"]) for a in found]
     headers = [i for i in items if "順序" in i["text"]]
     result_x = (min(i["x"] for i in headers) - 40) if headers else 1200
-    centers = [c["y"] + c["h"] / 2 for c in codes]
+    centers = [a["y"] for a in found]
+    code_items = {id(a["item"]) for a in found if a["item"]}
     rows = []
     for idx, code in enumerate(codes):
         top = (centers[idx - 1] + centers[idx]) / 2 if idx else centers[idx] - 30
         bottom = (centers[idx] + centers[idx + 1]) / 2 if idx + 1 < len(codes) else centers[idx] + 30
-        whole_band = [i for i in items if top <= i["y"] + i["h"] / 2 < bottom and i is not code]
+        whole_band = [i for i in items if top <= i["y"] + i["h"] / 2 < bottom and id(i) not in code_items]
         band = [i for i in whole_band if not is_header(i["text"])]
         gender = next((i["text"] for i in band if 90 <= i["x"] < 145 and i["text"] in ("男", "女", "無")), "")
         # 系名可能和表頭字黏在同一段（例如「校系名稱資訊管理學系」），只刪表頭字、不整段丟掉。
@@ -163,6 +253,8 @@ def parse_school(items, school):
         results, unparsed, boxes = read_cells(zone)
         rows.append({
             "program_code": code["text"],
+            # 代碼來源：exact 直接讀到；fuzzy 只差一碼；zoom 放大重讀；order 依官方清單順序推定。
+            "code_source": code["how"],
             "school_code": school["school_code"],
             "school_name": school["school_name"],
             "department_name_ocr": name,
@@ -230,34 +322,46 @@ def read_cells(zone):
     return results, unparsed, boxes
 
 
-def recheck(rows, image_path, engine, cache):
-    """第二輪：把讀不出來的格子、以及沒有讀到任何成績（且不是官方「--」）的整列，從原圖裁下放大三倍再辨識一次。
-    只接受信心值 ≥ 0.8 且能完整解析的結果，並標記 recheck。"""
-    import cv2
-    image = None
+class Zoomer:
+    """從原圖裁下一塊、放大三倍再辨識；結果依位置快取在 <校代碼>.zoom.json。"""
 
-    def zoom_ocr(key, x1, y1, x2, y2):
-        nonlocal image
-        if key in cache:
-            return cache[key]
-        if image is None:
-            image = cv2.imread(str(image_path))
-        height, width = image.shape[:2]
+    def __init__(self, image_path, engine):
+        self.image_path = image_path
+        self.engine = engine
+        self.cache_path = image_path.with_suffix(".zoom.json")
+        self.cache = json.loads(self.cache_path.read_text(encoding="utf-8")) if self.cache_path.exists() else {}
+        self.image = None
+
+    def __call__(self, x1, y1, x2, y2):
+        key = ",".join(str(round(v)) for v in (x1, y1, x2, y2))
+        if key in self.cache:
+            return self.cache[key]
+        if self.engine is None:
+            return []
+        import cv2
+        if self.image is None:
+            self.image = cv2.imread(str(self.image_path))
+        height, width = self.image.shape[:2]
         x1, y1 = max(0, int(x1) - 6), max(0, int(y1) - 6)
         x2, y2 = min(width, int(x2) + 6), min(height, int(y2) + 6)
-        crop = cv2.resize(image[y1:y2, x1:x2], None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
-        res = engine(crop)
+        crop = cv2.resize(self.image[y1:y2, x1:x2], None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+        res = self.engine(crop)
         items = []
-        if res.boxes is None:
-            cache[key] = []
-            return []
-        for box, text, score in zip(res.boxes, res.txts, res.scores):
-            xs = [float(p[0]) / 3 + x1 for p in box]
-            ys = [float(p[1]) / 3 + y1 for p in box]
-            items.append({"text": text, "x": min(xs), "x2": max(xs), "y": min(ys), "h": max(ys) - min(ys), "score": float(score)})
-        cache[key] = items
+        if res.boxes is not None:
+            for box, text, score in zip(res.boxes, res.txts, res.scores):
+                xs = [float(p[0]) / 3 + x1 for p in box]
+                ys = [float(p[1]) / 3 + y1 for p in box]
+                items.append({"text": text, "x": min(xs), "x2": max(xs), "y": min(ys), "h": max(ys) - min(ys), "score": float(score)})
+        self.cache[key] = items
         return items
 
+    def save(self):
+        self.cache_path.write_text(json.dumps(self.cache, ensure_ascii=False), encoding="utf-8")
+
+
+def recheck(rows, zoom):
+    """第二輪：把讀不出來的格子、以及沒有讀到任何成績（且不是官方「--」）的整列，從原圖裁下放大三倍再辨識一次。
+    只接受信心值 ≥ 0.8 且能完整解析的結果，並標記 recheck。"""
     for row in rows:
         targets = []
         if not row["sieve_items"] and not row["official_blank"]:
@@ -267,7 +371,7 @@ def recheck(rows, image_path, engine, cache):
             targets.extend(("cell", box) for box in row["unparsed_boxes"])
         still_unparsed = []
         for kind, box in targets:
-            items = zoom_ocr(f"{row['program_code']}:{kind}:{','.join(str(round(v)) for v in box)}", *box)
+            items = zoom(*box)
             items = [i for i in items if not is_header(i["text"])]
             found, unparsed, _ = read_cells(items)
             found = [f for f in found if f["confidence"] >= 0.8]
@@ -297,12 +401,12 @@ def main():
     engine = RapidOCR()
     rows = []
     schools = school_images(args.year)
+    official = official_codes(args.year)
     for n, school in enumerate(schools, start=1):
-        school_rows = parse_school(ocr(engine, school["path"]), school)
-        zoom_cache_path = school["path"].with_suffix(".zoom.json")
-        zoom_cache = json.loads(zoom_cache_path.read_text(encoding="utf-8")) if zoom_cache_path.exists() else {}
-        recheck(school_rows, school["path"], engine, zoom_cache)
-        zoom_cache_path.write_text(json.dumps(zoom_cache, ensure_ascii=False), encoding="utf-8")
+        zoom = Zoomer(school["path"], engine)
+        school_rows = parse_school(ocr(engine, school["path"]), school, official.get(school["school_code"]), zoom)
+        recheck(school_rows, zoom)
+        zoom.save()
         rows.extend(school_rows)
         print(f"{n}/{len(schools)} {school['school_code']} {len(school_rows)} rows", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -314,6 +418,8 @@ def main():
         "official_blank": sum(1 for r in rows if not r["sieve_items"] and r["official_blank"]),
         "empty_not_blank": sum(1 for r in rows if not r["sieve_items"] and not r["official_blank"]),
         "recheck_items": sum(1 for r in rows for i in r["sieve_items"] if i.get("recheck")),
+        "code_source": {how: sum(1 for r in rows if r["code_source"] == how) for how in ("exact", "fuzzy", "zoom", "zoom_fuzzy", "order")},
+        "official_programs_not_found": sum(len(set(codes) - {r["program_code"] for r in rows}) for codes in official.values()),
     }, ensure_ascii=False))
 
 
