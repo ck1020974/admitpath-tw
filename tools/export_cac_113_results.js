@@ -1,0 +1,122 @@
+'use strict';
+// 把解析好的 113 學年度甄選會資料寫成網站資料檔（欄位與 114/115 紀錄內的 starAdmissionResult、applySieveResult 相同）。
+// 先執行：
+//   node tools/fetch_cac_history_113.js
+//   python tools/parse_star_admission_standard_pdfs.py --year 113   （PDF 需放在 work/star113_standard）
+//   python tools/ocr_apply_sieve_rapid.py --year 113
+// 再執行：node tools/export_cac_113_results.js
+// 輸出：site/data/star_admission_results_113.json、site/data/apply_sieve_results_113.json
+const fs = require('node:fs');
+const path = require('node:path');
+const { dataDir, readJson } = require('./trend_linking');
+
+const root = path.resolve(__dirname, '..');
+const outputs = path.join(root, 'outputs', 'admissions_data');
+const manifest = readJson(path.join(root, 'work', 'cac113', 'manifest.json'), null);
+if (!manifest) throw new Error('找不到 work/cac113/manifest.json，請先執行 node tools/fetch_cac_history_113.js');
+const schoolNames = new Map();
+for (const kind of Object.values(manifest)) for (const school of kind.schools) schoolNames.set(school.code, school.name);
+const clean = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
+
+// ---- 繁星推薦 ----
+const starRows = readJson(path.join(outputs, 'star113_admission_standards.json'), []);
+// PDF 儲存格內換行會在系名中留下空白（例如「【外加 】」），系名一律去除空白。
+const deptName = (value) => String(value ?? '').replace(/\s+/g, '');
+const star = starRows.map((row) => ({
+  programCode: clean(row.program_code),
+  schoolCode: clean(row.school_code),
+  schoolName: schoolNames.get(clean(row.school_code)) || '',
+  departmentName: deptName(row.department_name),
+  // 【外加】是同一系組另列的外加名額，趨勢分析時以一般名額為主。
+  isExtraQuota: deptName(row.department_name).includes('【外加】'),
+  starAdmissionResult: {
+    standardType: clean(row.standard_type),
+    standardTypeLabel: clean(row.standard_type_label),
+    quota: clean(row.quota),
+    totalCount: clean(row.total_admitted),
+    firstRoundCount: clean(row.first_round_admitted),
+    secondRoundCount: clean(row.second_round_admitted),
+    testRequirements: row.test_requirements || [],
+    artExamRequirements: row.art_exam_requirements || [],
+    distributionStandards: row.distribution_standards || [],
+    sourceUrl: clean(row.source_url),
+    pdfPage: row.pdf_page ?? null,
+  },
+}));
+
+// ---- 個人申請（第一階段篩選最低級分，tools/ocr_apply_sieve_rapid.py --year 113 的結果）----
+// 欄位與 114/115 的 applySieveResult 相同：篩選順序一、二…依序列出，合計科目寫成「國文+英文25」。
+// 音樂、美術系每種主修各列一行，代碼相同：合併成一筆，學測門檻去重，各主修門檻列在 artThresholds。
+// 同一代碼但 OCR 系名明顯不同（多半是代碼讀錯），保留分開並標記 duplicateCode。
+const rawApply = readJson(path.join(outputs, 'apply113_sieve_rapid.json'), []);
+const groups = new Map();
+for (const row of rawApply) {
+  const list = groups.get(row.program_code) || [];
+  list.push(row);
+  groups.set(row.program_code, list);
+}
+const simpleName = (name) => String(name || '').replace(/[()（）\s]/g, '');
+const applyRows = [];
+for (const rows of groups.values()) {
+  const names = [...new Set(rows.map((r) => simpleName(r.department_name_ocr)).filter(Boolean))];
+  const sameProgram = names.length <= 1 || names.every((n) => n.slice(-4) === names[0].slice(-4) || n.includes('音樂') || n.includes('美術'));
+  if (rows.length === 1 || !sameProgram) {
+    applyRows.push(...rows.map((r) => ({ ...r, duplicateCode: rows.length > 1 })));
+    continue;
+  }
+  const gsat = [];
+  const art = [];
+  for (const r of rows) {
+    for (const item of r.sieve_items) {
+      const target = item.kind === 'art' ? art : gsat;
+      const key = `${[...item.subjects].sort().join('+')}=${item.score}`;
+      if (!target.some((t) => `${[...t.subjects].sort().join('+')}=${t.score}` === key)) target.push(item);
+    }
+  }
+  applyRows.push({
+    ...rows[0],
+    department_name_ocr: rows.map((r) => r.department_name_ocr).find(Boolean) || '',
+    gender: rows.map((r) => r.gender).find(Boolean) || '',
+    sieve_items: gsat,
+    art_thresholds: art.map((item) => ({ label: item.subjects[0], score: item.score })),
+    unparsed_cells: rows.flatMap((r) => r.unparsed_cells),
+    min_confidence: Math.min(...rows.map((r) => r.min_confidence ?? 1)),
+    merged_rows: rows.length,
+  });
+}
+const apply = applyRows.map((row) => {
+  if (!row.art_thresholds) {
+    row.art_thresholds = row.sieve_items.filter((item) => item.kind === 'art').map((item) => ({ label: item.subjects[0], score: item.score }));
+  }
+  const ranked = row.sieve_items.filter((item) => item.kind !== 'art').map((item, index) => {
+    const subjects = [...item.subjects].sort();
+    return { rank: index + 1, subjects, score: item.score, label: `${subjects.join('+')}${item.score}` };
+  });
+  return {
+    programCode: clean(row.program_code),
+    schoolCode: clean(row.school_code),
+    schoolName: schoolNames.get(clean(row.school_code)) || clean(row.school_name),
+    // 系組名來自圖片 OCR，可能有錯字；串接 114/115 時另以代碼與名稱相似度比對。
+    departmentNameOcr: clean(row.department_name_ocr),
+    genderRequirement: row.gender || '',
+    applySieveResult: ranked.length ? {
+      sieveResultStandard: ranked.map((item) => item.label).join('、'),
+      sieveResultItems: ranked.map(({ subjects, score, label }) => ({ type: subjects.length > 1 ? 'combined' : 'single', subjects, score, label })),
+      rankedItems: ranked,
+      sourceImageUrl: clean(row.source_image_url),
+      verification: { method: 'official_rapidocr', sourceUrl: clean(row.source_image_url), confidence: row.min_confidence },
+    } : null,
+    ...(row.art_thresholds?.length ? { artThresholds: row.art_thresholds } : {}),
+    ...(row.merged_rows ? { mergedRows: row.merged_rows } : {}),
+    ...(row.duplicateCode ? { duplicateCode: true } : {}),
+    // OCR 讀到但無法解析的儲存格（多為「?文」這類無法判斷科目的字），需人工確認。
+    unparsedCells: row.unparsed_cells || [],
+  };
+});
+
+const write = (name, rows, source) => {
+  fs.writeFileSync(path.join(dataDir, name), `${JSON.stringify({ year: 113, source, rows })}\n`);
+  console.log(`${name}：${rows.length} 筆`);
+};
+write('star_admission_results_113.json', star, manifest.star17.listUrl);
+write('apply_sieve_results_113.json', apply, manifest.apply.listUrl);
