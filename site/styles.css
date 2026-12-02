@@ -3875,6 +3875,51 @@ tr:hover td {
 
 .drawer-head > div:first-child {
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+.detail-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.detail-nav[hidden] { display: none; }
+
+.detail-nav .icon-button {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 20px;
+  line-height: 1;
+  background: transparent;
+}
+
+.detail-nav .icon-button:disabled { opacity: .35; cursor: default; }
+.detail-nav .icon-button:not(:disabled):hover { background: var(--soft); }
+
+.detail-nav-pos {
+  min-width: 52px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drawer-foot { display: none; }
+
+.rec-row.is-detail-current,
+[data-detail-card].is-detail-current {
+  background: #eef7f6;
+  box-shadow: inset 3px 0 0 var(--teal);
 }
 
 .detail-compare-button {
