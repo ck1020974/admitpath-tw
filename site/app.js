@@ -6218,7 +6218,12 @@ function applyTrendHtml(record) {
 function starTrendHtml(record) {
   const currentYear = Number(record.year);
   const years = trendYears(record);
-  const { byYear } = trendPeersByYear(record, years, (row) => ({ quota: row.quota, starAdmissionResult: row }));
+  const { byYear } = trendPeersByYear(record, years, (row) => ({
+    quota: row.quota,
+    starAdmissionResult: row,
+    starRankStandard: row.academicRankStandard ? { academicRankPercentileStandard: row.academicRankStandard, fromRepost: row.academicRankSource === "reposted_summary" } : null,
+  }));
+  const repostYears = years.filter((year) => byYear.get(year)?.starRankStandard?.fromRepost);
   const result = record.starAdmissionResult;
   const isEight = result?.standardType === "eight";
   const standardRows = (round) => {
@@ -6260,6 +6265,7 @@ function starTrendHtml(record) {
     notes: [
       "比序標準為最後錄取者的數值，排名百分比越小代表在校排名越前面",
       "▲▼ 為與前一年相比的增減，比序順位不同的年度不計增減",
+      ...repostYears.map((year) => `${year} 年度在校排名門檻：官方附錄已下架，取自高中轉載的整理表，並以官方錄取標準核對`),
     ],
     missingYears: years.filter((year) => !byYear.get(year)),
   });

@@ -33,15 +33,17 @@ for (const year of [114, 115]) {
     starRows[year].push({ programCode: record.programCode, schoolName: record.schoolName, departmentName: record.departmentName, result: record.starAdmissionResult });
   }
 }
+// 113 各校「在校學業成績」全校排名百分比標準（官方附錄已下架，來源與驗證見 tools/star113_rank_standards.json）。
+const rank113 = readJson(path.join(__dirname, 'star113_rank_standards.json'), { standards: {} }).standards;
 for (const row of readJson(path.join(dataDir, 'star_admission_results_113.json'), { rows: [] }).rows) {
   if (row.isExtraQuota) continue;
-  starRows[113].push({ programCode: row.programCode, schoolName: row.schoolName, departmentName: row.departmentName, result: row.starAdmissionResult });
+  starRows[113].push({ programCode: row.programCode, schoolName: row.schoolName, departmentName: row.departmentName, result: row.starAdmissionResult, rankStandard: rank113[row.schoolCode] || '', rankSource: rank113[row.schoolCode] ? 'reposted_summary' : '' });
 }
 const starSummary = buildTrends({
   channelLabel: '繁星推薦',
   slug: 'star',
   rowsByYear: starRows,
-  entry: (row) => starEntry(row.result),
+  entry: (row) => ({ ...starEntry(row.result), ...(row.rankStandard ? { academicRankStandard: row.rankStandard, academicRankSource: row.rankSource } : {}) }),
   // 學測檢定標準（科目＋標準）不同時，在校學業百分比不宜直接比較。
   comparableKey: (entry) => entry.testRequirements.map((item) => `${item.subject}${item.standard}`).sort().join(' '),
   description: '113–115 學年度繁星推薦各校系錄取標準，以校名＋系組名串接；academicFirstRound 為第一輪錄取的在校學業成績百分比。comparableAcrossYears 為 false 時三年學測檢定標準不同。',
