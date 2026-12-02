@@ -46,7 +46,9 @@ for (const filters of [
   // 落點分析的「申請」預設含四技；和工作台的「個人申請」比對時只看一般大學。
   ctx.state.placement = { ...ctx.defaultPlacementState(), ...shared, applyScope: 'university', stage: 'results' };
   ctx.applyFilters();
-  const expected = records.filter(r => ctx.placementMatchesFilters(r, ctx.placementProfile())).map(r => r.id);
+  // 校系查詢依最新年度優先排列（同年度維持原順序）。
+  const expected = records.filter(r => ctx.placementMatchesFilters(r, ctx.placementProfile()))
+    .sort((a, b) => Number(b.year) - Number(a.year)).map(r => r.id);
   assert(expected.length > 0, JSON.stringify(filters));
   assert.deepEqual(Array.from(ctx.state.filtered, r => r.id), expected);
 }
@@ -55,7 +57,8 @@ for (const filters of [{ school: '國立臺灣科技大學' }, { quickCategory: 
   ctx.state.filters = { year: 'all', channel: 'tech_application', school: 'all', schoolScope: 'all', quickCategory: '', keyword: '', ...filters, advanced: {} };
   ctx.state.placement = { ...ctx.defaultPlacementState(), year: 'all', school: 'all', keyword: '', ...filters, applyScope: 'tech', stage: 'results' };
   ctx.applyFilters();
-  const expected = records.filter(r => ctx.placementMatchesFilters(r, ctx.placementProfile())).map(r => r.id);
+  const expected = records.filter(r => ctx.placementMatchesFilters(r, ctx.placementProfile()))
+    .sort((a, b) => Number(b.year) - Number(a.year)).map(r => r.id);
   assert(expected.length > 0 && expected.every(id => id.includes('tech_application')), JSON.stringify(filters));
   assert.deepEqual(Array.from(ctx.state.filtered, r => r.id), expected);
 }

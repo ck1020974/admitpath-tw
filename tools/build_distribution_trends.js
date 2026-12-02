@@ -18,6 +18,20 @@ for (const [key, row] of Object.entries(results)) {
   if (rowsByYear[year]) rowsByYear[year].push(row);
 }
 
+// 名額：114/115 來自網站的分發紀錄（招生簡章），113 來自分發會「登記相關資訊：系組代碼及核定名額」
+// （tools/build_uac_inform_quota.py 產生的 distribution_quota_113.json）。代碼為該年度代碼。
+const quotaByYear = Object.fromEntries(YEARS.map((year) => {
+  const map = new Map();
+  for (const record of readJson(path.join(dataDir, 'records', `${year}_exam_distribution.json`), [])) {
+    if (record.programCode && record.quota) map.set(record.programCode, record.quota);
+  }
+  for (const [code, item] of Object.entries(readJson(path.join(dataDir, `distribution_quota_${year}.json`), { programs: {} }).programs)) {
+    if (!map.has(code)) map.set(code, item.quota);
+  }
+  return [year, map];
+}));
+for (const year of YEARS) for (const row of rowsByYear[year]) row.quota = quotaByYear[year].get(row.programCode) || '';
+
 const scoreValue = (text) => (/^\d+(\.\d+)?$/.test(text || '') ? Number(text) : null);
 const weightKey = (text) => String(text || '').split(/\s+/).filter(Boolean).sort().join(' ');
 
@@ -26,6 +40,7 @@ const summary = buildTrends({
   slug: 'distribution',
   rowsByYear,
   entry: (row) => ({
+    quota: Number(row.quota) || null,
     regularMinScore: scoreValue(row.regularMinScore),
     admittedCount: Number(row.admittedCount) || 0,
     weightedSubjectsCompact: row.weightedSubjectsCompact,
