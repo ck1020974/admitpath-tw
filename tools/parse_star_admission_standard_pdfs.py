@@ -14,6 +14,11 @@ from lxml import html
 ROOT = Path("outputs/admissions_data")
 
 CONFIGS = {
+    # 113 的 CacLink 已關閉（403），改用甄選會官方「歷年資料」。
+    113: {
+        "base_root": "https://www.cac.edu.tw/cacportal/star_his_report/113/113_result_standard",
+        "work": Path("work/star113_standard"),
+    },
     114: {
         "base_root": "https://www.cac.edu.tw/CacLink/star114/114staR_reSuLt_Query_d5Z_91d3Ek4z_49wq/html_114_L7d/standard",
         "work": Path("work/star114_standard"),

@@ -1,0 +1,226 @@
+"""以 RapidOCR 解析甄選會「各校系篩選標準一覽表」圖檔，取出各系組第一階段篩選最低級分。
+
+Windows 內建 OCR 對這份圖檔的繁體字辨識不佳（例如把「國文」讀成「文」），因此改用 RapidOCR。
+欄位位置依每張圖表頭的「篩選順序」自動判斷。
+
+用法：
+  python tools/ocr_apply_sieve_rapid.py --year 113        # 圖檔：work/cac113/apply（先跑 fetch_cac_history_113.js）
+  python tools/ocr_apply_sieve_rapid.py --year 114        # 自動下載 114 圖檔到 work/apply114_rapid，用來比對網站現有資料
+輸出：outputs/admissions_data/apply{year}_sieve_rapid.json
+需要：pip install rapidocr onnxruntime lxml opencc-python-reimplemented
+"""
+import argparse
+import json
+import re
+import urllib.request
+from pathlib import Path
+from urllib.parse import urljoin
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "outputs" / "admissions_data"
+BASES = {
+    113: "https://www.cac.edu.tw/cacportal/apply_his_report/113/113_sieve_standard/",
+    114: "https://www.cac.edu.tw/CacLink/apply114/114appLy_3Hd_SieVe_QueRy_9dS4cqa1g_Kp3z/html_sieve_114_Ja9z51F/Standard/",
+    115: "https://www.cac.edu.tw/CacLink/apply115/115Apply_sievE_Result_querY_615JG8Wgh9d/html_sieve_result_115_Zx57f1dW/Standard/",
+}
+WORK = {113: ROOT / "work" / "cac113" / "apply", 114: ROOT / "work" / "apply114_rapid", 115: ROOT / "work" / "apply115_rapid"}
+
+SIMPLIFIED = str.maketrans("国圆数学识读实观题会语级顺额选组", "國國數學識讀實觀題會語級順額選組")
+# 成績儲存格內的 OCR 誤讀（只用在成績欄，不改系名）。只收字形明確的情況；
+# 「?文」這類無法判斷是國文或英文的，留給人工確認。
+CELL_FIXES = [
+    (r"社[言曾普舎舍台富曲宙省]", "社會"),
+    (r"[敷歉败敗]", "數"),
+    (r"[白]然|自[额蒸]", "自然"),
+    (r"[园网固因医]", "國"),
+    # 「英」常被讀成形近的美、关、黄、共、奠、吴、苋、范；「國」的誤讀字形完全不同，不會混淆。
+    (r"[美关黄共奠吴苋范苵芵][文义]|英义", "英文"),
+    (r"[期]學", "數學"),
+    (r"數[导单享學]?(?=[AB])", "數學"),
+    # 分數中的 S、I、O 是 8、1、0 的誤讀（只在 A/B 後面）。
+    (r"(?<=[AB])S", "8"),
+    (r"(?<=[AB])I(?=\d)", "1"),
+    (r"(?<=[AB]\d)O", "0"),
+    (r"(?<=[AB])T(?=[一-鿿])", "+"),
+    (r"置作", "實作"),
+    (r"APCS.?念[題期题]", "APCS觀念題"),
+]
+TOKENS = r"APCS識讀|APCS實作|國文|英文|數[AB]|社會|自然|英聽|國|英|社|自"
+TOKEN_NAME = {"國": "國文", "英": "英文", "社": "社會", "自": "自然", "數A": "數A", "數B": "數B"}
+# 術科項目名稱；OCR 常把「主修」的「修」讀錯，兩個字且以「主」開頭的一律視為主修。
+ART_WORDS = ("主修", "副修", "素描", "創意表現", "水墨", "書畫", "彩繪", "技法", "樂理", "視唱", "聽寫", "鑑賞", "術科")
+# 表頭文字（每個區塊都有一組表頭，會落在該區塊第一列的範圍內）
+HEADER_WORDS = ("順序", "序", "最低級分", "超額", "超", "同級分", "同设", "名稱", "名额", "名額", "倍率", "檢定", "性別")
+
+
+_OPENCC = None
+
+
+def to_traditional(text):
+    """OCR 系名常混入簡體字（例如「工业管理」），轉回繁體以便和 114/115 比對。"""
+    global _OPENCC
+    if _OPENCC is None:
+        from opencc import OpenCC
+        _OPENCC = OpenCC("s2t")
+    return _OPENCC.convert(text.translate(SIMPLIFIED))
+
+
+def is_header(text):
+    text = text.translate(SIMPLIFIED)
+    return any(word in text for word in HEADER_WORDS)
+
+
+def normalize_text(text):
+    s = re.sub(r"\s+", "", text).translate(SIMPLIFIED)
+    for pattern, right in CELL_FIXES:
+        s = re.sub(pattern, right, s)
+    return s
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    return urllib.request.urlopen(req, timeout=60).read()
+
+
+def school_images(year):
+    work = WORK[year]
+    work.mkdir(parents=True, exist_ok=True)
+    base = BASES[year]
+    page = fetch(urljoin(base, "collegeList.htm")).decode("utf-8", "replace")
+    schools = []
+    for href, code, name in re.findall(r'href="([^"]*report/[^"]+)"[^>]*>\s*\((\d{3})\)([^<]+)<', page, re.I):
+        image_url = urljoin(base, f"report/pict/{code}.png")
+        path = work / f"{code}.png"
+        if not path.exists():
+            path.write_bytes(fetch(image_url))
+        schools.append({"school_code": code, "school_name": name.strip(), "path": path, "image_url": image_url})
+    return schools
+
+
+def ocr(engine, path):
+    cache = path.with_suffix(".rapid.json")
+    if cache.exists():
+        return json.loads(cache.read_text(encoding="utf-8"))
+    res = engine(str(path))
+    items = []
+    for box, text, score in zip(res.boxes, res.txts, res.scores):
+        xs = [p[0] for p in box]
+        ys = [p[1] for p in box]
+        items.append({"text": text, "x": float(min(xs)), "x2": float(max(xs)), "y": float(min(ys)), "h": float(max(ys) - min(ys)), "score": float(score)})
+    cache.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    return items
+
+
+def parse_cell(text):
+    """'國英數B社45' → (['國文','英文','數B','社會'], '45', 'gsat')；'(英文+數學A+自然)41'、'社會10' 亦同。
+    術科門檻（例如「素描72」「主修78.56」）→ (['素描'], '72', 'art')。"""
+    s = normalize_text(text).replace("數學", "數").replace("程式", "APCS")
+    s = s.replace("APCS觀念題", "APCS識讀").replace("APCS實作題", "APCS實作").strip("-—_|丨")
+    m = re.fullmatch(r"(.+?)[)）]?([0-9]+(?:\.[0-9]+)?)", s)
+    if not m:
+        return None
+    names = re.sub(r"[()（）+＋]", "", m.group(1))
+    tokens = re.findall(TOKENS, names)
+    if "".join(tokens) == names and len(tokens) == len(set(tokens)):
+        return [TOKEN_NAME.get(t, t) for t in tokens], m.group(2), "gsat"
+    if re.fullmatch(r"主[一-鿿]", names):
+        return ["主修"], m.group(2), "art"
+    # 美術類「學測科目組合＋術科」特殊表格會把整排表頭黏在一起，太長的名稱不當作成績，留給人工確認。
+    if len(names) <= 10 and "組合" not in names and any(word in names for word in ART_WORDS):
+        return [names], m.group(2), "art"
+    return None
+
+
+def parse_school(items, school):
+    codes = sorted([i for i in items if re.fullmatch(r"\d{6}", i["text"]) and i["x"] < 120], key=lambda i: i["y"])
+    headers = [i for i in items if "順序" in i["text"]]
+    result_x = (min(i["x"] for i in headers) - 40) if headers else 1200
+    centers = [c["y"] + c["h"] / 2 for c in codes]
+    rows = []
+    for idx, code in enumerate(codes):
+        top = (centers[idx - 1] + centers[idx]) / 2 if idx else centers[idx] - 30
+        bottom = (centers[idx] + centers[idx + 1]) / 2 if idx + 1 < len(codes) else centers[idx] + 30
+        whole_band = [i for i in items if top <= i["y"] + i["h"] / 2 < bottom and i is not code]
+        band = [i for i in whole_band if not is_header(i["text"])]
+        gender = next((i["text"] for i in band if 90 <= i["x"] < 145 and i["text"] in ("男", "女", "無")), "")
+        # 系名可能和表頭字黏在同一段（例如「校系名稱資訊管理學系」），只刪表頭字、不整段丟掉。
+        name_items = sorted([i for i in whole_band if 140 <= i["x"] < 540], key=lambda i: (round(i["y"] / 10), i["x"]))
+        name = "".join(i["text"] for i in name_items)
+        name = re.sub(r"校[系杀]名[稱称]|招生名[額额]|名[稱称]", "", name)
+        name = to_traditional(name)
+        # 「*」是超額篩選同級分標記；單獨的數字是篩選倍率欄，都不是最低級分。
+        cells = sorted([i for i in band if i["x"] >= result_x and not re.fullmatch(r"[*＊]|[0-9]+(\.[0-9]+)?", i["text"].strip())],
+                       key=lambda i: (i["x"], i["y"]))
+        # 同一格內上下兩行（例如「(APCS觀念題」「+APCS實作題)7」）：水平範圍重疊者依上下順序接起來。
+        stacks = []
+        for item in cells:
+            stack = next((s for s in stacks if min(s["x2"], item["x2"]) - max(s["x"], item["x"]) > 0.5 * min(s["x2"] - s["x"], item["x2"] - item["x"])), None)
+            if stack:
+                stack["parts"].append(item)
+                stack["x"], stack["x2"] = min(stack["x"], item["x"]), max(stack["x2"], item["x2"])
+            else:
+                stacks.append({"x": item["x"], "x2": item["x2"], "parts": [item]})
+        cells = []
+        for stack in sorted(stacks, key=lambda s: s["x"]):
+            parts = sorted(stack["parts"], key=lambda i: i["y"])
+            # 上一段已以數字結尾，代表是兩個獨立的成績，不合併。
+            if any(re.search(r"\d$", p["text"]) for p in parts[:-1]):
+                cells.extend(parts)
+                continue
+            cells.append({"text": "".join(p["text"] for p in parts), "x": stack["x"], "x2": stack["x2"], "y": parts[0]["y"], "score": min(p["score"] for p in parts)})
+        merged = []
+        for item in cells:
+            # 「(英文+數學」「A+自然)41」這類被拆開的儲存格：前一段沒有以數字結尾就接起來。
+            if merged and not re.search(r"\d$", merged[-1]["text"]) and item["x"] - merged[-1]["x2"] < 60:
+                merged[-1] = {**merged[-1], "text": merged[-1]["text"] + item["text"], "x2": item["x2"], "score": min(merged[-1]["score"], item["score"])}
+            else:
+                merged.append(dict(item))
+        results, unparsed = [], []
+        for cell in merged:
+            parsed = parse_cell(cell["text"])
+            # 一格 OCR 文字內有兩個成績（例如「(英文+數學B)21（國文+社會)26」）時，拆開分別解析。
+            pieces = re.findall(r".+?\d+(?:\.\d+)?(?=[^\d.]|$)", normalize_text(cell["text"])) if not parsed else []
+            if not parsed and len(pieces) > 1 and all(parse_cell(p) for p in pieces):
+                for piece in pieces:
+                    sub = parse_cell(piece)
+                    results.append({"subjects": sub[0], "score": sub[1], "kind": sub[2], "confidence": round(cell["score"], 3), "raw": piece})
+                continue
+            if parsed:
+                results.append({"subjects": parsed[0], "score": parsed[1], "kind": parsed[2], "confidence": round(cell["score"], 3), "raw": cell["text"]})
+            elif re.search(r"\d", cell["text"]) or len(cell["text"].strip("-—_|丨 ")) > 2:
+                # 沒有數字的一兩個字（例如「水」）是格線或雜訊，略過。
+                unparsed.append(cell["text"])
+        rows.append({
+            "program_code": code["text"],
+            "school_code": school["school_code"],
+            "school_name": school["school_name"],
+            "department_name_ocr": name,
+            "gender": gender,
+            "sieve_items": results,
+            "unparsed_cells": unparsed,
+            "min_confidence": min([r["confidence"] for r in results], default=None),
+            "source_image_url": school["image_url"],
+        })
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--year", type=int, choices=sorted(BASES), required=True)
+    args = parser.parse_args()
+    from rapidocr import RapidOCR
+    engine = RapidOCR()
+    rows = []
+    schools = school_images(args.year)
+    for n, school in enumerate(schools, start=1):
+        school_rows = parse_school(ocr(engine, school["path"]), school)
+        rows.extend(school_rows)
+        print(f"{n}/{len(schools)} {school['school_code']} {len(school_rows)} rows", flush=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT / f"apply{args.year}_sieve_rapid.json"
+    out.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({"year": args.year, "schools": len(schools), "rows": len(rows), "unparsed_rows": sum(1 for r in rows if r["unparsed_cells"])}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

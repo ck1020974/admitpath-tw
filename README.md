@@ -75,9 +75,16 @@ node tools/run_tests.js
 - 116 學年度：特殊選才 746 筆（2,288 名）、資安外加 34 筆（89 名），依教育部兩份招生資訊附件匯入；特殊選才入口預設顯示 116 年度，115 年度仍可查詢。
 - 115 學年度：個人申請、繁星推薦
 - 114 學年度：個人申請、繁星推薦、分發入學
-- 113 學年度：分發入學最低錄取分數（`site/data/distribution_results_113.json`，1,839 系組），供趨勢分析，尚未接到網站查詢畫面。個人申請篩選結果與繁星錄取標準：甄選會已關閉 113 學年度檔案（回傳 403），尚未收錄。
+- 113 學年度（供趨勢分析，尚未接到網站查詢畫面）：
+  - 分發入學最低錄取分數：`site/data/distribution_results_113.json`（1,839 系組）
+  - 繁星推薦錄取標準：`site/data/star_admission_results_113.json`（1,761 系組，另含外加名額列）
+  - 個人申請第一階段篩選最低級分：`site/data/apply_sieve_results_113.json`（2,204 系組，官方圖檔 OCR）
 
-### 113–115 分發入學趨勢
+### 113–115 趨勢資料
+
+三個管道的系組代碼每年都可能重編或沿用代碼換系名，因此一律以校名＋系組名串接（共用邏輯 `tools/trend_linking.js`）。各趨勢檔的 `comparableAcrossYears` 為 false 表示三年條件不同（分發：採計或加權；繁星：學測檢定標準；個人申請：篩選科目），分數不宜直接比較。缺少系組的推測原因寫在 `docs/audits/113-115-<管道>-coverage.md` 與 `.csv`。校名更改在 `trend_linking.js` 的 `SCHOOL_ALIASES` 維護。
+
+#### 分發入學
 
 ```powershell
 npm install --no-save pdfjs-dist@4.10.38
@@ -85,7 +92,25 @@ node tools/parse_uac_distribution_pdf.mjs <113_result_school_data.pdf> 113 site/
 node tools/build_distribution_trends.js
 ```
 
-`build_distribution_trends.js` 以校名＋系組名串接三年資料（分發每年重編代碼），輸出 `site/data/distribution_trends_113_115.json`；`sameWeightsAcrossYears` 為 false 表示三年採計或加權不同，總分不宜直接比較。缺少系組的推測原因寫在 `docs/audits/113-115-distribution-coverage.md` 與 `.csv`。校名更改在程式內的 `SCHOOL_ALIASES` 維護。
+輸出 `site/data/distribution_trends_113_115.json`。系組更名需人工確認：`python tools/distribution_rename_review.py export` 產生 `docs/audits/113-distribution-rename-review.xlsx`（疑似更名與查無相近的系組），填好黃色欄位後執行 `python tools/distribution_rename_review.py import`，會寫出 `tools/distribution_program_links.json`，再跑一次 `build_distribution_trends.js` 即可把更名前後的分數串成同一系組。需要 `pip install openpyxl`。
+
+#### 繁星推薦、個人申請
+
+113 學年度的甄選會連結已關閉，改用官方「歷年資料」（`cacportal/star_his_report`、`apply_his_report`）。
+
+```powershell
+pip install pdfplumber lxml rapidocr onnxruntime opencc-python-reimplemented
+node tools/fetch_cac_history_113.js                        # 下載到 work/cac113
+python tools/parse_star_admission_standard_pdfs.py --year 113   # 自行下載 PDF 到 work/star113_standard
+python tools/ocr_apply_sieve_rapid.py --year 113
+node tools/export_cac_113_results.js
+node tools/build_cac_trends.js
+```
+
+- 繁星 PDF 解析以 114 驗證：與網站現有 1,712 系組完全一致。
+- 個人申請篩選結果是圖檔，以 RapidOCR 辨識（Windows 內建 OCR 對繁體字辨識不佳）。以 114 官方核對過的資料驗證：讀到的分數 99.8% 正確（1,784／1,787），約 3.7% 的格子讀不出來，列在 `unparsedCells` 需人工確認，不會填入錯誤分數。
+- 113 個人申請系名來自 OCR：先以名稱、代碼與 114/115 比對，再以 113 分發、繁星的系名（PDF 文字）校正；`nameSource` 為 `ocrOnly` 的系名未經校正，可能有錯字。音樂、美術系各主修門檻列在 `artThresholds`。
+- 可用 `python tools/ocr_apply_sieve_rapid.py --year 114` 重跑 114 驗證。
 
 資料以大學甄選入學委員會、考試分發委員會等公開資料為基礎整理；正式使用前仍應以各招生簡章與官方公告為準。
 
