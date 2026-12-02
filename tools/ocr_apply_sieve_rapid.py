@@ -29,9 +29,15 @@ SIMPLIFIED = str.maketrans("国圆数学识读实观题会语级顺额选组", "
 # 成績儲存格內的 OCR 誤讀（只用在成績欄，不改系名）。只收字形明確的情況；
 # 「?文」這類無法判斷是國文或英文的，留給人工確認。
 CELL_FIXES = [
+    (r"[:：]", ""),
     (r"社[言曾普舎舍台富曲宙省]", "社會"),
-    (r"[敷歉败敗]", "數"),
-    (r"[白]然|自[额蒸]", "自然"),
+    (r"[敷歉败敗散]", "數"),
+    (r"[白]然|自[额額蒸]", "自然"),
+    (r"白(?=\d)", "自"),
+    (r"(?<=國)美", "英"),
+    (r"B學(?=A)", "數學"),
+    (r"(?<![數B])[收精双期]?[单享导學学](?=[AB])", "數學"),
+    (r"期(?=[AB])", "數"),
     (r"[园网固因医]", "國"),
     # 「英」常被讀成形近的美、关、黄、共、奠、吴、苋、范；「國」的誤讀字形完全不同，不會混淆。
     (r"[美关黄共奠吴苋范苵芵][文义]|英义", "英文"),
@@ -125,6 +131,10 @@ def parse_cell(text):
         return [TOKEN_NAME.get(t, t) for t in tokens], m.group(2), "gsat"
     if re.fullmatch(r"主[一-鿿]", names):
         return ["主修"], m.group(2), "art"
+    # 「主修84.43」的「修」常被讀成數字或符號（「主584.43」「±憶87.11」）：取最後兩位整數＋小數為分數。
+    art = re.fullmatch(r"[主±土][^\d]?(?:15|\d)?(\d{2}(?:\.\d{1,2})?)", s)
+    if art and float(art.group(1)) <= 100:
+        return ["主修"], art.group(1), "art"
     # 美術類「學測科目組合＋術科」特殊表格會把整排表頭黏在一起，太長的名稱不當作成績，留給人工確認。
     if len(names) <= 10 and "組合" not in names and any(word in names for word in ART_WORDS):
         return [names], m.group(2), "art"
@@ -149,47 +159,8 @@ def parse_school(items, school):
         name = re.sub(r"校[系杀]名[稱称]|招生名[額额]|名[稱称]", "", name)
         name = to_traditional(name)
         # 「*」是超額篩選同級分標記；單獨的數字是篩選倍率欄，都不是最低級分。
-        cells = sorted([i for i in band if i["x"] >= result_x and not re.fullmatch(r"[*＊]|[0-9]+(\.[0-9]+)?", i["text"].strip())],
-                       key=lambda i: (i["x"], i["y"]))
-        # 同一格內上下兩行（例如「(APCS觀念題」「+APCS實作題)7」）：水平範圍重疊者依上下順序接起來。
-        stacks = []
-        for item in cells:
-            stack = next((s for s in stacks if min(s["x2"], item["x2"]) - max(s["x"], item["x"]) > 0.5 * min(s["x2"] - s["x"], item["x2"] - item["x"])), None)
-            if stack:
-                stack["parts"].append(item)
-                stack["x"], stack["x2"] = min(stack["x"], item["x"]), max(stack["x2"], item["x2"])
-            else:
-                stacks.append({"x": item["x"], "x2": item["x2"], "parts": [item]})
-        cells = []
-        for stack in sorted(stacks, key=lambda s: s["x"]):
-            parts = sorted(stack["parts"], key=lambda i: i["y"])
-            # 上一段已以數字結尾，代表是兩個獨立的成績，不合併。
-            if any(re.search(r"\d$", p["text"]) for p in parts[:-1]):
-                cells.extend(parts)
-                continue
-            cells.append({"text": "".join(p["text"] for p in parts), "x": stack["x"], "x2": stack["x2"], "y": parts[0]["y"], "score": min(p["score"] for p in parts)})
-        merged = []
-        for item in cells:
-            # 「(英文+數學」「A+自然)41」這類被拆開的儲存格：前一段沒有以數字結尾就接起來。
-            if merged and not re.search(r"\d$", merged[-1]["text"]) and item["x"] - merged[-1]["x2"] < 60:
-                merged[-1] = {**merged[-1], "text": merged[-1]["text"] + item["text"], "x2": item["x2"], "score": min(merged[-1]["score"], item["score"])}
-            else:
-                merged.append(dict(item))
-        results, unparsed = [], []
-        for cell in merged:
-            parsed = parse_cell(cell["text"])
-            # 一格 OCR 文字內有兩個成績（例如「(英文+數學B)21（國文+社會)26」）時，拆開分別解析。
-            pieces = re.findall(r".+?\d+(?:\.\d+)?(?=[^\d.]|$)", normalize_text(cell["text"])) if not parsed else []
-            if not parsed and len(pieces) > 1 and all(parse_cell(p) for p in pieces):
-                for piece in pieces:
-                    sub = parse_cell(piece)
-                    results.append({"subjects": sub[0], "score": sub[1], "kind": sub[2], "confidence": round(cell["score"], 3), "raw": piece})
-                continue
-            if parsed:
-                results.append({"subjects": parsed[0], "score": parsed[1], "kind": parsed[2], "confidence": round(cell["score"], 3), "raw": cell["text"]})
-            elif re.search(r"\d", cell["text"]) or len(cell["text"].strip("-—_|丨 ")) > 2:
-                # 沒有數字的一兩個字（例如「水」）是格線或雜訊，略過。
-                unparsed.append(cell["text"])
+        zone = [i for i in band if i["x"] >= result_x]
+        results, unparsed, boxes = read_cells(zone)
         rows.append({
             "program_code": code["text"],
             "school_code": school["school_code"],
@@ -198,9 +169,123 @@ def parse_school(items, school):
             "gender": gender,
             "sieve_items": results,
             "unparsed_cells": unparsed,
+            "unparsed_boxes": boxes,
+            # 官方圖上篩選結果欄是「--」：該系組未進行倍率篩選（例如報名人數未超過甄試名額）。
+            "official_blank": any(re.fullmatch(r"[-—─_－]{1,4}", i["text"].strip()) for i in zone),
+            "result_box": [result_x, top, bottom],
             "min_confidence": min([r["confidence"] for r in results], default=None),
             "source_image_url": school["image_url"],
         })
+    return rows
+
+
+def read_cells(zone):
+    """把篩選結果欄的 OCR 片段組成儲存格並解析，回傳 (成績, 無法解析的文字, 無法解析的位置)。"""
+    # 「*」是超額篩選同級分標記；單獨的數字是篩選倍率欄，都不是最低級分。
+    cells = sorted([dict(i, y2=i["y"] + i["h"]) for i in zone if not re.fullmatch(r"[*＊]|[0-9]+(\.[0-9]+)?", i["text"].strip())],
+                   key=lambda i: (i["x"], i["y"]))
+    # 同一格內上下兩行（例如「(APCS觀念題」「+APCS實作題)7」）：水平範圍重疊者依上下順序接起來。
+    stacks = []
+    for item in cells:
+        stack = next((s for s in stacks if min(s["x2"], item["x2"]) - max(s["x"], item["x"]) > 0.5 * min(s["x2"] - s["x"], item["x2"] - item["x"])), None)
+        if stack:
+            stack["parts"].append(item)
+            stack["x"], stack["x2"] = min(stack["x"], item["x"]), max(stack["x2"], item["x2"])
+        else:
+            stacks.append({"x": item["x"], "x2": item["x2"], "parts": [item]})
+    cells = []
+    for stack in sorted(stacks, key=lambda s: s["x"]):
+        parts = sorted(stack["parts"], key=lambda i: i["y"])
+        # 上一段已以數字結尾，代表是兩個獨立的成績，不合併。
+        if any(re.search(r"\d$", p["text"]) for p in parts[:-1]):
+            cells.extend(parts)
+            continue
+        cells.append({"text": "".join(p["text"] for p in parts), "x": stack["x"], "x2": stack["x2"],
+                      "y": min(p["y"] for p in parts), "y2": max(p["y2"] for p in parts), "score": min(p["score"] for p in parts)})
+    merged = []
+    for item in cells:
+        # 「(英文+數學」「A+自然)41」這類被拆開的儲存格：前一段沒有以數字結尾就接起來。
+        if merged and not re.search(r"\d$", merged[-1]["text"]) and item["x"] - merged[-1]["x2"] < 60:
+            last = merged[-1]
+            merged[-1] = {**last, "text": last["text"] + item["text"], "x2": item["x2"], "y": min(last["y"], item["y"]),
+                          "y2": max(last["y2"], item["y2"]), "score": min(last["score"], item["score"])}
+        else:
+            merged.append(dict(item))
+    results, unparsed, boxes = [], [], []
+    for cell in merged:
+        parsed = parse_cell(cell["text"])
+        # 一格 OCR 文字內有兩個成績（例如「(英文+數學B)21（國文+社會)26」）時，拆開分別解析。
+        pieces = re.findall(r".+?\d+(?:\.\d+)?(?=[^\d.]|$)", normalize_text(cell["text"])) if not parsed else []
+        if not parsed and len(pieces) > 1 and all(parse_cell(p) for p in pieces):
+            for piece in pieces:
+                sub = parse_cell(piece)
+                results.append({"subjects": sub[0], "score": sub[1], "kind": sub[2], "confidence": round(cell["score"], 3), "raw": piece, "x": cell["x"]})
+            continue
+        if parsed:
+            results.append({"subjects": parsed[0], "score": parsed[1], "kind": parsed[2], "confidence": round(cell["score"], 3), "raw": cell["text"], "x": cell["x"]})
+        elif re.search(r"\d", cell["text"]) or len(cell["text"].strip("-—_|丨 ")) > 2:
+            # 沒有數字的一兩個字（例如「水」）是格線或雜訊，略過。
+            unparsed.append(cell["text"])
+            boxes.append([cell["x"], cell["y"], cell["x2"], cell["y2"]])
+    return results, unparsed, boxes
+
+
+def recheck(rows, image_path, engine, cache):
+    """第二輪：把讀不出來的格子、以及沒有讀到任何成績（且不是官方「--」）的整列，從原圖裁下放大三倍再辨識一次。
+    只接受信心值 ≥ 0.8 且能完整解析的結果，並標記 recheck。"""
+    import cv2
+    image = None
+
+    def zoom_ocr(key, x1, y1, x2, y2):
+        nonlocal image
+        if key in cache:
+            return cache[key]
+        if image is None:
+            image = cv2.imread(str(image_path))
+        height, width = image.shape[:2]
+        x1, y1 = max(0, int(x1) - 6), max(0, int(y1) - 6)
+        x2, y2 = min(width, int(x2) + 6), min(height, int(y2) + 6)
+        crop = cv2.resize(image[y1:y2, x1:x2], None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+        res = engine(crop)
+        items = []
+        if res.boxes is None:
+            cache[key] = []
+            return []
+        for box, text, score in zip(res.boxes, res.txts, res.scores):
+            xs = [float(p[0]) / 3 + x1 for p in box]
+            ys = [float(p[1]) / 3 + y1 for p in box]
+            items.append({"text": text, "x": min(xs), "x2": max(xs), "y": min(ys), "h": max(ys) - min(ys), "score": float(score)})
+        cache[key] = items
+        return items
+
+    for row in rows:
+        targets = []
+        if not row["sieve_items"] and not row["official_blank"]:
+            result_x, top, bottom = row["result_box"]
+            targets.append(("row", [result_x, top, 2008, bottom]))
+        else:
+            targets.extend(("cell", box) for box in row["unparsed_boxes"])
+        still_unparsed = []
+        for kind, box in targets:
+            items = zoom_ocr(f"{row['program_code']}:{kind}:{','.join(str(round(v)) for v in box)}", *box)
+            items = [i for i in items if not is_header(i["text"])]
+            found, unparsed, _ = read_cells(items)
+            found = [f for f in found if f["confidence"] >= 0.8]
+            if found and not unparsed:
+                for f in found:
+                    f["recheck"] = True
+                row["sieve_items"].extend(found)
+                if kind == "row":
+                    row["unparsed_cells"], row["unparsed_boxes"] = [], []
+            elif kind == "cell":
+                still_unparsed.append(row["unparsed_cells"][row["unparsed_boxes"].index(box)])
+            if kind == "row" and any(re.fullmatch(r"[-—─_－]{1,4}", i["text"].strip()) for i in items):
+                row["official_blank"] = True
+        if targets and any(k == "cell" for k, _ in targets):
+            row["unparsed_cells"] = still_unparsed
+        row["sieve_items"].sort(key=lambda r: r["x"])
+        if row["sieve_items"]:
+            row["min_confidence"] = min(r["confidence"] for r in row["sieve_items"])
     return rows
 
 
@@ -214,12 +299,22 @@ def main():
     schools = school_images(args.year)
     for n, school in enumerate(schools, start=1):
         school_rows = parse_school(ocr(engine, school["path"]), school)
+        zoom_cache_path = school["path"].with_suffix(".zoom.json")
+        zoom_cache = json.loads(zoom_cache_path.read_text(encoding="utf-8")) if zoom_cache_path.exists() else {}
+        recheck(school_rows, school["path"], engine, zoom_cache)
+        zoom_cache_path.write_text(json.dumps(zoom_cache, ensure_ascii=False), encoding="utf-8")
         rows.extend(school_rows)
         print(f"{n}/{len(schools)} {school['school_code']} {len(school_rows)} rows", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"apply{args.year}_sieve_rapid.json"
     out.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({"year": args.year, "schools": len(schools), "rows": len(rows), "unparsed_rows": sum(1 for r in rows if r["unparsed_cells"])}, ensure_ascii=False))
+    print(json.dumps({
+        "year": args.year, "schools": len(schools), "rows": len(rows),
+        "unparsed_rows": sum(1 for r in rows if r["unparsed_cells"]),
+        "official_blank": sum(1 for r in rows if not r["sieve_items"] and r["official_blank"]),
+        "empty_not_blank": sum(1 for r in rows if not r["sieve_items"] and not r["official_blank"]),
+        "recheck_items": sum(1 for r in rows for i in r["sieve_items"] if i.get("recheck")),
+    }, ensure_ascii=False))
 
 
 if __name__ == "__main__":
