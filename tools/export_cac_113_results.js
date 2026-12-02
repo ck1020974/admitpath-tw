@@ -65,7 +65,7 @@ for (const fix of manualRows) {
   for (let i = rawApply.length - 1; i >= 0; i -= 1) if (rawApply[i].program_code === fix.programCode) rawApply.splice(i, 1);
   rawApply.push({
     quota: ocrQuota,
-    multipliers: ocrMultipliers,
+    multipliers: fix.multipliers || ocrMultipliers,
     program_code: fix.programCode,
     code_source: 'manual',
     school_code: fix.programCode.slice(0, 3),

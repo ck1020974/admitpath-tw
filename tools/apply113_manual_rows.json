@@ -338,5 +338,101 @@
       }
     ],
     "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "002312",
+    "schoolName": "國立臺灣師範大學",
+    "departmentName": "資訊工程學系(APCS組)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "10"
+      },
+      {
+        "subjects": [
+          "數A"
+        ],
+        "score": "11"
+      },
+      {
+        "subjects": [
+          "APCS識讀",
+          "APCS實作"
+        ],
+        "score": "7"
+      }
+    ],
+    "note": "圖檔「檢定、倍率篩選APCS校系」區塊（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "020092",
+    "schoolName": "輔仁大學",
+    "departmentName": "廣告傳播學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "數B"
+        ],
+        "score": "21"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "9"
+      }
+    ],
+    "note": "（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "020682",
+    "schoolName": "輔仁大學",
+    "departmentName": "音樂學系爵士音樂組",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "14"
+      }
+    ],
+    "note": "（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "050782",
+    "schoolName": "實踐大學",
+    "departmentName": "服飾設計與經營學系藝術創作設計組(高雄校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "2"
+      }
+    ],
+    "note": "圖檔「美術校系」區塊（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "050792",
+    "schoolName": "實踐大學",
+    "departmentName": "時尚設計學系視覺影像設計組(高雄校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "3"
+      }
+    ],
+    "note": "圖檔「美術校系」區塊（Claude 看 113 官方篩選結果圖檔判讀）"
   }
 ]
