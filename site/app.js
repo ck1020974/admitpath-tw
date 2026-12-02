@@ -6181,14 +6181,12 @@ function trendSieveItems(record) {
   }));
 }
 
-// 增減的顏色依「對考生變難或變容易」：變難紅色、變容易綠色。
-// upIsHarder：數字變大是否代表變難（門檻、最低分是；名額、人數、排名百分比不是）。
-function trendDeltaHtml(current, previous, unit = "", upIsHarder = true) {
+// 增減顏色只看方向（▲ 紅、▼ 綠），名額和分數一致，避免同一張表兩種意思。
+function trendDeltaHtml(current, previous, unit = "") {
   if (current == null || previous == null) return "";
   const diff = Math.round((current - previous) * 100) / 100;
   if (!diff) return "";
-  const harder = diff > 0 === upIsHarder;
-  return `<span class="trend-delta ${harder ? "is-harder" : "is-easier"}" aria-label="${diff > 0 ? "增加" : "減少"} ${Math.abs(diff)}${unit}">${diff > 0 ? "▲" : "▼"}${Math.abs(diff)}${unit}</span>`;
+  return `<span class="trend-delta ${diff > 0 ? "is-up" : "is-down"}" aria-label="${diff > 0 ? "增加" : "減少"} ${Math.abs(diff)}${unit}">${diff > 0 ? "▲" : "▼"}${Math.abs(diff)}${unit}</span>`;
 }
 
 // 共用的趨勢表：rows 依年份給 cells，{ num, text, note, unit, compare }。
@@ -6199,9 +6197,7 @@ function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [
     const slot = (value, delta = "") => `<span class="trend-cell"><span class="trend-val">${value}</span><span class="trend-slot">${delta}</span></span>`;
     if (!cell || (cell.num == null && !cell.text)) return `<td class="trend-na">${slot("—")}</td>`;
     const shown = cell.text ?? cell.num;
-    // 百分比（在校排名）變大是變容易；其餘未特別標示的列（門檻、最低分）變大是變難。
-    const upIsHarder = row.upIsHarder ?? cell.unit !== "%";
-    const delta = cell.compare === false || !previous ? "" : trendDeltaHtml(cell.num, previous.num, cell.unit || "", upIsHarder);
+    const delta = cell.compare === false || !previous ? "" : trendDeltaHtml(cell.num, previous.num, cell.unit || "");
     return `<td>${slot(escapeHtml(shown), delta)}${cell.note ? `<small class="trend-mul">${escapeHtml(cell.note)}</small>` : ""}</td>`;
   };
   const rowHtml = (row) => `<tr><th scope="row">${escapeHtml(row.label)}${row.small ? `<small>${escapeHtml(row.small)}</small>` : ""}</th>${row.cells.map((cell, index) => cellHtml(cell, row.cells[index - 1], row)).join("")}</tr>`;
@@ -6235,8 +6231,7 @@ function channelProgramPeers(record) {
 }
 
 function trendCountRow(label, years, byYear, pick) {
-  // 名額、甄試／錄取人數：變多代表變容易。
-  return { label, upIsHarder: false, cells: years.map((year) => (byYear.get(year) ? { num: trendNumber(pick(byYear.get(year))) } : null)) };
+  return { label, cells: years.map((year) => (byYear.get(year) ? { num: trendNumber(pick(byYear.get(year))) } : null)) };
 }
 
 function applyTrendHtml(record) {
@@ -6427,8 +6422,8 @@ function distributionTrendHtml(record) {
     currentYear,
     groups: [
       { rows: [
-        { label: "名額", upIsHarder: false, cells: rows.map((row) => (row && trendNumber(row.quota) != null ? { num: trendNumber(row.quota) } : null)) },
-        { label: "錄取人數", upIsHarder: false, cells: rows.map((row) => (row && trendNumber(row.admittedCount) != null ? { num: trendNumber(row.admittedCount) } : null)) },
+        { label: "名額", cells: rows.map((row) => (row && trendNumber(row.quota) != null ? { num: trendNumber(row.quota) } : null)) },
+        { label: "錄取人數", cells: rows.map((row) => (row && trendNumber(row.admittedCount) != null ? { num: trendNumber(row.admittedCount) } : null)) },
         { label: "最低分", cells: scoreCells },
       ] },
     ],

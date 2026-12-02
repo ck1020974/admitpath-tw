@@ -203,9 +203,9 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
 .trend-cell .trend-val { text-align: right; }
 .trend-slot { text-align: left; white-space: nowrap; }
 .trend-delta { color: var(--muted); font-size: 11px; font-weight: 700; }
-/* 對考生變難紅色、變容易綠色 */
-.trend-delta.is-harder { color: #c0392b; }
-.trend-delta.is-easier { color: #2e8b57; }
+/* ▲ 紅、▼ 綠（只看方向，名額和分數一致） */
+.trend-delta.is-up { color: #c0392b; }
+.trend-delta.is-down { color: #2e8b57; }
 /* 年份表頭和數字對齊：留出右側增減欄位的寬度 */
 .trend-table thead th:not(:first-child) { padding-right: calc(10px + 38px + 3px); }
 .trend-table tr.trend-divider th { padding: 14px 10px 4px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; background: transparent; }
