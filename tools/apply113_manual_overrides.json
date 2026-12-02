@@ -35,5 +35,87 @@
       { "subjects": ["英文"], "score": "5" }
     ],
     "note": "2026-12-02 依官方圖檔核對：分數原被併入 020302；OCR 把音樂系一列誤讀成 020572。"
+  },
+  {
+    "programCode": "002312",
+    "schoolName": "國立臺灣師範大學",
+    "departmentName": "資訊工程學系(APCS組)",
+    "quota": "3",
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["英文"], "score": "10" },
+      { "subjects": ["數A"], "score": "11" },
+      { "subjects": ["APCS識讀", "APCS實作"], "score": "7" }
+    ],
+    "note": "2026-12-03 依官方圖檔 002.png【檢定、倍率篩選APCS校系】核對。倍率英文10、數A9、APCS 5/5，因含 APCS 不推算甄試人數。"
+  },
+  {
+    "programCode": "020682",
+    "schoolName": "輔仁大學",
+    "departmentName": "音樂學系爵士音樂組",
+    "quota": "2",
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["國文", "英文"], "score": "14" }
+    ],
+    "note": "2026-12-03 依官方圖檔 020.png【音樂校系】核對。"
+  },
+  {
+    "programCode": "050402",
+    "schoolName": "實踐大學",
+    "departmentName": "東南亞智慧商務學士學位學程雲端商務組(高雄校區)",
+    "quota": "8",
+    "multipliers": { "自然": "6" },
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["自然"], "score": "5" }
+    ],
+    "note": "2026-12-03 依官方圖檔 050.png 核對。"
+  },
+  {
+    "programCode": "050442",
+    "schoolName": "實踐大學",
+    "departmentName": "會計暨稅務學系會計AI組(高雄校區)",
+    "quota": "14",
+    "multipliers": { "國文": "3.5" },
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["國文"], "score": "5" }
+    ],
+    "note": "2026-12-03 依官方圖檔 050.png 核對。"
+  },
+  {
+    "programCode": "050652",
+    "schoolName": "實踐大學",
+    "departmentName": "視覺特效學士學位學程遊戲視覺特效組(高雄校區)",
+    "quota": "13",
+    "multipliers": { "英文": "3.5" },
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["英文"], "score": "2" }
+    ],
+    "note": "2026-12-03 依官方圖檔 050.png 核對。"
+  },
+  {
+    "programCode": "050782",
+    "schoolName": "實踐大學",
+    "departmentName": "服飾設計與經營學系藝術創作設計組(高雄校區)",
+    "quota": "24",
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["國文"], "score": "2" }
+    ],
+    "note": "2026-12-03 依官方圖檔 050.png【美術校系】核對；國文倍率 15（素描欄上層），美術表格不記倍率。"
+  },
+  {
+    "programCode": "050792",
+    "schoolName": "實踐大學",
+    "departmentName": "時尚設計學系視覺影像設計組(高雄校區)",
+    "quota": "18",
+    "officialBlank": false,
+    "sieveItems": [
+      { "subjects": ["國文"], "score": "3" }
+    ],
+    "note": "2026-12-03 依官方圖檔 050.png【美術校系】核對；國文倍率 15（素描欄上層），美術表格不記倍率。"
   }
 ]
