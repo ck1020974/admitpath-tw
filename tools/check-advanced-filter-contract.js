@@ -87,6 +87,10 @@ vm.runInContext([
   extractFunction("categorySelectionNames"),
   extractFunction("cachedGroupNeedles"),
   extractFunction("stripSchoolCampus"),
+  extractFunction("groupKey"),
+  extractFunction("withoutCampus"),
+  extractFunction("isSameDepartmentTrack"),
+  extractFunction("recordDepartmentKeys"),
   extractFunction("matchesGroup"),
 ].join("\n\n"), sandbox);
 

@@ -172,6 +172,9 @@ const techCategoryDefinitions = [
 // 四技申請：逐系人工確認過的學群對應（可同時屬於兩個學群）。有列在這份表的校系直接使用，
 // 不跑系名規則；表裡沒有的新校系（例如新年度新設的系）才退回 techCategoryDefinitions。
 const techCurated = JSON.parse(fs.readFileSync(path.join(root, "tools", "tech_application_groups.json"), "utf8"));
+// 一般大學：官方十八學群資料沒有、系名規則也推不出來的校系，人工指定學群（任何管道都適用）。
+const universityCurated = JSON.parse(fs.readFileSync(path.join(root, "tools", "university_groups_curated.json"), "utf8"));
+delete universityCurated._說明;
 
 const categoryIndex = new Map();
 for (const row of groups) {
@@ -220,7 +223,8 @@ const existingPairs = new Set(groups.map((row) => {
 }));
 const recordDepartments = new Map();
 for (const record of records) {
-  const curated = record.channelKey === "tech_application" && techCurated[`${record.schoolName}${record.departmentName}`];
+  const curated = (record.channelKey === "tech_application" && techCurated[`${record.schoolName}${record.departmentName}`])
+    || universityCurated[`${record.schoolName}${record.departmentName}`];
   if (!curated && !meaningfulDepartment(record.departmentName)) continue;
   const key = `${normalize(record.schoolName)}|${normalize(record.departmentName)}`;
   if (!recordDepartments.has(key)) recordDepartments.set(key, { schoolName: record.schoolName, departmentName: record.departmentName, tech: false });
@@ -234,7 +238,7 @@ const additions = [];
 const skippedNames = [];
 let curatedCount = 0;
 for (const { schoolName, departmentName, tech } of recordDepartments.values()) {
-  const curated = tech ? techCurated[`${schoolName}${departmentName}`] : null;
+  const curated = (tech ? techCurated[`${schoolName}${departmentName}`] : null) || universityCurated[`${schoolName}${departmentName}`];
   if (curated) {
     curatedCount += 1;
     for (const [groupName, categoryName] of curated) {
@@ -249,7 +253,7 @@ for (const { schoolName, departmentName, tech } of recordDepartments.values()) {
         categoryId: mapping.categoryId,
         categoryName,
         schoolDepartmentName: `${schoolName}${departmentName}`,
-        sourceDepartmentId: `auto-tech-${normalize(schoolName)}-${normalize(departmentName)}`,
+        sourceDepartmentId: `auto-${tech ? "tech" : "curated"}-${normalize(schoolName)}-${normalize(departmentName)}`,
         crossGroupNames: [],
       });
     }

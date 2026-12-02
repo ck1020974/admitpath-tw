@@ -52,6 +52,8 @@ let advancedFilterDraft = null;
 
 const fmt = new Intl.NumberFormat("zh-Hant-TW");
 const DATA_VERSION = "20261106-dist-fill";
+// 十八學群對應（group_departments.json）另有版本號：只改學群資料時更新這裡，不必讓整份校系資料重新下載。
+const GROUP_VERSION = "20261203-strict-match";
 const COMPARE_STORAGE_KEY = "admitpath-tw:compare:v1";
 const accountRecords=window.YuhsinStudentRecords;
 let compareCloudRows=[],compareCloudBusy=false,compareCloudPending=new Map(),compareCloudFlush=null,compareGeneration=0;
@@ -1494,7 +1496,7 @@ async function loadData() {
   const [records, results, groups, manifest, gsatStandards, categoryInsights, categoryRepresentatives, qualityReport] = await Promise.all([
     fetchRecords(),
     fetchJson("./data/distribution_results.json"),
-    fetchJson("./data/group_departments.json"),
+    fetchJson(`./data/group_departments.json?g=${GROUP_VERSION}`),
     fetchJson("./data/site_manifest.json"),
     fetchJson("./data/ceec_gsat_five_standard_scores.json"),
     fetchJson("./data/category_insights.json"),
@@ -1962,7 +1964,11 @@ function recordMatchesAdvancedFilters(record) {
     schools: [],
   };
   if (advanced.schools?.length && !advanced.schools.includes(record.schoolFilterName || record.schoolName)) return false;
-  if (!specialAdmissionModeAllows(record, advanced.specialAdmissionMode || "exclude")) return false;
+  // 選了快速篩選的「跨系招生組」，就是要看這些特殊招生組：預設的「排除特殊組」改為包含。
+  const wantsCrossRecruitment = [state.filters?.quickCategory, state.placement?.quickCategory]
+    .some((value) => String(value || "").split(",").includes("跨系招生組"));
+  const specialMode = advanced.specialAdmissionMode || "exclude";
+  if (!specialAdmissionModeAllows(record, wantsCrossRecruitment && specialMode === "exclude" ? "include" : specialMode)) return false;
   const excluded = new Set((advanced.excludedSubjects || []).map(advancedSubjectKey).filter(Boolean));
   if (excluded.size) {
     const subjects = recordSubjectKeys(record);
@@ -2154,12 +2160,36 @@ function quickCategoriesMatch(record, value) {
   };
   const department = String(record.departmentName || "").replace(/\s+/g, "");
   return shortcutList(value).some((category) => {
+    if (undeclaredShortcutKind(category)) return undeclaredKind(department) === undeclaredShortcutKind(category);
     if (byName[category]) return byName[category].test(department);
     const needles = quickCategoryNeedles(category);
     if (!needles.size || !matchesGroup(record, needles)) return false;
     // 醫學只收西醫；中醫另有按鈕。
     return category !== "醫學學類" || /(?:^|[^牙獸物動生中])醫學系/.test(department);
   });
+}
+
+// 「不分系」分頁的三個按鈕，依入學後可選系的範圍細分。
+function undeclaredShortcutKind(category) {
+  return { 全校不分系: "school", 學院不分系: "college", 跨系招生組: "cross" }[category] || "";
+}
+
+function undeclaredKind(departmentName) {
+  const name = String(departmentName || "").replace(/\s+/g, "");
+  // 扶助弱勢的跨系招生組：入學後在組內數個系中選系。括號內只有一個系（晨光招生(生命科學系)、醫學系（展翅A組））是單一系的特殊招生，不算。
+  const crossRecruitment = /希望組|向日葵聯合招生|西灣南星|嘉星招生|成星招生|旭日招生|興翼招生|揚鷹招生|政星招生|屯蒙-|展翅[A-Z]組|薪火招生|翔飛[A-Z]組|柳川招生/;
+  if (crossRecruitment.test(name)) {
+    const singleDepartment = /^[^（(]*(?:系|學程)[（(]/.test(name)
+      || /[（(][^（）()、，,]*(?:系|學程)[）)]$/.test(name);
+    return singleDepartment ? "" : "cross";
+  }
+  // 全校層級：全校不分系、大一大二不分系（不在某學院下）、書院、博雅、清華學院、紫荊、不分系學士班。
+  if (/全校不分系|^學士班大一大二不分系|紫荊不分系|清華學院|書院|博雅|^不分系學士班|高瞻科技不分系|^跨領域全英語學士學位學程|人文暨科技跨領域/.test(name)) return "school";
+  // 學院層級：某學院學士班、學院大一（大二）不分系；科大的工程／管理／電資學士班。
+  // 有明確專業的國際學士班、大數據學士班，以及入學時已分好主修的（元智管理學院學士班(主修：會計)）不算。
+  if ((/學院.*(?:學士班|不分系)/.test(name) || /^(?:工程|管理|電資|機電|工程科技)學士班/.test(name))
+    && !/學系|國際學士班|大數據|智慧運算|主修/.test(name)) return "college";
+  return "";
 }
 
 function schoolScopesAllow(record, value) {
@@ -4495,14 +4525,43 @@ function cachedGroupNeedles(groupNames = [], categoryNames = [], withinGroup = f
   return needles;
 }
 
+// 學群比對用的名稱鍵：去掉括號與標點、臺／台視為相同，學群資料的「(台北校區)」才對得上招生資料的「（臺北校區）」。
+function groupKey(value) {
+  return normalize(value).replace(/[()\[\]【】．.、,，:：\-－‐‑–—_＿]/g, "").replace(/臺/g, "台");
+}
+
+// 系名結尾的校區（高雄校區、台北校區）在比對時拿掉：「應用日文學系商務組(高雄校區)」才算「應用日文學系(高雄校區)」的分組。
+function withoutCampus(key) {
+  return key.replace(/[^\s]{2}校區$/, "");
+}
+
+// 學群資料的比對鍵：needles 是「校名＋系名」，needles.departments 是不含校名的系名（讓別校同名系也能對上）。
 function groupRowsToNeedles(rows) {
   const needles = new Set();
+  const departments = new Set();
   rows.forEach((row) => {
-    needles.add(normalize(row.schoolDepartmentName));
+    needles.add(groupKey(row.schoolDepartmentName));
+    needles.add(withoutCampus(groupKey(row.schoolDepartmentName)));
     const dept = row.schoolDepartmentName.replace(/^.*?(大學|學院)/, "");
-    if (dept) needles.add(normalize(dept));
+    if (dept) departments.add(withoutCampus(groupKey(dept)));
   });
+  needles.departments = departments;
   return needles;
+}
+
+// 同一系的分組、校區或主修也算同系（資訊工程學系資安組、傳統音樂學系南管樂、資訊管理學系台北校區），
+// 但後綴若又出現「系、學程、學院、學士班」就是另一個系；也不接受前面多字（特殊教育學系 ≠ 教育學系）。
+function isSameDepartmentTrack(base, department) {
+  if (!base || base.length < 3 || !department.startsWith(base)) return false;
+  return !/系|學程|學院|學士班/.test(department.slice(base.length));
+}
+
+// 系名的比對候選：原系名；跨系招生組（晨光招生(生命科學系)、薪火招生(醫學系)）另以括號內的系名比對。
+function recordDepartmentKeys(departmentName) {
+  const keys = [groupKey(departmentName)];
+  const inner = String(departmentName || "").match(/招生[（(]([^（）()]+)[）)]/);
+  if (inner) keys.push(groupKey(inner[1]));
+  return [...new Set(keys.flatMap((key) => [key, withoutCampus(key)]))];
 }
 
 function matchesGroup(record, needles) {
@@ -4516,15 +4575,24 @@ function matchesGroup(record, needles) {
   const previous = cache.get(record);
   if (previous?.nameKey === nameKey) return previous.matched;
   // 特選的校名帶校區（銘傳大學(桃園)），學群資料沒有，比對時先拿掉。
-  const full = normalize(`${stripSchoolCampus(record.schoolName)}${record.departmentName}`);
-  const dept = normalize(record.departmentName);
+  const school = groupKey(stripSchoolCampus(record.schoolName));
+  const depts = recordDepartmentKeys(record.departmentName);
+  const fulls = depts.map((dept) => school + dept);
   let matched = false;
-  // 招生系名可包含完整的學類系名，但不能因學類長系名含有「數學系」等短字串而反向誤收。
+  // 校名＋系名：招生系名可多出分組等後綴。
   for (const needle of needles) {
-    if (!needle) continue;
-    if (full.includes(needle) || needle.includes(full) || dept.includes(needle)) {
+    if (needle && fulls.some((full) => full.includes(needle) || needle.includes(full))) {
       matched = true;
       break;
+    }
+  }
+  // 只比系名時須同系（含分組），不能因「特殊教育學系」含「教育學系」、「牙醫學系」含「醫學系」而誤收。
+  if (!matched && needles.departments) {
+    for (const base of needles.departments) {
+      if (depts.some((dept) => dept === base || isSameDepartmentTrack(base, dept))) {
+        matched = true;
+        break;
+      }
     }
   }
   cache.set(record, { nameKey, matched });

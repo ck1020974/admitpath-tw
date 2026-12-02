@@ -6,15 +6,21 @@ const records = require('../site/data/admissions_records.json');
 const groups = require('../site/data/group_departments.json');
 const ctx = { state: { groups } };
 vm.createContext(ctx);
-for (const name of ['normalize', 'visibleGroupRows', 'selectedCategoryRows', 'categorySelectionNames', 'groupRowsToNeedles', 'cachedGroupNeedles', 'stripSchoolCampus', 'matchesGroup', 'getGroupNeedles', 'getCategoryNeedles', 'placementSelectedNeedles']) {
+for (const name of ['normalize', 'visibleGroupRows', 'selectedCategoryRows', 'categorySelectionNames', 'groupRowsToNeedles', 'cachedGroupNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup', 'getGroupNeedles', 'getCategoryNeedles', 'placementSelectedNeedles']) {
   vm.runInContext(source.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`))[0], ctx);
 }
 let builds = 0;
 const build = ctx.groupRowsToNeedles;
 ctx.groupRowsToNeedles = rows => { builds++; return build(rows); };
+// 獨立的參考實作（不經快取）：校名＋系名可包含；只比系名時須同系或同系的分組／主修。
 function originalMatch(record, needles) {
-  const full = ctx.normalize(record.schoolName + record.departmentName), dept = ctx.normalize(record.departmentName);
-  return [...needles].some(n => n && (full.includes(n) || n.includes(full) || dept.includes(n)));
+  const n = (v) => String(v || '').toLowerCase().replace(/[\s()（）\[\]【】．.、,，:：\-－‐‑–—_＿]/g, '').replace(/臺/g, '台');
+  const school = n(String(record.schoolName).replace(/\s*[（(][^（）()]*[）)]\s*$/, ''));
+  const inner = String(record.departmentName).match(/招生[（(]([^（）()]+)[）)]/);
+  const depts = [n(record.departmentName), ...(inner ? [n(inner[1])] : [])].flatMap(d => [d, d.replace(/[^\s]{2}校區$/, '')]);
+  if ([...needles].some(x => x && depts.some(d => (school + d).includes(x) || x.includes(school + d)))) return true;
+  return [...needles.departments].some(base => depts.some(d => d === base
+    || (base.length >= 3 && d.startsWith(base) && !/系|學程|學院|學士班/.test(d.slice(base.length)))));
 }
 // Exact result equivalence across every record, including OR and within-group categories.
 for (const [selected, categories, within] of [
@@ -46,6 +52,21 @@ for (const [school, department] of [['國立臺灣師範大學', '教育心理�
   assert.ok(psychologyRows.some(r => r.schoolDepartmentName === school + department));
 }
 assert.equal(ctx.matchesGroup({ schoolName: '國立臺灣大學', departmentName: '中國文學系' }, psychology), false);
+// 只比系名時不能因字串包含而誤收：特殊教育學系含「教育學系」、牙醫學系含「醫學系」、日本語文學系含「語文學系」。
+const category = (group, name) => ctx.getCategoryNeedles(group, name);
+assert.equal(ctx.matchesGroup({ schoolName: '國立臺灣師範大學', departmentName: '特殊教育學系' }, category('外語學群', '英語教育學類')), false);
+assert.equal(ctx.matchesGroup({ schoolName: '國立臺灣師範大學', departmentName: '特殊教育學系' }, category('教育學群', '特殊教育學類')), true);
+assert.equal(ctx.matchesGroup({ schoolName: '國立臺灣大學', departmentName: '牙醫學系' }, category('醫藥衛生學群', '醫學學類')), false);
+assert.equal(ctx.matchesGroup({ schoolName: '國立臺灣大學', departmentName: '日本語文學系' }, category('文史哲學群', '中國語文學類')), false);
+// 同系的分組、校區、主修仍算同系；跨系招生組以括號內的系名比對。
+assert.equal(ctx.matchesGroup({ schoolName: '測試大學', departmentName: '資訊工程學系(資安組)' }, ctx.getGroupNeedles('資訊學群')), true);
+assert.equal(ctx.matchesGroup({ schoolName: '國立臺灣師範大學', departmentName: '晨光招生(生命科學系)' }, ctx.getGroupNeedles('生命科學學群')), true);
+assert.equal(ctx.isSameDepartmentTrack('傳統音樂學系', '傳統音樂學系南管樂'), true);
+// 學群資料寫「(台北校區)」、招生資料寫「（臺北校區）」，分組夾在系名與校區之間也要對得上。
+assert.equal(ctx.matchesGroup({ schoolName: '銘傳大學', departmentName: '廣告暨策略行銷學系（臺北校區）' }, ctx.getGroupNeedles('大眾傳播學群')), true);
+assert.equal(ctx.matchesGroup({ schoolName: '實踐大學', departmentName: '應用日文學系商務組(高雄校區)' }, ctx.getGroupNeedles('外語學群')), true);
+assert.equal(ctx.isSameDepartmentTrack('教育學系', '特殊教育學系'), false);
+assert.equal(ctx.isSameDepartmentTrack('資訊工程學系', '資訊工程學系電機工程學系'), false);
 assert.equal(ctx.selectedCategoryRows('社會心理學群', '輔導諮商學類').length, 26, 'Counseling remains a separate official category (incl. 北護生死與健康心理諮商系 from 四技申請)');
 const mutable = { schoolName: '測試大學', departmentName: '資訊工程學系' }, it = ctx.getGroupNeedles('資訊學群');
 assert.equal(ctx.matchesGroup(mutable, it), true);
