@@ -6166,7 +6166,12 @@ function trendCountRow(label, years, byYear, pick) {
 function applyTrendHtml(record) {
   const currentYear = Number(record.year);
   const years = trendYears(record);
-  const { byYear, program } = trendPeersByYear(record, years, (row) => ({ applySieveResult: { sieveResultItems: row.sieveResultItems || [] } }));
+  const { byYear, program } = trendPeersByYear(record, years, (row) => ({
+    quota: row.quota,
+    expectedSecondStageCount: row.expectedSecondStageCount,
+    expectedSecondStageCountEstimated: row.expectedSecondStageCountEstimated,
+    applySieveResult: { sieveResultItems: row.sieveResultItems || [] },
+  }));
   // 趨勢檔標示三年篩選科目相同時，倍率缺漏的年度（113 由圖檔辨識，沒有倍率）也可比較。
   const comparable = program?.comparableAcrossYears === true;
 
@@ -6208,7 +6213,7 @@ function applyTrendHtml(record) {
     notes: [
       "▲▼ 為與前一年相比的增減，篩選倍率不同的年度不計增減",
       noResult ? `${record.year} 年度：${personalApplicationNoResultLabel(record)}` : "",
-      ...years.filter((year) => byYear.get(year)?.fromTrendFile).map((year) => `${year} 年度只有一階篩選結果（官方圖檔辨識），未含名額與甄試人數`),
+      ...years.filter((year) => byYear.get(year)?.fromTrendFile).map((year) => `${year} 年度名額、倍率與級分由官方圖檔辨識${byYear.get(year)?.expectedSecondStageCountEstimated ? "，甄試人數為名額×最低篩選倍率推算" : ""}`),
     ].filter(Boolean),
     missingYears: years.filter((year) => !byYear.get(year)),
   });
@@ -6272,10 +6277,12 @@ function starTrendHtml(record) {
 }
 
 // 各管道 113–115 趨勢檔（依校名＋系組名串接，系組代碼改變也對得上）；第一次打開該管道詳情才下載。
+// 趨勢檔另有版本號：更新趨勢資料時改 TREND_VERSION，瀏覽器就會重新下載，不必讓整份核心資料重抓。
+const TREND_VERSION = "20261202-apply113quota";
 const TREND_FILES = {
-  personal_application: "./data/apply_trends_113_115.json",
-  star_recommendation: "./data/star_trends_113_115.json",
-  exam_distribution: "./data/distribution_trends_113_115.json",
+  personal_application: `./data/apply_trends_113_115.json?t=${TREND_VERSION}`,
+  star_recommendation: `./data/star_trends_113_115.json?t=${TREND_VERSION}`,
+  exam_distribution: `./data/distribution_trends_113_115.json?t=${TREND_VERSION}`,
 };
 const trendFileRequests = new Map();
 state.trendIndexes = {};

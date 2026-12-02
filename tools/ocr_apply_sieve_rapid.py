@@ -117,6 +117,193 @@ def ocr(engine, path):
     return items
 
 
+def fill_gaps(items, image_path, engine, min_gap=140):
+    """整張圖辨識偶爾會整段漏掉（例如 113 臺大圖檔上方 0–405px 完全沒有結果，前 7 個系組因此消失）。
+    找出沒有任何文字的水平帶，裁下該帶放大 1.5 倍再辨識一次，結果併回去；依位置快取在 <校代碼>.gaps.json。"""
+    cache_path = image_path.with_suffix(".gaps.json")
+    cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
+    import cv2
+    image = cv2.imread(str(image_path))
+    height, width = image.shape[:2]
+    ys = sorted(i["y"] for i in items) + [height]
+    gaps, previous = [], 0.0
+    for y in ys:
+        if y - previous > min_gap:
+            gaps.append((max(0, int(previous) - 20), min(height, int(y) + 20)))
+        previous = max(previous, y)
+    added = []
+    for y1, y2 in gaps:
+        key = f"{y1},{y2}"
+        if key not in cache:
+            if engine is None:
+                continue
+            crop = cv2.resize(image[y1:y2, 0:width], None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
+            res = engine(crop)
+            found = []
+            if res.boxes is not None:
+                for box, text, score in zip(res.boxes, res.txts, res.scores):
+                    xs = [float(p[0]) / 1.5 for p in box]
+                    ys2 = [float(p[1]) / 1.5 + y1 for p in box]
+                    found.append({"text": text, "x": min(xs), "x2": max(xs), "y": min(ys2), "h": max(ys2) - min(ys2), "score": float(score), "gap": True})
+            cache[key] = found
+        # 只補進原本沒有文字的範圍，避免和重疊邊緣的結果重複。
+        added.extend(i for i in cache[key] if all(abs(i["y"] - o["y"]) > 6 or abs(i["x"] - o["x"]) > 12 for o in items))
+    cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    return items + added
+
+
+SUBJECT_HEADERS = [("國文", "國文"), ("英文", "英文"), ("社", "社會"), ("自然", "自然"), ("組合", "學測科目組合"), ("數", "數學")]
+
+
+def table_layouts(items):
+    """每個表格區塊的表頭位置：招生名額欄的範圍，以及「篩選倍率」各科欄位的中心（依表頭文字定位，不寫死像素）。
+    倍率欄位於檢定標準的「英聽」之後、「篩選順序」之前。"""
+    layouts = []
+    for head in (i for i in items if re.search(r"名[額额]", i["text"])):
+        region = [i for i in items if abs(i["y"] - head["y"]) <= 40]
+        listening = [i for i in region if "聽" in i["text"] or "听" in i["text"]]
+        order = [i for i in region if "順序" in i["text"].translate(SIMPLIFIED) or "顺序" in i["text"]]
+        # 「英聽」表頭偶爾讀不到；欄位改由格線切分（CellReader），這裡只需要大概的左右範圍。
+        left = (max(i["x2"] for i in listening) - 4) if listening else head["x2"]
+        right = min((i["x"] for i in order if i["x"] > left), default=left + 320)
+        cols = []
+        for item in region:
+            text = item["text"].translate(SIMPLIFIED)
+            center = (item["x"] + item["x2"]) / 2
+            if not left <= center < right:
+                continue
+            label = next((name for key, name in SUBJECT_HEADERS if key in text), None)
+            if label == "數學":
+                letter = next((i["text"].strip() for i in region if i["text"].strip() in ("A", "B") and item["x"] - 6 <= (i["x"] + i["x2"]) / 2 <= item["x2"] + 6), "")
+                if not letter:
+                    continue
+                label = f"數{letter}"
+            if label and all(label != c[0] for c in cols):
+                cols.append((label, center))
+        layouts.append({"y": head["y"], "quota": (head["x"] - 15, head["x2"] + 15), "left": left, "right": right, "cols": cols})
+    return sorted(layouts, key=lambda l: l["y"])
+
+
+STANDARD_CELLS = ["招生名額"] + [f"檢定{s}" for s in ("國文", "英文", "數A", "數B", "社會", "自然", "英聽")] + \
+    [f"倍率{s}" for s in ("國文", "英文", "數A", "數B", "社會", "自然", "學測科目組合")]
+
+
+class CellReader:
+    """依表格格線切出「招生名額」與「篩選倍率」的每一格，單格放大後只做文字辨識（不做文字偵測）。
+    整張圖或整列放大辨識常漏掉單獨的小數字（例如倍率「3」），單格辨識不會。結果快取在 <校代碼>.cells.json。"""
+
+    _rec_engine = None
+
+    def __init__(self, image_path, engine):
+        self.image_path = image_path
+        # 只做文字辨識（use_det=False）的設定會留在 RapidOCR 物件上，影響之後的整張圖辨識，所以單格辨識另開一個引擎。
+        if engine is not None and CellReader._rec_engine is None:
+            from rapidocr import RapidOCR
+            CellReader._rec_engine = RapidOCR()
+        self.engine = CellReader._rec_engine if engine is not None else None
+        self.cache_path = image_path.with_suffix(".cells.json")
+        self.cache = json.loads(self.cache_path.read_text(encoding="utf-8")) if self.cache_path.exists() else {}
+        self.image = None
+        self.gray = None
+
+    def _load(self):
+        if self.image is None:
+            import cv2
+            self.image = cv2.imread(str(self.image_path))
+            self.gray = cv2.cvtColor(self.image, cv2.COLOR_BGR2GRAY)
+
+    def grid(self, yc, x_from, x_to):
+        """該列的直線（格線）x 位置與上下橫線。"""
+        self._load()
+        yc, x_from, x_to = int(yc), max(0, int(x_from)), min(self.gray.shape[1], int(x_to))
+        # 格線貫穿整列高度；文字筆畫（例如「前標」的直筆）只有字高，所以取上下 ±10px、要求 90% 以上是深色。
+        band = self.gray[max(0, yc - 10): yc + 10, x_from:x_to]
+        dark = (band < 140).mean(axis=0)
+        groups = []
+        for i, value in enumerate(dark):
+            if value > 0.9:
+                if groups and i - groups[-1][-1] <= 2:
+                    groups[-1].append(i)
+                else:
+                    groups.append([i])
+        xs = [x_from + round(sum(g) / len(g)) for g in groups]
+        column = self.gray[max(0, yc - 22): yc + 22, x_from:x_to]
+        rows = (column < 140).mean(axis=1)
+        hs = [max(0, yc - 22) + i for i, v in enumerate(rows) if v > 0.6]
+        top = max([h for h in hs if h < yc - 3], default=yc - 10) + 2
+        bottom = min([h for h in hs if h > yc + 3], default=yc + 10) - 1
+        return xs, top, bottom
+
+    def read(self, x1, top, x2, bottom):
+        key = f"{x1},{top},{x2},{bottom}"
+        if key not in self.cache:
+            if self.engine is None:
+                return None
+            import cv2
+            self._load()
+            crop = self.image[top:bottom, x1 + 2: x2 - 1]
+            if crop.size == 0:
+                self.cache[key] = ""
+            else:
+                crop = cv2.copyMakeBorder(cv2.resize(crop, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC),
+                                          20, 20, 30, 30, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+                res = self.engine(crop, use_det=False, use_cls=False, use_rec=True)
+                self.cache[key] = "".join(res.txts) if res.txts else ""
+        return self.cache[key]
+
+    def save(self):
+        self.cache_path.write_text(json.dumps(self.cache, ensure_ascii=False), encoding="utf-8")
+
+
+def cell_labels(cells, layout, items):
+    """每一格的欄位名稱：標準表格（名額＋檢定 7 格＋倍率 7 格）直接對應；其他表格（例如多了體育百分等級）依表頭文字判斷，判斷不了就不讀。"""
+    if len(cells) == len(STANDARD_CELLS):
+        return STANDARD_CELLS
+    header = [i for i in items if abs(i["y"] - layout["y"]) <= 40]
+    labels, seen_listening = [], False
+    for index, (a, b) in enumerate(cells):
+        if index == 0:
+            labels.append("招生名額")
+            continue
+        text = "".join(i["text"] for i in header if a <= (i["x"] + i["x2"]) / 2 < b).translate(SIMPLIFIED)
+        label = next((name for key, name in SUBJECT_HEADERS if key in text), None)
+        if label == "數學":
+            label = "數A" if "A" in text else "數B" if "B" in text else None
+        if "聽" in text or "听" in text:
+            labels.append("檢定英聽")
+            seen_listening = True
+            continue
+        labels.append(f"{'倍率' if seen_listening else '檢定'}{label}" if label else None)
+    return labels if seen_listening else None
+
+
+def read_quota_multipliers(reader, layout, items, row_y):
+    """該列的招生名額與各科篩選倍率（「--」或空白的倍率不列）。讀不到時回傳 (None, {})。"""
+    if not reader or not layout:
+        return None, {}
+    xs, top, bottom = reader.grid(row_y, layout["quota"][0] - 20, layout["right"] + 12)
+    start = next((n for n, x in enumerate(xs) if x <= (layout["quota"][0] + layout["quota"][1]) / 2 < (xs[n + 1] if n + 1 < len(xs) else 1e9)), None)
+    if start is None:
+        return None, {}
+    cells = list(zip(xs[start:], xs[start + 1:]))
+    labels = cell_labels(cells, layout, items)
+    if not labels:
+        return None, {}
+    quota_text = reader.read(cells[0][0], top, cells[0][1], bottom) or ""
+    quota = quota_text if re.fullmatch(r"\d{1,3}", quota_text) else None
+    multipliers = {}
+    # 非標準表格（例如多了體育百分等級、主修欄）依表頭文字判斷欄位，114 驗證錯誤率高，只取名額、不取倍率。
+    if labels is not STANDARD_CELLS:
+        return quota, multipliers
+    for (a, b), label in zip(cells, labels):
+        if not label or not label.startswith("倍率"):
+            continue
+        text = (reader.read(a, top, b, bottom) or "").strip()
+        if re.fullmatch(r"\d{1,2}(\.\d)?", text):
+            multipliers[label[2:]] = text
+    return quota, multipliers
+
+
 def parse_cell(text):
     """'國英數B社45' → (['國文','英文','數B','社會'], '45', 'gsat')；'(英文+數學A+自然)41'、'社會10' 亦同。
     術科門檻（例如「素描72」「主修78.56」）→ (['素描'], '72', 'art')。"""
@@ -204,9 +391,31 @@ def find_rows(items, school, official, zoom):
                     break
         anchors.append(row)
     anchors.sort(key=lambda a: a["y"])
-    # 同一代碼出現在多列（音樂系各主修）是正常的；但代碼若被兩個不同位置搶到，保留原位置的。
+    # 圖上代碼由上到下遞增。讀到的代碼若打亂順序（例如 113 師大「002502」被讀成「002302」，出現在 002492 之後），
+    # 一定是讀錯：取最長的不遞減序列，序列外的代碼清空，交給下面依官方清單順序補。
+    # 只在同一個表格區塊內比較（【一般校系】【APCS組】等區塊各自從小排到大，區塊之間不連續）。
     if official:
         index = {code: n for n, code in enumerate(official)}
+        section_tops = sorted(i["y"] for i in items if re.search(r"名[額额]", i["text"]))
+        section_of = lambda y: sum(1 for top in section_tops if top < y)
+        sections = {}
+        for n, anchor in enumerate(anchors):
+            if anchor["code"] in index:
+                sections.setdefault(section_of(anchor["y"]), []).append(n)
+        for known in sections.values():
+            best = {}
+            for n in known:
+                prev = [best[m] for m in best if m < n and index[anchors[m]["code"]] <= index[anchors[n]["code"]]]
+                best[n] = max(prev, key=len, default=[]) + [n]
+            keep = set(max(best.values(), key=len, default=[]))
+            for n in known:
+                # 只清掉「同一張圖上另有一列也讀到同一代碼」的（讀錯的代碼一定撞到別列的真代碼，可能在別的區塊）；
+                # 獨一無二的代碼保留，避免區塊表頭沒讀到時誤刪（例如【APCS組】區塊）。
+                duplicated = any(m != n and anchors[m]["code"] == anchors[n]["code"] and abs(anchors[m]["y"] - anchors[n]["y"]) > 60 for m in range(len(anchors)))
+                if n not in keep and duplicated:
+                    anchors[n].update(code=None, how=None, item=None)
+    # 同一代碼出現在多列（音樂系各主修）是正常的；但代碼若被兩個不同位置搶到，保留原位置的。
+    if official:
         used = {a["code"] for a in anchors if a["code"]}
         n = 0
         while n < len(anchors):
@@ -229,13 +438,14 @@ def find_rows(items, school, official, zoom):
     return [a for a in anchors if a["code"]]
 
 
-def parse_school(items, school, official=None, zoom=None):
+def parse_school(items, school, official=None, zoom=None, cells=None):
     found = find_rows(items, school, official, zoom)
     codes = [dict(a["item"] or {"text": a["code"], "x": 0, "y": a["y"] - 10, "h": 20}, text=a["code"], how=a["how"]) for a in found]
     headers = [i for i in items if "順序" in i["text"]]
     result_x = (min(i["x"] for i in headers) - 40) if headers else 1200
     centers = [a["y"] for a in found]
     code_items = {id(a["item"]) for a in found if a["item"]}
+    layouts = table_layouts(items)
     rows = []
     for idx, code in enumerate(codes):
         top = (centers[idx - 1] + centers[idx]) / 2 if idx else centers[idx] - 30
@@ -251,7 +461,12 @@ def parse_school(items, school, official=None, zoom=None):
         # 「*」是超額篩選同級分標記；單獨的數字是篩選倍率欄，都不是最低級分。
         zone = [i for i in band if i["x"] >= result_x]
         results, unparsed, boxes = read_cells(zone)
+        layout = next((l for l in reversed(layouts) if l["y"] < centers[idx]), None)
+        quota, multipliers = read_quota_multipliers(cells, layout, items, centers[idx])
         rows.append({
+            # 招生名額與各科篩選倍率（依表頭欄位定位）；預計甄試人數＝名額×最低倍率，由匯出程式計算。
+            "quota": quota,
+            "multipliers": multipliers,
             "program_code": code["text"],
             # 代碼來源：exact 直接讀到；fuzzy 只差一碼；zoom 放大重讀；order 依官方清單順序推定。
             "code_source": code["how"],
@@ -404,7 +619,10 @@ def main():
     official = official_codes(args.year)
     for n, school in enumerate(schools, start=1):
         zoom = Zoomer(school["path"], engine)
-        school_rows = parse_school(ocr(engine, school["path"]), school, official.get(school["school_code"]), zoom)
+        items = fill_gaps(ocr(engine, school["path"]), school["path"], engine)
+        cells = CellReader(school["path"], engine)
+        school_rows = parse_school(items, school, official.get(school["school_code"]), zoom, cells)
+        cells.save()
         recheck(school_rows, zoom)
         zoom.save()
         rows.extend(school_rows)

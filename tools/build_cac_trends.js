@@ -114,7 +114,7 @@ const handled = new Set([...chosen113.values()].map((item) => item.row));
 for (const { row, match } of chosen113.values()) {
   nameFix[match.how] += 1;
   if (match.how === 'officialByName') corrected113.push(`${row.programCode}→${match.official.programCode} ${match.official.schoolName} ${match.official.departmentName}（OCR：${row.departmentNameOcr}）`);
-  applyRows[113].push({ programCode: match.official.programCode, schoolName: row.schoolName, departmentName: match.official.departmentName, departmentNameOcr: row.departmentNameOcr, nameSource: match.how, result: row.applySieveResult });
+  applyRows[113].push({ programCode: match.official.programCode, schoolName: row.schoolName, departmentName: match.official.departmentName, departmentNameOcr: row.departmentNameOcr, nameSource: match.how, result: row.applySieveResult, extra113: row });
 }
 
 for (const row of rows113) {
@@ -155,7 +155,7 @@ for (const row of rows113) {
   }
   if (!name) { name = ocr; nameSource = 'ocrOnly'; }
   nameFix[nameSource] += 1;
-  applyRows[113].push({ programCode: row.programCode, schoolName: row.schoolName, departmentName: name, departmentNameOcr: ocr, nameSource, result: row.applySieveResult });
+  applyRows[113].push({ programCode: row.programCode, schoolName: row.schoolName, departmentName: name, departmentNameOcr: ocr, nameSource, result: row.applySieveResult, extra113: row });
 }
 const applySummary = buildTrends({
   channelLabel: '個人申請',
@@ -163,7 +163,15 @@ const applySummary = buildTrends({
   rowsByYear: applyRows,
   entry: (row) => ({
     sieveResultStandard: row.result?.sieveResultStandard || '',
-    sieveResultItems: (row.result?.sieveResultItems || []).map(({ subjects, score }) => ({ subjects, score })),
+    // 113 的倍率逐科讀自官方圖檔：單科用該科倍率；合計科目各科倍率相同時用該倍率（同倍率科目會加總篩選）。
+    sieveResultItems: (row.result?.sieveResultItems || []).map(({ subjects, score }) => {
+      const m = row.extra113?.screeningMultipliers || {};
+      const values = [...new Set(subjects.map((s) => m[s]).filter(Boolean))];
+      const multiplier = values.length === 1 && subjects.every((s) => m[s]) ? values[0] : (subjects.length > 1 ? m['學測科目組合'] : undefined);
+      return { subjects, score, ...(multiplier ? { multiplier } : {}) };
+    }),
+    ...(row.extra113?.quota ? { quota: row.extra113.quota } : {}),
+    ...(row.extra113?.expectedSecondStageCount ? { expectedSecondStageCount: row.extra113.expectedSecondStageCount, expectedSecondStageCountEstimated: true } : {}),
     ...(row.nameSource ? { nameSource: row.nameSource, departmentNameOcr: row.departmentNameOcr } : {}),
   }),
   // 篩選科目（組合）不同時，最低級分不宜直接比較。
