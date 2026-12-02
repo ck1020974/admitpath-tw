@@ -6125,10 +6125,10 @@ function stageShareHtml(segments) {
     ${checkTotal && Math.abs(total - 100) > 0.5 ? `<p class="stage-note">各項比例合計 ${escapeHtml(total)}%，以官方分則為準。</p>` : ""}`;
 }
 
-function sameScoreStepsHtml(order) {
+function sameScoreStepsHtml(order, label = "同分參酌") {
   const steps = (order || []).map((text) => String(text).replace(/^[一二三四五六七八九十]+、/, "").trim()).filter(Boolean);
   if (!steps.length) return "";
-  return `<div class="same-score"><span>同分參酌</span><ol>${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>`;
+  return `<div class="same-score"><span>${escapeHtml(label)}</span><ol>${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>`;
 }
 
 // 重要時程：民國年日期轉成時間軸，已過的日期轉灰、下一個要到的日期標示出來。
@@ -6634,7 +6634,7 @@ function personalApplicationDetailHtml(record) {
       <tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.standard)}</td><td class="num${row.keyStandard ? " is-key" : ""}">${escapeHtml(row.standardScore)}</td><td class="col-split">${escapeHtml(row.multiplier)}</td><td class="num strong${row.keyResult ? " is-key" : ""}">${escapeHtml(row.result)}</td></tr>`).join("")}</tbody>
     </table>` : `<p class="sp-req-note is-top">未設學測檢定與倍率。</p>`}
     ${specializations.length ? `<div class="detail-list">${specializations.map((sp) => kv(`${sp.major}（${sp.quota}名）`, `${sp.artStandards ? `術科檢定 ${sp.artStandards}；` : ""}${(sp.rankedItems || []).map((item) => `${(item.subjects || []).join("+")}${item.multiplier ? ` ${item.multiplier}倍` : ""} ${item.score || "未列"}`).join("；")}`)).join("")}</div>` : ""}
-    ${valueOk(cac.overEnrollmentScreening) ? `<p class="stage-note">超額篩選：${escapeHtml(String(cac.overEnrollmentScreening).replace(/\s*\n\s*/g, " "))}</p>` : ""}
+    ${valueOk(cac.overEnrollmentScreening) ? sameScoreStepsHtml(splitNumberedText(cac.overEnrollmentScreening), "超額篩選") : ""}
   </section>`;
 
   const items = cac.secondStageItems || [];
