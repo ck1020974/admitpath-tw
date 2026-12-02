@@ -65,8 +65,59 @@ const names113 = [
   ...Object.values(readJson(path.join(dataDir, 'distribution_results_113.json'), {})).map((row) => ({ schoolName: row.schoolName, departmentName: row.departmentName })),
   ...starRows[113].map((row) => ({ schoolName: row.schoolName, departmentName: row.departmentName })),
 ];
-const nameFix = { exact: 0, byCode: 0, bySimilarity: 0, by113Name: 0, ocrOnly: 0 };
-for (const row of readJson(path.join(dataDir, 'apply_sieve_results_113.json'), { rows: [] }).rows) {
+// 官方 113 校系代碼與系名（文字版「各校系分發標準一覽表」，tools/fetch_apply113_program_names.js）。
+// OCR 讀代碼的錯誤率遠低於讀系名，所以預設相信代碼、改用官方系名；
+// 只有 OCR 系名明顯是同校另一個官方系組時（代碼讀錯或錯列），改用那個系組。
+const official113 = readJson(path.join(__dirname, 'apply113_program_names.json'), { programs: [] }).programs;
+const officialByCode = new Map(official113.map((item) => [item.programCode, item]));
+// Dice 係數：兩個名稱的雙字組重疊比例，長度差越多分數越低（避免「猷醫學系」被當成「醫學系」）。
+const grams = (text) => { const t = norm(text); return new Set([...t].map((_, i) => t.slice(i, i + 2)).filter((g) => g.length === 2)); };
+const twoWay = (a, b) => {
+  const ga = grams(a);
+  const gb = grams(b);
+  return ga.size + gb.size ? (2 * [...ga].filter((g) => gb.has(g)).length) / (ga.size + gb.size) : 0;
+};
+function officialFor(row) {
+  const ocr = row.departmentNameOcr || '';
+  const own = officialByCode.get(row.programCode);
+  if (own && norm(own.departmentName) === norm(ocr)) return { official: own, how: 'officialExact' };
+  const sameSchool = official113.filter((item) => item.schoolCode === row.schoolCode);
+  const scored = ocr ? sameSchool.map((item) => ({ item, score: twoWay(item.departmentName, ocr) })).sort((a, b) => b.score - a.score) : [];
+  const best = scored[0];
+  const ownScore = own ? twoWay(own.departmentName, ocr) : 0;
+  // OCR 把相鄰兩列的系名黏在一起（出現兩次「學系／學程／學士班」）：成績可能屬於任一列，不改正。
+  const mergedNames = (norm(ocr).match(/學系|學程|學士班/g) || []).length >= 2;
+  // 名稱強烈指向另一個系組，且明顯比自己代碼的系名像，並且最高分唯一。
+  if (!mergedNames && best && best.item !== own && best.score >= 0.6 && best.score - ownScore >= 0.25 && (!scored[1] || scored[1].score < best.score)) {
+    return { official: best.item, how: 'officialByName' };
+  }
+  if (own) return { official: own, how: 'officialByCode' };
+  return null;
+}
+
+const nameFix = { officialExact: 0, officialByCode: 0, officialByName: 0, exact: 0, byCode: 0, bySimilarity: 0, by113Name: 0, ocrOnly: 0 };
+const corrected113 = [];
+const rows113 = readJson(path.join(dataDir, 'apply_sieve_results_113.json'), { rows: [] }).rows;
+// 同一官方代碼有多列（例如音樂系各主修分列）：保留篩選科目最多的一列。
+const chosen113 = new Map();
+for (const row of rows113) {
+  const match = officialFor(row);
+  if (!match) continue;
+  const code = match.official.programCode;
+  const count = (row.applySieveResult?.sieveResultItems || []).length;
+  const current = chosen113.get(code);
+  if (!current || count > current.count) chosen113.set(code, { row, match, count });
+}
+const handled = new Set([...chosen113.values()].map((item) => item.row));
+for (const { row, match } of chosen113.values()) {
+  nameFix[match.how] += 1;
+  if (match.how === 'officialByName') corrected113.push(`${row.programCode}→${match.official.programCode} ${match.official.schoolName} ${match.official.departmentName}（OCR：${row.departmentNameOcr}）`);
+  applyRows[113].push({ programCode: match.official.programCode, schoolName: row.schoolName, departmentName: match.official.departmentName, departmentNameOcr: row.departmentNameOcr, nameSource: match.how, result: row.applySieveResult });
+}
+
+for (const row of rows113) {
+  if (handled.has(row)) continue;
+  if (officialFor(row)) continue; // 同代碼已有較完整的一列
   const school = schoolNorm(row.schoolName);
   const sameSchool = known.filter((other) => schoolNorm(other.schoolName) === school);
   const ocr = row.departmentNameOcr;
@@ -119,4 +170,25 @@ const applySummary = buildTrends({
   sources: ['https://www.cac.edu.tw/cacportal/apply_his_report/113/113_sieve_standard/collegeList.htm', '甄選會 114、115 學年度篩選標準一覽表'],
 });
 
-console.log(JSON.stringify({ star: starSummary, apply: { ...applySummary, nameMatching113: nameFix } }, null, 2));
+// 官方有、但 OCR 完全沒讀到的系組（沒有篩選成績可用，需重跑 OCR 或人工補）。
+const ocrCodes = new Set(applyRows[113].map((row) => row.programCode));
+const missingFromOcr = official113.filter((item) => !ocrCodes.has(item.programCode));
+const fs = require('node:fs');
+const auditDir = path.join(__dirname, '..', 'docs', 'audits');
+fs.mkdirSync(auditDir, { recursive: true });
+fs.writeFileSync(path.join(auditDir, '113-apply-ocr-gaps.md'), [
+  '# 113 個人申請篩選結果 OCR 缺口',
+  '',
+  `官方系組 ${official113.length}，OCR 讀到 ${rows113.length} 列。系名一律以官方文字版為準（tools/apply113_program_names.json）。`,
+  '',
+  `## 官方有、OCR 沒讀到的系組（${missingFromOcr.length}）`,
+  '',
+  ...missingFromOcr.map((item) => `- ${item.programCode} ${item.schoolName} ${item.departmentName}`),
+  '',
+  `## 依 OCR 系名改正代碼的列（${corrected113.length}，請抽查）`,
+  '',
+  ...corrected113.map((line) => `- ${line}`),
+  '',
+].join('\n'));
+
+console.log(JSON.stringify({ star: starSummary, apply: { ...applySummary, nameMatching113: nameFix, officialMissingFromOcr: missingFromOcr.length } }, null, 2));
