@@ -6139,7 +6139,7 @@ function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [
       <thead><tr><th></th>${years.map((year) => `<th scope="col" class="${year === currentYear ? "is-current" : ""}">${year}</th>`).join("")}</tr></thead>
       <tbody>${body}</tbody>
     </table></div>
-    <p class="stage-note">${notes.concat(missing.length ? [`${missing.join("、")} 年度尚無資料`] : []).map(escapeHtml).join("；")}。</p>
+    ${notes.length ? `<p class="stage-note">${notes.map(escapeHtml).join("；")}</p>` : ""}
   </section>`;
 }
 
@@ -6199,22 +6199,19 @@ function applyTrendHtml(record) {
 
   const noResult = !(sieveByYear.get(currentYear) || []).some((item) => item.score != null);
   return trendCardHtml({
-    title: "近三年名額與一階篩選",
+    title: "近三年",
     years,
     currentYear,
-    tags: [record.examRequired === "是" ? `<span class="trend-tag">需考術科</span>` : "", dataQualityStatusPillHtml(record)].join(""),
+    tags: record.examRequired === "是" ? `<span class="trend-tag">需考術科</span>` : "",
     groups: [
       { rows: [
         trendCountRow("名額", years, byYear, (item) => item.quota),
         trendCountRow("甄試人數", years, byYear, (item) => item.expectedSecondStageCount),
       ] },
-      { heading: "一階最低通過級分", rows: sieveRows },
+      { heading: "一階門檻", rows: sieveRows },
     ],
-    notes: [
-      "▲▼ 為與前一年相比的增減，篩選倍率不同的年度不計增減",
-      noResult ? `${record.year} 年度：${personalApplicationNoResultLabel(record)}` : "",
-      ...years.filter((year) => byYear.get(year)?.fromTrendFile).map((year) => `${year} 年度名額、倍率與級分由官方圖檔辨識${byYear.get(year)?.expectedSecondStageCountEstimated ? "，甄試人數為名額×最低篩選倍率推算" : ""}`),
-    ].filter(Boolean),
+    // 只在本年度沒有篩選結果時說明原因，其餘說明一律省略。
+    notes: noResult ? [`${record.year}：${personalApplicationNoResultLabel(record)}`] : [],
     missingYears: years.filter((year) => !byYear.get(year)),
   });
 }
@@ -6254,24 +6251,20 @@ function starTrendHtml(record) {
   };
   const group = record.starGroup || record.category;
   return trendCardHtml({
-    title: "近三年名額與錄取標準",
+    title: "近三年",
     years,
     currentYear,
-    tags: [group && group !== "一般" ? `<span class="trend-tag is-neutral">${escapeHtml(group)}</span>` : "", dataQualityStatusPillHtml(record)].join(""),
+    tags: [group && group !== "一般" ? `<span class="trend-tag is-neutral">${escapeHtml(group)}</span>` : ""].join(""),
     groups: [
       { rows: [
         trendCountRow("名額", years, byYear, (item) => item.quota),
         trendCountRow(isEight ? "通過篩選" : "錄取人數", years, byYear, (item) => item.starAdmissionResult?.totalCount),
         { label: "在校排名門檻", cells: years.map((year) => rankCell(byYear.get(year))) },
       ] },
-      { heading: "比序標準・第一輪", rows: standardRows(1) },
-      { heading: "比序標準・第二輪", rows: standardRows(2) },
+      { heading: "第一輪", rows: standardRows(1) },
+      { heading: "第二輪", rows: standardRows(2) },
     ],
-    notes: [
-      "比序標準為最後錄取者的數值，排名百分比越小代表在校排名越前面",
-      "▲▼ 為與前一年相比的增減，比序順位不同的年度不計增減",
-      ...repostYears.map((year) => `${year} 年度在校排名門檻：官方附錄已下架，取自高中轉載的整理表，並以官方錄取標準核對`),
-    ],
+    notes: [],
     missingYears: years.filter((year) => !byYear.get(year)),
   });
 }
@@ -6327,7 +6320,7 @@ function trendPeersByYear(record, years, fromTrendRow) {
 
 function distributionTrendHtml(record) {
   if (!state.trendIndexes.exam_distribution) {
-    return `<section class="detail-section trend-card"><div class="trend-head"><h3>近三年名額與最低錄取分數</h3></div><p class="stage-note" role="status">近三年資料載入中…</p></section>`;
+    return `<section class="detail-section trend-card"><div class="trend-head"><h3>近三年</h3></div><p class="stage-note" role="status">近三年資料載入中…</p></section>`;
   }
   const currentYear = Number(record.year);
   const years = trendYears(record);
@@ -6348,21 +6341,17 @@ function distributionTrendHtml(record) {
   });
   const missingNotes = (program?.missingYears || []).filter((item) => years.includes(Number(item.year))).map((item) => `${item.year} 年度：${item.label}`);
   return trendCardHtml({
-    title: "近三年名額與最低錄取分數",
+    title: "近三年",
     years,
     currentYear,
-    tags: dataQualityStatusPillHtml(record),
     groups: [
       { rows: [
         { label: "名額", cells: rows.map((row) => (row && trendNumber(row.quota) != null ? { num: trendNumber(row.quota) } : null)) },
         { label: "錄取人數", cells: rows.map((row) => (row && trendNumber(row.admittedCount) != null ? { num: trendNumber(row.admittedCount) } : null)) },
-        { label: "最低錄取總分", small: "一般生", cells: scoreCells },
+        { label: "最低分", cells: scoreCells },
       ] },
     ],
-    notes: [
-      "▲▼ 為與前一年相比的增減，採計科目或加權不同的年度不計增減",
-      ...missingNotes,
-    ],
+    notes: [],
     missingYears: missingNotes.length ? [] : years.filter((year, index) => !rows[index]),
   });
 }
@@ -6477,7 +6466,7 @@ function distributionDetailHtml(record, result) {
     ${segments.length ? stageShareHtml(segments) : `<p class="sp-req-note is-top">${escapeHtml(record.weightedSubjectsText || "未列採計科目")}</p>`}
     ${thresholds.length ? `<div class="detail-list dist-threshold">${kv("學測／英聽檢定", thresholds.join("；"))}</div>` : ""}
     ${sameScoreStepsHtml(tieOrder)}
-    ${valueOk(result?.regularTieBreak) ? `<p class="stage-note">${escapeHtml(record.year)} 年度最低分同分時，比到「${escapeHtml(result.regularTieBreak)}」才決定錄取。</p>` : ""}
+    ${valueOk(result?.regularTieBreak) ? `<p class="stage-note">最低分同分：${escapeHtml(result.regularTieBreak)}</p>` : ""}
   </section>`;
   const notes = valueOk(record.selectionNotes) ? splitNumberedText(record.selectionNotes) : [];
   const notesHtml = notes.length ? `<section class="detail-section">
@@ -6487,7 +6476,7 @@ function distributionDetailHtml(record, result) {
   return distributionTrendHtml(record) + scoring + notesHtml + detailFooterHtml([
     ["招生簡章", record.sourceUrl],
     [`${record.year} 分發結果`, result?.sourceUrl],
-  ], `資料來源：${record.sourceOrganization || "大學考試入學分發委員會"}；實際規定以官方公告為準。`);
+  ], "以官方公告為準");
 }
 
 function reviewPrepHtml(cac) {
@@ -6505,7 +6494,7 @@ function reviewPrepHtml(cac) {
   const descHtml = desc.length
     ? `<div class="rv-desc"><h4>簡章說明</h4>${desc.length > 1 ? `<ol>${desc.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ol>` : `<p>${escapeHtml(desc[0])}</p>`}</div>`
     : "";
-  const legend = required.size ? `<span class="rv-legend"><i class="rv-chip is-req" aria-hidden="true">必備</i>簡章標示的必備項目</span>` : "";
+  const legend = required.size ? `<span class="rv-legend"><i class="rv-chip is-req">必備</i></span>` : "";
   return `<section class="detail-section review-prep">
     <h3>審查準備清單${legend}</h3>
     ${grid}
@@ -6560,10 +6549,8 @@ function personalApplicationDetailHtml(record) {
       <colgroup><col class="c-subject"><col class="c-std"><col class="c-num"><col class="c-mul"><col class="c-num"></colgroup><thead><tr class="stage-group"><th rowspan="2">科目</th><th colspan="2">學測檢定</th><th class="col-split" colspan="2">一階篩選</th></tr><tr><th>標準</th><th>級分</th><th class="col-split">倍率</th><th>最低通過</th></tr></thead>
       <tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.standard)}</td><td class="num">${escapeHtml(row.standardScore)}</td><td class="col-split">${escapeHtml(row.multiplier)}</td><td class="num strong">${escapeHtml(row.result)}</td></tr>`).join("")}</tbody>
     </table>` : `<p class="sp-req-note is-top">未設學測檢定與倍率。</p>`}
-    <p class="stage-note">檢定級分為 ${escapeHtml(record.year)} 學年度五標；最低通過為 ${escapeHtml(record.year)} 學年度一階通過的最低級分${noResult ? `（${escapeHtml(personalApplicationNoResultLabel(record))}）` : ""}。</p>
     ${specializations.length ? `<div class="detail-list">${specializations.map((sp) => kv(`${sp.major}（${sp.quota}名）`, `${sp.artStandards ? `術科檢定 ${sp.artStandards}；` : ""}${(sp.rankedItems || []).map((item) => `${(item.subjects || []).join("+")}${item.multiplier ? ` ${item.multiplier}倍` : ""} ${item.score || "未列"}`).join("；")}`)).join("")}</div>` : ""}
     ${valueOk(cac.overEnrollmentScreening) ? `<p class="stage-note">超額篩選：${escapeHtml(String(cac.overEnrollmentScreening).replace(/\s*\n\s*/g, " "))}</p>` : ""}
-    <details class="sp-raw"><summary>怎麼看這張表</summary><p>先通過「學測檢定」的級分，再依「一階篩選」倍率由大到小篩選，同倍率的科目合計。「最低通過」是該年度實際篩到的最低分；標示「併計」的科目已和同倍率科目加總，看下方合計列。可當作參考線，但符合不代表一定通過或錄取。術科、主修與 APCS 須另外核對簡章。</p></details>
   </section>`;
 
   const items = cac.secondStageItems || [];
@@ -6597,7 +6584,7 @@ function personalApplicationDetailHtml(record) {
   return applyTrendHtml(record) + stage1 + stage2 + review + detailFooterHtml([
     ["官方校系分則", record.detailUrl],
     ["一階篩選原表", record.applySieveResult?.sourceImageUrl],
-  ], `資料來源：${record.sourceOrganization || "大學甄選入學委員會"}；實際規定以官方公告為準。`);
+  ], "以官方公告為準");
 }
 
 function starDetailHtml(record) {
@@ -6633,7 +6620,6 @@ function starDetailHtml(record) {
       <colgroup><col class="c-rank"><col>${hasResult ? `<col class="c-res">` : ""}${hasSecond ? `<col class="c-res">` : ""}</colgroup><thead><tr><th>順位</th><th>比序項目</th>${hasResult ? `<th>${hasSecond ? "第一輪" : `${escapeHtml(record.year)} 標準`}</th>` : ""}${hasSecond ? `<th>第二輪</th>` : ""}</tr></thead>
       <tbody>${orderRows.map((row) => `<tr class="${hasResult && row.rank > lastUsed ? "is-unused" : ""}"><td class="num">${escapeHtml(row.rank)}</td><td>${escapeHtml(row.label)}</td>${hasResult ? `<td class="num strong">${escapeHtml(valueOk(row.first) ? row.first : row.rank > lastUsed ? "未用到" : "—")}</td>` : ""}${hasSecond ? `<td class="num strong">${escapeHtml(valueOk(row.second) ? row.second : "—")}</td>` : ""}</tr>`).join("")}</tbody>
     </table>
-    ${hasResult ? `<p class="stage-note">標準為 ${escapeHtml(record.year)} 學年度最後錄取者的數值；「未用到」表示比到前面項目就已決定錄取名單。${!hasSecond ? "第二輪從缺。" : ""}</p>` : ""}
   </section>` : "";
 
   const notes = String(cac.notes || "");
@@ -6643,7 +6629,7 @@ function starDetailHtml(record) {
     ["官方校系分則", record.detailUrl],
     [`${record.year} 錄取標準原表`, result?.sourceUrl],
     ["在校排名標準", record.starRankStandard?.sourceUrl],
-  ], `資料來源：${record.sourceOrganization || "大學甄選入學委員會"}；實際規定以官方公告為準。`);
+  ], "以官方公告為準");
 }
 
 // 比序項目沿用官方錄取標準表的短名稱，例如「英語文學業」「學測國文」。
