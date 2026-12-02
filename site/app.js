@@ -1543,7 +1543,9 @@ function buildRecordIndexes() {
   state.groupRowRecords = new WeakMap();
   // 詳情頁近三年趨勢：同管道、同志願代碼的各年度資料。
   state.recordsByChannelProgram = new Map();
+  state.latestYearByChannel = new Map();
   state.records.forEach((record) => {
+    if (Number(record.year) > (state.latestYearByChannel.get(record.channelKey) || 0)) state.latestYearByChannel.set(record.channelKey, Number(record.year));
     if (record.programCode && !record.specialSelection) {
       const key = `${record.channelKey}|${record.programCode}`;
       if (!state.recordsByChannelProgram.has(key)) state.recordsByChannelProgram.set(key, []);
@@ -2217,6 +2219,8 @@ function applyFilters() {
     if (!queryKeywordMatches(record, state.filters.keyword)) return false;
     return true;
   });
+  // 最新年度的資料排在前面；同一年度內維持原本的排序（sort 為穩定排序）。
+  state.filtered.sort((a, b) => Number(b.year) - Number(a.year));
   renderAdvancedFilterSummary();
   renderTable();
   if (state.placement?.stage === "results") renderPlacementAnalysis();
@@ -3053,7 +3057,9 @@ function placementAnalysisRows(profile) {
     .map((record) => ({ record, evaluation: evaluatePlacementRecord(record, profile) }))
     // 同一狀態內一般大學在前、科大（四技）在後；四技的級分差換算方式不同，不和個申混在一起比。
     // 達標的校系超出越少越前面，剛好達標排最前。有術科、APCS 等特殊條件的一律排在同一狀態的最後。
-    .sort((a, b) => placementStatusWeight(a.evaluation.status) - placementStatusWeight(b.evaluation.status)
+    // 最新年度優先，同年度再依狀態與差距排序。
+    .sort((a, b) => Number(b.record.year) - Number(a.record.year)
+      || placementStatusWeight(a.evaluation.status) - placementStatusWeight(b.evaluation.status)
       || Number(a.evaluation.specialConditions) - Number(b.evaluation.specialConditions)
       || isTechRecord(a.record) - isTechRecord(b.record)
       || a.evaluation.gapTotal - b.evaluation.gapTotal
@@ -6137,8 +6143,10 @@ function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [
   </section>`;
 }
 
-function trendYears(currentYear) {
-  return Array.from({ length: TREND_YEARS }, (_, index) => currentYear - (TREND_YEARS - 1) + index);
+// 一律呈現該管道最新的三個年度（不論目前打開的是哪一年的資料）。
+function trendYears(record) {
+  const latest = Math.max(Number(record.year), state.latestYearByChannel?.get(record.channelKey) || 0);
+  return Array.from({ length: TREND_YEARS }, (_, index) => latest - (TREND_YEARS - 1) + index);
 }
 
 function trendNumber(value) {
@@ -6157,7 +6165,7 @@ function trendCountRow(label, years, byYear, pick) {
 
 function applyTrendHtml(record) {
   const currentYear = Number(record.year);
-  const years = trendYears(currentYear);
+  const years = trendYears(record);
   const { byYear, program } = trendPeersByYear(record, years, (row) => ({ applySieveResult: { sieveResultItems: row.sieveResultItems || [] } }));
   // 趨勢檔標示三年篩選科目相同時，倍率缺漏的年度（113 由圖檔辨識，沒有倍率）也可比較。
   const comparable = program?.comparableAcrossYears === true;
@@ -6209,7 +6217,7 @@ function applyTrendHtml(record) {
 // 繁星：名額、錄取人數、在校排名門檻與各比序項目的最後錄取標準。
 function starTrendHtml(record) {
   const currentYear = Number(record.year);
-  const years = trendYears(currentYear);
+  const years = trendYears(record);
   const { byYear } = trendPeersByYear(record, years, (row) => ({ quota: row.quota, starAdmissionResult: row }));
   const result = record.starAdmissionResult;
   const isEight = result?.standardType === "eight";
@@ -6309,14 +6317,14 @@ function distributionTrendHtml(record) {
     return `<section class="detail-section trend-card"><div class="trend-head"><h3>近三年名額與最低錄取分數</h3></div><p class="stage-note" role="status">近三年資料載入中…</p></section>`;
   }
   const currentYear = Number(record.year);
-  const years = trendYears(currentYear);
+  const years = trendYears(record);
   const program = trendProgram(record);
   const current = distributionResult(record);
   const rowFor = (year) => {
     const row = program?.years?.[year] || (year === currentYear && current ? { ...current, programCode: record.programCode } : null);
     if (!row) return null;
     const rec = year === currentYear ? record : (state.recordsByChannelProgram?.get(`exam_distribution|${row.programCode}`) || []).find((item) => Number(item.year) === year);
-    return { ...row, quota: rec?.quota, weights: String(row.weightedSubjectsCompact || "").split(/\s+/).filter(Boolean).sort().join(" ") };
+    return { ...row, quota: rec?.quota ?? row.quota, weights: String(row.weightedSubjectsCompact || "").split(/\s+/).filter(Boolean).sort().join(" ") };
   };
   const rows = years.map(rowFor);
   const scoreCells = rows.map((row, index) => {

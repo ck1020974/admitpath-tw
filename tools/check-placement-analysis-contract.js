@@ -235,7 +235,8 @@ const warmMs = Date.now() - warmStarted;
 const collator = new Intl.Collator("zh-Hant");
 const originalRows = records.filter(record => sandbox.placementMatchesFilters(record, profile))
   .map(record => ({ record, evaluation: sandbox.evaluatePlacementRecord(record, profile) }))
-  .sort((a, b) => sandbox.placementStatusWeight(a.evaluation.status) - sandbox.placementStatusWeight(b.evaluation.status)
+  .sort((a, b) => Number(b.record.year) - Number(a.record.year)
+    || sandbox.placementStatusWeight(a.evaluation.status) - sandbox.placementStatusWeight(b.evaluation.status)
     || Number(a.evaluation.specialConditions) - Number(b.evaluation.specialConditions)
     || sandbox.isTechRecord(a.record) - sandbox.isTechRecord(b.record)
     || a.evaluation.gapTotal - b.evaluation.gapTotal
