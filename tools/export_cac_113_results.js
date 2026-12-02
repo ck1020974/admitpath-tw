@@ -49,6 +49,22 @@ const star = starRows.map((row) => ({
 // 音樂、美術系每種主修各列一行，代碼相同：合併成一筆，學測門檻去重，各主修門檻列在 artThresholds。
 // 同一代碼但 OCR 系名明顯不同（多半是代碼讀錯），保留分開並標記 duplicateCode。
 const rawApply = readJson(path.join(outputs, 'apply113_sieve_rapid.json'), []);
+// 人工判讀的格子（OCR 只讀到「文13」等無法判斷的情況）：tools/apply113_manual_cells.json
+// 格式：[{ "programCode": "002222", "cell": "文13", "subjects": ["國文"], "score": "13", "note": "..." }]
+const manualCells = readJson(path.join(__dirname, 'apply113_manual_cells.json'), []);
+for (const fix of manualCells) {
+  const row = rawApply.find((r) => r.program_code === fix.programCode && r.unparsed_cells.includes(fix.cell));
+  if (!row) {
+    console.warn(`找不到人工判讀的格子：${fix.programCode} ${fix.cell}`);
+    continue;
+  }
+  const index = row.unparsed_cells.indexOf(fix.cell);
+  const x = row.unparsed_boxes?.[index]?.[0] ?? 0;
+  row.unparsed_cells.splice(index, 1);
+  row.unparsed_boxes?.splice(index, 1);
+  row.sieve_items.push({ subjects: fix.subjects, score: String(fix.score), kind: 'gsat', confidence: 1, raw: fix.cell, x, manual: true });
+  row.sieve_items.sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+}
 const groups = new Map();
 for (const row of rawApply) {
   const list = groups.get(row.program_code) || [];
@@ -109,6 +125,8 @@ const apply = applyRows.map((row) => {
     ...(row.art_thresholds?.length ? { artThresholds: row.art_thresholds } : {}),
     ...(row.merged_rows ? { mergedRows: row.merged_rows } : {}),
     ...(row.duplicateCode ? { duplicateCode: true } : {}),
+    // 官方圖上篩選結果為「--」（未進行倍率篩選）。
+    ...(row.official_blank && !ranked.length ? { officialBlank: true } : {}),
     // OCR 讀到但無法解析的儲存格（多為「?文」這類無法判斷科目的字），需人工確認。
     unparsedCells: row.unparsed_cells || [],
   };
