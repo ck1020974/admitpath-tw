@@ -203,6 +203,11 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
 .trend-cell .trend-val { text-align: right; }
 .trend-slot { text-align: left; white-space: nowrap; }
 .trend-delta { color: var(--muted); font-size: 11px; font-weight: 700; }
+/* 對考生變難紅色、變容易綠色 */
+.trend-delta.is-harder { color: #c0392b; }
+.trend-delta.is-easier { color: #2e8b57; }
+/* 年份表頭和數字對齊：留出右側增減欄位的寬度 */
+.trend-table thead th:not(:first-child) { padding-right: calc(10px + 38px + 3px); }
 .trend-table tr.trend-divider th { padding: 14px 10px 4px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; background: transparent; }
 .trend-table tr.trend-divider th { text-align: left; }
 
@@ -211,6 +216,7 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
   .trend-table th, .trend-table td { padding: 8px 6px; font-size: 13px; }
   .trend-val { font-size: 14px; }
   .trend-cell { grid-template-columns: auto 32px; column-gap: 2px; }
+  .trend-table thead th:not(:first-child) { padding-right: calc(6px + 32px + 2px); }
 }
 
 /* 繁星學群標籤、分發檢定 */
