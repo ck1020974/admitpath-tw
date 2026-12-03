@@ -6266,11 +6266,17 @@ const SPECIAL_REQ_DISPLAY = [
 ];
 
 function specialRequirementLogicText(group) {
-  if (group.logic === "all") return { long: "以下條件須全部符合", strict: true };
-  if (group.logic === "nOf") return { long: `以下條件須至少符合 ${group.n} 項`, strict: true };
-  if (group.logic === "identity") return { long: "限特定身分報考", strict: true };
-  if (group.logic === "open") return { long: "簡章未列明確數字門檻", strict: false };
-  return { long: "符合以下任一條件即可報名", strict: false };
+  if (group.logic === "all") return { long: "以下條件須全部符合", short: "須全部符合", strict: true };
+  if (group.logic === "nOf") return { long: `以下條件須至少符合 ${group.n} 項`, short: `至少符合 ${group.n} 項`, strict: true };
+  if (group.logic === "identity") return { long: "限特定身分報考", short: "限特定身分", strict: true };
+  if (group.logic === "open") return { long: "簡章未列明確數字門檻", short: "未列數字門檻", strict: false };
+  return { long: "符合以下任一條件即可報名", short: "符合任一即可", strict: false };
+}
+
+// 條件邏輯改成標題旁的小標籤，不另佔一行。
+function specialRequirementLogicTag(group) {
+  const logic = specialRequirementLogicText(group);
+  return `<span class="trend-tag${logic.strict ? "" : " is-neutral"}" title="${escapeAttr(logic.long)}">${escapeHtml(logic.short)}</span>`;
 }
 
 function specialRequirementDetailHtml(source) {
@@ -6281,17 +6287,15 @@ function specialRequirementDetailHtml(source) {
   }
   const groups = req.groups || [req];
   const groupHtml = (group) => {
-    const logic = specialRequirementLogicText(group);
     const rows = SPECIAL_REQ_DISPLAY.map(([label, types]) => [label, group.items.filter((item) => types.includes(item.type) || (label === "特殊才能" && !SPECIAL_REQ_DISPLAY.some(([, list]) => list.includes(item.type))))]).filter(([, list]) => list.length);
-    return `${groups.length > 1 ? `<h4 class="sp-req-group">${escapeHtml(group.name || "一般組")}</h4>` : ""}
-      <p class="sp-req-lead${logic.strict ? " is-strict" : ""}">${escapeHtml(logic.long)}</p>
+    return `${groups.length > 1 ? `<h4 class="sp-req-group">${escapeHtml(group.name || "一般組")} ${specialRequirementLogicTag(group)}</h4>` : ""}
       ${group.logic === "open"
         ? `<p class="sp-req-open">${escapeHtml(group.items.map((item) => item.text).join("；"))}</p>`
         : `<div class="detail-list">${rows.map(([label, list]) => `<div class="kv"><span>${escapeHtml(label)}</span><span>${list.map((item) => escapeHtml(item.text)).join("\n")}</span></div>`).join("")}</div>`}
       ${group.alt?.length ? `<p class="sp-req-alt">或：${escapeHtml(group.alt.join("；"))}</p>` : ""}`;
   };
   return `<section class="detail-section sp-req-detail">
-    <h3>報名門檻</h3>
+    <div class="trend-head"><h3>報名門檻</h3>${groups.length === 1 ? `<div class="trend-tags">${specialRequirementLogicTag(groups[0])}</div>` : ""}</div>
     ${groups.map(groupHtml).join("")}
     ${req.recommend ? `<p class="sp-req-alert">${escapeHtml(req.recommend)}</p>` : ""}
   </section>`;
@@ -6338,7 +6342,11 @@ const SPECIAL_PROGRAM_RENAMES = [
 // 特選近三年名額：以「校名｜系組名｜計畫」對應各年度（系組名去掉括號與標點後比對），
 // 改名的校系順著 SPECIAL_PROGRAM_RENAMES 接到最新的名稱。
 function specialQuotaTrendHtml(source) {
-  const rawKey = (school, department, plan, year) => `${groupKey(school)}|${groupKey(department)}|${plan || ""}|${year}`;
+  // 116 的校名帶校區（「銘傳大學(桃園)」），馬偕醫學院 115 起改名醫學大學；比對時都歸成同一校。
+  const schoolKey = (school) => groupKey(school)
+    .replace(/(台北|桃園|高雄|基隆|新竹|台中|台南|嘉義|屏東|宜蘭|花蓮|台東|金門)(校區)?$/, "")
+    .replace(/^馬偕醫學院$/, "馬偕醫學大學");
+  const rawKey = (school, department, plan, year) => `${schoolKey(school)}|${groupKey(department)}|${plan || ""}|${year}`;
   const renames = new Map(SPECIAL_PROGRAM_RENAMES.map(([school, plan, year, from, to]) => [rawKey(school, from, plan, year), to]));
   const keyOf = (item) => {
     let department = item.department;
@@ -6347,7 +6355,7 @@ function specialQuotaTrendHtml(source) {
       if (!next) break;
       department = next;
     }
-    return `${groupKey(item.school)}|${groupKey(department)}|${item.plan || ""}`;
+    return `${schoolKey(item.school)}|${groupKey(department)}|${item.plan || ""}`;
   };
   if (!state.specialByProgram) {
     state.specialByProgram = new Map();
@@ -6394,16 +6402,16 @@ function specialSelectionDetailHtml(source) {
   // 最上方：近三年名額（同校同系同計畫跨年對應）；順序：名額 → 重要日程 → 甄選方式 → 報名門檻。
   const summary = specialQuotaTrendHtml(source);
 
-  // 甄選方式：簡章寫明各項比例且合計 100% 時畫比例條；原文收合。
+  // 甄選方式：簡章寫明各項比例且合計 100% 時只畫比例條；沒有比例時才直接列出文字。
   const shares = [];
   for (const match of String(source.exam || "").matchAll(/(書面審查|資料審查|審查|口試|面試|筆試|術科|實作|作品)[^%％\d]{0,12}?(\d+(?:\.\d+)?)\s*[%％]/g)) {
     if (!shares.some((item) => item.label === match[1])) shares.push({ label: match[1], pct: Number(match[2]) });
   }
   const total = shares.reduce((sum, item) => sum + item.pct, 0);
-  const examHtml = (shares.length && Math.abs(total - 100) <= 1) || examText ? `<section class="detail-section">
+  const hasShares = shares.length && Math.abs(total - 100) <= 1;
+  const examHtml = hasShares || examText ? `<section class="detail-section">
     <h3>甄選方式</h3>
-    ${shares.length && Math.abs(total - 100) <= 1 ? stageShareHtml(shares) : ""}
-    ${examText ? `<details class="rv-desc"><summary>考試項目原文</summary><p style="white-space:pre-line">${escapeHtml(examText)}</p></details>` : ""}
+    ${hasShares ? stageShareHtml(shares) : `<p class="stage-note" style="white-space:pre-line">${escapeHtml(examText)}</p>`}
   </section>` : "";
 
   // 重要日程：時間軸，暫定的日期在名稱後標「暫定」。
