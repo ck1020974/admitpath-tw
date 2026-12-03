@@ -15,12 +15,12 @@
 }
 
 /* ── 標題列：筆數與重設 ── */
-:is(#workbenchView, #placementView, #compareView) .workbench-actions {
+:is(#workbenchView, #placementView, #compareView, #explorerView) .workbench-actions {
   align-items: baseline;
   gap: 16px;
 }
 
-:is(#workbenchView, #placementView, #compareView) .result-meta {
+:is(#workbenchView, #placementView, #compareView, #explorerView) .result-meta {
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -31,7 +31,7 @@
   gap: 6px;
 }
 
-:is(#workbenchView, #placementView, #compareView) .result-meta strong {
+:is(#workbenchView, #placementView, #compareView, #explorerView) .result-meta strong {
   font-size: 22px;
   font-variant-numeric: tabular-nums;
 }
@@ -54,7 +54,7 @@
 }
 
 /* ── 篩選區 ── */
-:is(#workbenchView, #placementView) .query-filters {
+:is(#workbenchView, #placementView, #explorerView) .query-filters {
   grid-template-columns: 112px minmax(140px, .8fr) minmax(180px, 1fr) minmax(0, 1.6fr) auto;
   grid-template-areas: "year channel school search precision";
   align-items: end;
@@ -67,19 +67,19 @@
   box-shadow: none;
 }
 
-:is(#workbenchView, #placementView) .query-filters .wb-year { grid-area: year; }
-:is(#workbenchView, #placementView) .query-filters .wb-channel { grid-area: channel; }
-:is(#workbenchView, #placementView) .query-filters .wb-school { grid-area: school; }
-:is(#workbenchView, #placementView) .query-filters .search-field { grid-area: search; }
-:is(#workbenchView, #placementView) .query-filters .precision-button { grid-area: precision; min-height: 44px; }
+:is(#workbenchView, #placementView, #explorerView) .query-filters .wb-year { grid-area: year; }
+:is(#workbenchView, #placementView, #explorerView) .query-filters .wb-channel { grid-area: channel; }
+:is(#workbenchView, #placementView, #explorerView) .query-filters .wb-school { grid-area: school; }
+:is(#workbenchView, #placementView, #explorerView) .query-filters .search-field { grid-area: search; }
+:is(#workbenchView, #placementView, #explorerView) .query-filters .precision-button { grid-area: precision; min-height: 44px; }
 
-:is(#workbenchView, #placementView) .query-filters .wb-year,
-:is(#workbenchView, #placementView) .query-filters .wb-channel {
+:is(#workbenchView, #placementView, #explorerView) .query-filters .wb-year,
+:is(#workbenchView, #placementView, #explorerView) .query-filters .wb-channel {
   display: block;
 }
 
-:is(#workbenchView, #placementView) .query-filters select,
-:is(#workbenchView, #placementView) .query-filters input {
+:is(#workbenchView, #placementView, #explorerView) .query-filters select,
+:is(#workbenchView, #placementView, #explorerView) .query-filters input {
   width: 100%;
   min-height: 44px;
 }
@@ -391,7 +391,7 @@ body.back-to-top-visible .compare-tray { right: 84px; }
 
 /* ── 手機與窄螢幕 ── */
 @media (min-width: 721px) and (max-width: 900px) {
-  :is(#workbenchView, #placementView) .query-filters {
+  :is(#workbenchView, #placementView, #explorerView) .query-filters {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
     grid-template-areas:
       "year channel school"
@@ -400,7 +400,7 @@ body.back-to-top-visible .compare-tray { right: 84px; }
 }
 
 @media (max-width: 720px) {
-  :is(#workbenchView, #placementView) .query-filters {
+  :is(#workbenchView, #placementView, #explorerView) .query-filters {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "year channel"
@@ -411,13 +411,13 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   }
 
   /* 保留欄位名稱，選定單一年度或學校後仍能辨認用途。 */
-  :is(#workbenchView, #placementView) .query-filters label {
+  :is(#workbenchView, #placementView, #explorerView) .query-filters label {
     padding: 0;
   }
 
-  :is(#workbenchView, #placementView) .query-filters select,
-  :is(#workbenchView, #placementView) .query-filters input,
-  :is(#workbenchView, #placementView) .query-filters .precision-button {
+  :is(#workbenchView, #placementView, #explorerView) .query-filters select,
+  :is(#workbenchView, #placementView, #explorerView) .query-filters input,
+  :is(#workbenchView, #placementView, #explorerView) .query-filters .precision-button {
     width: 100%;
     min-height: 42px;
   }
@@ -590,4 +590,56 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
+}
+
+/* ── 十八學群：學類的校系清單，和校系查詢用同一套頁首、篩選區與結果列 ── */
+.explorer-department-stage .explorer-detail-head { align-items: end; margin-bottom: 0; }
+.explorer-department-stage .explorer-detail-copy { gap: 8px; }
+.explorer-department-stage .explorer-detail-head h3 { margin: 0; font-size: 24px; line-height: 1.3; }
+.explorer-department-stage .explorer-back-link { box-shadow: none; }
+#explorerView .explorer-list-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px; margin-left: auto; }
+#explorerView .explorer-list-actions .ghost-button { align-self: center; }
+#explorerView .explorer-open-only[aria-pressed="true"] { border-color: var(--side); background: var(--side); color: #fff; }
+#explorerResults { margin-top: 16px; }
+#explorerResults .table-shell { margin-top: 0; }
+@media (max-width: 720px) {
+  .explorer-department-stage .explorer-detail-head { flex-direction: row; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-bottom: 12px; }
+  .explorer-department-stage .explorer-detail-head h3 { font-size: 20px; }
+  #explorerView .explorer-list-actions { gap: 12px; }
+  #explorerResults { margin-top: 12px; }
+  /* 沒有「只看報名中」時，學校選單佔滿整行。 */
+  #explorerView .query-filters:has(.explorer-open-only[hidden]) {
+    grid-template-areas:
+      "year channel"
+      "search search"
+      "school school";
+  }
+}
+/* ── 十八學群：路徑導覽（取代各層的「返回」） ── */
+.explorer-breadcrumb { margin: -4px 0 14px; }
+.explorer-breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.explorer-breadcrumb li { display: inline-flex; align-items: center; min-width: 0; }
+.explorer-breadcrumb li + li::before { content: "›"; margin: 0 8px; color: var(--subtle); }
+.explorer-breadcrumb button {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #1f6f87;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(31, 111, 135, .35);
+  text-underline-offset: 4px;
+}
+.explorer-breadcrumb button:hover { color: #0f4f63; text-decoration-color: currentColor; }
+.explorer-breadcrumb button:focus-visible { outline: 3px solid #176b88; outline-offset: 2px; border-radius: 4px; }
+.explorer-breadcrumb [aria-current="page"] { color: var(--ink); font-weight: 800; }
+.explorer-list-scope { margin: 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 720px) {
+  .explorer-breadcrumb { margin: 0 0 10px; }
+  .explorer-breadcrumb ol { font-size: 13px; }
+  .explorer-breadcrumb button { min-height: 36px; }
+  .explorer-list-scope { font-size: 13px; }
 }
