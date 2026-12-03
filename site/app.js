@@ -6303,9 +6303,49 @@ function specialScheduleRows(source) {
   return rows;
 }
 
-// 特選近三年名額：以「校名｜系組名｜計畫」對應各年度（系組名去掉括號與標點後比對）。
+// 特選校系更名／整併：[學校, 計畫, 舊名所在學年度, 舊系組名, 下一年的新系組名]。
+// 只收確定是同一單位改名或分組合併的情形；名額不同年度直接以舊名資料呈現（多組合併時加總）。
+const SPECIAL_PROGRAM_RENAMES = [
+  ["國立臺灣師範大學", "特殊選才", 114, "幼兒與家庭科學學系家庭生活與教育組", "幼兒與家庭科學學系"],
+  ["國立臺灣師範大學", "特殊選才", 114, "表演藝術學士學位學程", "表演藝術學系"],
+  ["國立中山大學", "特殊選才", 114, "人文暨科技跨領域學士學位學程", "人文暨科技跨領域學系"],
+  ["臺北市立大學", "特殊選才", 114, "數學系", "數據科學與數學系"],
+  ["國立臺東大學", "特殊選才", 114, "應用科學系應用物理組", "應用科學系物理暨光電科學組"],
+  ["東海大學", "特殊選才", 114, "生命科學系生態暨生物多樣性組", "生命科學系"],
+  ["淡江大學", "特殊選才", 114, "電機工程學系電機資訊組", "電機工程學系"],
+  ["淡江大學", "特殊選才", 114, "電機工程學系電機通訊組", "電機工程學系"],
+  ["淡江大學", "特殊選才", 114, "電機工程學系電機與系統組", "電機工程學系"],
+  ["大同大學", "特殊選才", 114, "數位媒體設計學系數位遊戲設計組", "數位媒體設計學系"],
+  ["大同大學", "特殊選才", 114, "數位媒體設計學系互動媒體設計組", "數位媒體設計學系"],
+  ["南華大學", "特殊選才", 114, "生死學系社會工作組", "社會工作學系"],
+  ["慈濟大學", "特殊選才", 114, "醫學資訊學系", "資訊工程學系"],
+  ["佛光大學", "特殊選才", 114, "社會學暨社會工作學系", "社會工作學系"],
+  ["佛光大學", "特殊選才", 114, "樂活產業學系", "健康與創意蔬食產業學系"],
+  ["銘傳大學", "特殊選才", 114, "醫療資訊與管理學系", "智慧醫療與永續管理學系"],
+  ["國立政治大學", "特殊選才", 115, "資訊科學系", "資訊工程學系"],
+  ["臺北市立大學", "資安外加", 115, "資訊科學系", "資訊工程學系"],
+  ["國立中正大學", "特殊選才", 115, "紫荊不分系學士學位學程", "紫荊科際整合學士學位學程"],
+  ["國立暨南國際大學", "特殊選才", 115, "科技學院學士班", "科技學院半導體學士班"],
+  ["靜宜大學", "特殊選才", 115, "寰宇外語教育學士學位學程", "教育科技與語言應用學士學位學程"],
+  ["靜宜大學", "特殊選才", 115, "英國語文學系", "英文暨全球事務學系"],
+  ["長庚大學", "特殊選才", 115, "化工與材料工程學系", "材料與化學工程學系"],
+  ["慈濟大學", "特殊選才", 115, "傳播學系", "國際數位傳播學系"],
+];
+
+// 特選近三年名額：以「校名｜系組名｜計畫」對應各年度（系組名去掉括號與標點後比對），
+// 改名的校系順著 SPECIAL_PROGRAM_RENAMES 接到最新的名稱。
 function specialQuotaTrendHtml(source) {
-  const keyOf = (item) => `${groupKey(item.school)}|${groupKey(item.department)}|${item.plan || ""}`;
+  const rawKey = (school, department, plan, year) => `${groupKey(school)}|${groupKey(department)}|${plan || ""}|${year}`;
+  const renames = new Map(SPECIAL_PROGRAM_RENAMES.map(([school, plan, year, from, to]) => [rawKey(school, from, plan, year), to]));
+  const keyOf = (item) => {
+    let department = item.department;
+    for (let year = Number(item.year); ; year += 1) {
+      const next = renames.get(rawKey(item.school, department, item.plan, year));
+      if (!next) break;
+      department = next;
+    }
+    return `${groupKey(item.school)}|${groupKey(department)}|${item.plan || ""}`;
+  };
   if (!state.specialByProgram) {
     state.specialByProgram = new Map();
     state.specialLatestYear = 0;
@@ -6313,24 +6353,35 @@ function specialQuotaTrendHtml(source) {
       const item = record.specialSelection;
       if (!item) return;
       const key = keyOf(item);
+      const year = Number(item.year);
       if (!state.specialByProgram.has(key)) state.specialByProgram.set(key, new Map());
       const byYear = state.specialByProgram.get(key);
-      if (!byYear.has(Number(item.year))) byYear.set(Number(item.year), item);
-      state.specialLatestYear = Math.max(state.specialLatestYear, Number(item.year));
+      const entry = byYear.get(year) || { quota: 0, items: [] };
+      if (!entry.items.some((other) => other.department === item.department)) {
+        entry.items.push(item);
+        entry.quota += Number(item.quota) || 0;
+      }
+      byYear.set(year, entry);
+      state.specialLatestYear = Math.max(state.specialLatestYear, year);
     });
   }
   const currentYear = Number(source.year);
   const latest = Math.max(currentYear, state.specialLatestYear || 0);
   const years = Array.from({ length: TREND_YEARS }, (_, index) => latest - (TREND_YEARS - 1) + index);
   const byYear = new Map(state.specialByProgram.get(keyOf(source)) || []);
-  byYear.set(currentYear, source);
+  byYear.set(currentYear, { quota: source.quota, items: [source] });
+  // 其他年度用的是不同名稱時，在表格下註明當年的校系名稱。
+  const notes = years.filter((year) => year !== currentYear && byYear.get(year))
+    .map((year) => [year, byYear.get(year).items.map((item) => item.department)])
+    .filter(([, names]) => names.some((name) => groupKey(name) !== groupKey(source.department)))
+    .map(([year, names]) => `${year} 校系名稱：${names.join("、")}${names.length > 1 ? "（名額合計）" : ""}`);
   return trendCardHtml({
     title: "近三年名額",
     years,
     currentYear,
     tags: source.plan === "資安外加" ? `<span class="trend-tag is-neutral">資安外加名額</span>` : "",
     groups: [{ rows: [trendCountRow("名額", years, byYear, (item) => item.quota)] }],
-    notes: [],
+    notes,
     missingYears: years.filter((year) => !byYear.get(year)),
   });
 }
