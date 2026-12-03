@@ -180,7 +180,10 @@ def table_layouts(items):
                 label = f"數{letter}"
             if label and all(label != c[0] for c in cols):
                 cols.append((label, center))
-        layouts.append({"y": head["y"], "quota": (head["x"] - 15, head["x2"] + 15), "left": left, "right": right, "cols": cols})
+        # 音樂、美術、體育等術科表格：倍率欄上下兩層（學測／術科），格位和標準表不同，只取名額、不取倍率。
+        header_text = "".join(i["text"] for i in region).translate(SIMPLIFIED)
+        special = bool(re.search(r"主修|素描|彩繪|術科|體育|百分|等級|創意表現|水墨|鑑賞", header_text))
+        layouts.append({"y": head["y"], "quota": (head["x"] - 15, head["x2"] + 15), "left": left, "right": right, "cols": cols, "special": special})
     return sorted(layouts, key=lambda l: l["y"])
 
 
@@ -293,7 +296,7 @@ def read_quota_multipliers(reader, layout, items, row_y):
     quota = quota_text if re.fullmatch(r"\d{1,3}", quota_text) else None
     multipliers = {}
     # 非標準表格（例如多了體育百分等級、主修欄）依表頭文字判斷欄位，114 驗證錯誤率高，只取名額、不取倍率。
-    if labels is not STANDARD_CELLS:
+    if labels is not STANDARD_CELLS or layout.get("special"):
         return quota, multipliers
     for (a, b), label in zip(cells, labels):
         if not label or not label.startswith("倍率"):
