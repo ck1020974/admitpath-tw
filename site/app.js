@@ -6350,10 +6350,9 @@ function specialQuotaTrendHtml(source) {
   const renames = new Map(SPECIAL_PROGRAM_RENAMES.map(([school, plan, year, from, to]) => [rawKey(school, from, plan, year), to]));
   const keyOf = (item) => {
     let department = item.department;
-    for (let year = Number(item.year); ; year += 1) {
-      const next = renames.get(rawKey(item.school, department, item.plan, year));
-      if (!next) break;
-      department = next;
+    // 名稱沒變的年度也要往後找：114、115 都叫「化工與材料工程學系」，116 才改名。
+    for (let year = Number(item.year); year <= Number(item.year) + 5; year += 1) {
+      department = renames.get(rawKey(item.school, department, item.plan, year)) || department;
     }
     return `${schoolKey(item.school)}|${groupKey(department)}|${item.plan || ""}`;
   };
