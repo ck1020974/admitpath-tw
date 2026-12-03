@@ -4,12 +4,7 @@ const state = {
   results: {},
   groups: [],
   gsatStandards: {},
-  recordIndexByFullName: new Map(),
-  recordIndexBySchoolDept: new Map(),
-  specialRecordsBySchool: new Map(),
-  recordsBySchool: new Map(),
   techSchoolKeys: new Set(),
-  groupRowRecords: new WeakMap(),
   manifest: null,
   view: "overview",
   selectedExplorerStage: "overview",
@@ -22,6 +17,8 @@ const state = {
   explorerListKey: "",
   explorerVisibleCount: 0,
   explorerListFilter: "",
+  // 學類校系清單的學校、地區、關鍵字篩選；換學類時保留，方便同一組條件連續比較幾個學類。
+  explorerFilters: { school: "all", schoolScope: "all", region: "", quickCategory: "", dualDegreeOnly: false, keyword: "" },
   categoryInsights: {},
   categoryRepresentatives: {},
   qualityReport: null,
@@ -1304,6 +1301,17 @@ function bindElements() {
     "placementChannelFilter",
     "placementSchoolFilter",
     "placementKeywordInput",
+    "explorerDepartmentStage",
+    "explorerListTitle",
+    "explorerListScope",
+    "explorerBreadcrumb",
+    "explorerResultCount",
+    "explorerResults",
+    "explorerYearFilter",
+    "explorerChannelFilter",
+    "explorerSchoolFilter",
+    "explorerKeywordInput",
+    "explorerOpenOnlyButton",
   ].forEach((id) => {
     els[id] = document.getElementById(id);
   });
@@ -1352,12 +1360,20 @@ function bindEvents() {
   });
 
   setupWorkbenchSegments();
+  setupExplorerEvents();
+  setupExplorerListControls();
   els.yearFilter.addEventListener("change", updateFilter);
   els.channelFilter.addEventListener("change", updateFilter);
   els.schoolFilter.addEventListener("change", updateFilter);
   els.keywordInput.addEventListener("input", debounce(updateFilter, 120));
 
   document.getElementById("resetFiltersButton").addEventListener("click", resetFilters);
+  els.advancedFilterSummary?.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-clear-linked-group]")) return;
+    state.linkedGroup = "";
+    state.linkedCategory = "";
+    applyFilters();
+  });
   document.getElementById("openAdvancedFiltersButton").addEventListener("click", openAdvancedFilters);
   document.getElementById("clearCompareButton").addEventListener("click", clearCompare);
   els.compareYearFilter.addEventListener("change", () => {
@@ -1537,12 +1553,7 @@ function resetExplorerState(stage = "overview") {
 }
 
 function buildRecordIndexes() {
-  state.recordIndexByFullName = new Map();
-  state.recordIndexBySchoolDept = new Map();
-  state.specialRecordsBySchool = new Map();
-  state.recordsBySchool = new Map();
   state.techSchoolKeys = new Set();
-  state.groupRowRecords = new WeakMap();
   // 詳情頁近三年趨勢：同管道、同志願代碼的各年度資料。
   state.recordsByChannelProgram = new Map();
   state.latestYearByChannel = new Map();
@@ -1559,25 +1570,8 @@ function buildRecordIndexes() {
       if (!state.recordsByChannelProgram.has(key)) state.recordsByChannelProgram.set(key, []);
       state.recordsByChannelProgram.get(key).push(record);
     }
-    const schoolKey = normalize(record.schoolName);
-    if (!state.recordsBySchool.has(schoolKey)) state.recordsBySchool.set(schoolKey, []);
-    state.recordsBySchool.get(schoolKey).push(record);
+    // 學群頁的「一般／科大」統計：有四技申請資料的學校算科大。
     if (record.channelKey === "tech_application") state.techSchoolKeys.add(schoolMatchKey(record.schoolName));
-    if (record.channelKey === "special_selection") {
-      const schoolKey = schoolMatchKey(record.schoolName);
-      if (!state.specialRecordsBySchool.has(schoolKey)) state.specialRecordsBySchool.set(schoolKey, []);
-      state.specialRecordsBySchool.get(schoolKey).push(record);
-    }
-    const fullKey = normalize(`${record.schoolName}${record.departmentName}`);
-    const schoolDeptKey = `${normalize(record.schoolName)}|${normalize(record.departmentName)}`;
-    if (fullKey) {
-      if (!state.recordIndexByFullName.has(fullKey)) state.recordIndexByFullName.set(fullKey, []);
-      state.recordIndexByFullName.get(fullKey).push(record);
-    }
-    if (schoolDeptKey !== "|") {
-      if (!state.recordIndexBySchoolDept.has(schoolDeptKey)) state.recordIndexBySchoolDept.set(schoolDeptKey, []);
-      state.recordIndexBySchoolDept.get(schoolDeptKey).push(record);
-    }
   });
 }
 
@@ -1748,10 +1742,16 @@ function closeAdvancedFilters() {
 
 function renderAdvancedFilterSummary() {
   const text = advancedFilterSummaryText();
+  // 從十八學群帶過來的學群／學類也是篩選條件，要讓學生看得到、也能單獨移除。
+  const linked = [state.linkedGroup, state.linkedCategory && displayCategoryName(state.linkedCategory)].filter(Boolean).join("／");
   for (const summary of [els.advancedFilterSummary, els.placementAdvancedFilterSummary]) {
     if (!summary) continue;
-    summary.classList.toggle("active", Boolean(text));
-    summary.innerHTML = text ? `<span>精準篩選</span><strong>${escapeHtml(text)}</strong>` : "";
+    const linkedHtml = linked && summary === els.advancedFilterSummary
+      ? `<span>十八學群</span><strong>${escapeHtml(linked)}</strong><button class="text-link-button" type="button" data-clear-linked-group>移除</button>`
+      : "";
+    const advancedHtml = text ? `<span>精準篩選</span><strong>${escapeHtml(text)}</strong>` : "";
+    summary.classList.toggle("active", Boolean(linkedHtml || advancedHtml));
+    summary.innerHTML = linkedHtml + advancedHtml;
   }
 }
 
@@ -2373,6 +2373,16 @@ function isInternationalDualDegree(record) {
   return record.schoolName === "長庚大學" && /^工商管理學系[（(]雙聯學位組/.test(name);
 }
 
+// 學校下拉、快速篩選（學校、地區、熱門學類、雙聯）與關鍵字：校系查詢和十八學群的校系清單共用同一套規則。
+function recordMatchesQuickFilters(record, filters) {
+  if (filters.school && filters.school !== "all" && (record.schoolFilterName || record.schoolName) !== filters.school) return false;
+  if (filters.dualDegreeOnly && !isInternationalDualDegree(record)) return false;
+  if (!schoolScopesAllow(record, filters.schoolScope)) return false;
+  if (!regionsAllow(record, filters.region)) return false;
+  if (filters.quickCategory && !quickCategoriesMatch(record, filters.quickCategory)) return false;
+  return queryKeywordMatches(record, filters.keyword);
+}
+
 function applyFilters() {
   refreshQueryYears(els.yearFilter, state.filters);
   renderQueryShortcuts("workbenchQuickFilters", state.filters);
@@ -2381,16 +2391,11 @@ function applyFilters() {
   state.filtered = state.records.filter((record) => {
     if (state.filters.year !== "all" && String(record.year) !== state.filters.year) return false;
     if (state.filters.channel !== "all" && record.channelKey !== state.filters.channel) return false;
-    if (state.filters.school !== "all" && (record.schoolFilterName || record.schoolName) !== state.filters.school) return false;
-    if (state.filters.dualDegreeOnly && !isInternationalDualDegree(record)) return false;
-    if (!schoolScopesAllow(record, state.filters.schoolScope)) return false;
-    if (!regionsAllow(record, state.filters.region)) return false;
-    if (state.filters.quickCategory && !quickCategoriesMatch(record, state.filters.quickCategory)) return false;
-    if (groupNeedles.size && !matchesGroup(record, groupNeedles)) return false;
+    // 先比學類再比學群：學類條件少、先篩掉大部分，結果不變。
     if (categoryNeedles.size && !matchesGroup(record, categoryNeedles)) return false;
+    if (groupNeedles.size && !matchesGroup(record, groupNeedles)) return false;
     if (!recordMatchesAdvancedFilters(record)) return false;
-    if (!queryKeywordMatches(record, state.filters.keyword)) return false;
-    return true;
+    return recordMatchesQuickFilters(record, state.filters);
   });
   // 最新年度的資料排在前面；同一年度內維持原本的排序（sort 為穩定排序）。
   state.filtered.sort((a, b) => Number(b.year) - Number(a.year));
@@ -2419,7 +2424,7 @@ function toggleQueryShortcut(filters, category = "") {
 function mountQueryShortcuts() {
   const template = document.getElementById("queryShortcutsTemplate");
   if (!template) return;
-  for (const id of ["workbenchQuickFilters", "placementQuickFilters"]) {
+  for (const id of ["workbenchQuickFilters", "placementQuickFilters", "explorerQuickFilters"]) {
     const host = document.getElementById(id);
     if (!host) continue;
     host.appendChild(template.content.cloneNode(true));
@@ -2435,8 +2440,12 @@ function mountQueryShortcuts() {
     });
     host.before(toggle);
     const placement = id === "placementQuickFilters";
-    const filters = () => placement ? state.placement : state.filters;
+    const explorer = id === "explorerQuickFilters";
+    // 十八學群的校系清單已鎖定學類，不放熱門學類，只留學校、地區與雙聯。
+    if (explorer) host.querySelectorAll(".placement-popular-categories").forEach(row => row.remove());
+    const filters = () => explorer ? state.explorerFilters : placement ? state.placement : state.filters;
     const refresh = () => {
+      if (explorer) { renderExplorerDepartments(); return; }
       // 套用精準篩選後又點快速篩選，代表改用快速篩選找：先清空精準篩選，避免兩邊條件交集成 0 筆。
       if (advancedFilterSummaryText()) state.filters.advanced = defaultAdvancedFilters();
       if (placement) { renderPlacementControls(); renderPlacementAnalysis(); }
@@ -2453,7 +2462,7 @@ function mountQueryShortcuts() {
         f.schoolScope = toggleShortcutValue(f.schoolScope, scope, "all");
         // 學校捷徑和「學校」下拉選單是同一個維度，選捷徑就把下拉選單放回全部。
         f.school = "all";
-        const select = placement ? els.placementSchoolFilter : els.schoolFilter;
+        const select = explorer ? els.explorerSchoolFilter : placement ? els.placementSchoolFilter : els.schoolFilter;
         if (select) select.value = "all";
         refresh();
       });
@@ -4550,20 +4559,64 @@ function displayCategoryKeyword(name) {
 
 function renderExplorer() {
   if (!els.explorerRoot) return;
+  const departments = !dataPending() && state.selectedExplorerStage === "departments" && Boolean(state.selectedGroup && state.selectedCategory);
+  els.explorerRoot.hidden = departments;
+  if (els.explorerDepartmentStage) els.explorerDepartmentStage.hidden = !departments;
+  renderExplorerBreadcrumb();
   if (dataPending()) {
     els.explorerRoot.innerHTML = loadStatusHtml();
+    return;
+  }
+  if (departments) {
+    els.explorerRoot.innerHTML = "";
+    renderExplorerDepartments();
     return;
   }
   if (state.selectedExplorerStage === "overview" || !state.selectedGroup) {
     els.explorerRoot.innerHTML = explorerOverviewHtml();
   } else if (state.selectedExplorerStage === "group" || !state.selectedCategory) {
     els.explorerRoot.innerHTML = explorerGroupIntroHtml();
-  } else if (state.selectedExplorerStage === "category") {
-    els.explorerRoot.innerHTML = explorerCategoryIntroHtml();
   } else {
-    els.explorerRoot.innerHTML = explorerDepartmentListHtml();
+    els.explorerRoot.innerHTML = explorerCategoryIntroHtml();
   }
-  bindExplorerEvents();
+}
+
+// 十八學群的路徑導覽：取代各層各自的「返回」按鈕，點前面任一層就回到那一層。
+// 只有一個學類的學群（例如不分系）沒有學群頁，路徑直接從十八學群接到學類。
+function explorerBreadcrumbItems() {
+  if (dataPending() || state.selectedExplorerStage === "overview" || !state.selectedGroup) return [];
+  const stage = state.selectedCategory ? state.selectedExplorerStage : "group";
+  const onlyCategory = explorerCategoriesForGroup(state.selectedGroup).length === 1;
+  const items = [{ target: "overview", label: "十八學群" }];
+  if (!onlyCategory) items.push({ target: "group", label: state.selectedGroup });
+  if (state.selectedCategory) items.push({ target: "category", label: displayCategoryName(state.selectedCategory) });
+  if (stage === "departments") items.push({ target: "departments", label: "相關校系" });
+  const current = { group: "group", category: "category", departments: "departments" }[stage] || "category";
+  return items.map((item) => ({ ...item, current: item.target === current }));
+}
+
+function renderExplorerBreadcrumb() {
+  const nav = els.explorerBreadcrumb;
+  if (!nav) return;
+  const items = explorerBreadcrumbItems();
+  nav.hidden = !items.length;
+  nav.innerHTML = items.length ? `<ol>${items.map((item) => `<li>${item.current
+    ? `<span aria-current="page">${escapeHtml(item.label)}</span>`
+    : `<button type="button" data-explorer-crumb="${item.target}">${escapeHtml(item.label)}</button>`}</li>`).join("")}</ol>` : "";
+}
+
+function goToExplorerLevel(target) {
+  if (target === "overview") {
+    resetExplorerState("overview");
+  } else if (target === "group") {
+    state.selectedExplorerStage = "group";
+    state.selectedCategory = "";
+  } else if (target === "category") {
+    state.selectedExplorerStage = "category";
+  } else {
+    return;
+  }
+  explorerNavigate({ push: false });
 }
 
 function rollupCategories() {
@@ -4611,7 +4664,20 @@ function shortSchoolName(name) {
   return String(name || "").replace(/^國立/, "");
 }
 
+// 學群頁、學類頁、路徑導覽與點學群卡片都要用到同一份學類清單（含代表學校與介紹），
+// 每個學群算一次就存起來；學群資料重新載入（新的 groups 陣列）時重算。
 function explorerCategoriesForGroup(groupName) {
+  explorerCategoriesForGroup.cache ||= new WeakMap();
+  let cache = explorerCategoriesForGroup.cache.get(state.groups);
+  if (!cache) {
+    cache = new Map();
+    explorerCategoriesForGroup.cache.set(state.groups, cache);
+  }
+  if (!cache.has(groupName)) cache.set(groupName, buildExplorerCategories(groupName));
+  return cache.get(groupName);
+}
+
+function buildExplorerCategories(groupName) {
   return [...new Map(
     visibleGroupRows()
       .filter((row) => row.groupName === groupName)
@@ -4768,40 +4834,6 @@ function schoolMatchKey(schoolName) {
   return normalize(stripSchoolCampus(schoolName)).replace(/台/g, "臺");
 }
 
-// 同一系的分組也算同系，例如 統計學系 與 統計學系(A組)；不接受其他後綴，避免誤對到別的系。
-function isDepartmentVariant(base, variant) {
-  if (!base || !variant.startsWith(base)) return false;
-  const rest = variant.slice(base.length);
-  return !rest || /^\(?[^()]*組\)?$/.test(rest);
-}
-
-// 特選的系名多半不分組、校區寫在校名，學群資料則分組並把校區寫在系名，精確比對會漏接。
-function specialRecordsForGroupRow(parsed, matched) {
-  const records = state.specialRecordsBySchool.get(schoolMatchKey(parsed.schoolName)) || [];
-  if (!records.length) return [];
-  const found = new Set(matched.map(explorerRecordKey));
-  const campusPattern = /[（(]([^（）()]+)校區[）)]/;
-  const rowCampus = normalize(parsed.departmentName.match(campusPattern)?.[1]).replace(/台/g, "臺");
-  const rowDept = normalize(parsed.departmentName.replace(campusPattern, ""));
-  return records.filter((record) => {
-    if (found.has(explorerRecordKey(record))) return false;
-    const recordCampus = normalize(record.schoolName.match(/[（(]([^（）()]+)[）)]\s*$/)?.[1]).replace(/台/g, "臺");
-    if (rowCampus && recordCampus && rowCampus !== recordCampus) return false;
-    const recordDept = normalize(record.departmentName);
-    return isDepartmentVariant(rowDept, recordDept) || isDepartmentVariant(recordDept, rowDept);
-  });
-}
-
-function findRecordsForGroupRow(groupRow) {
-  if (state.groupRowRecords.has(groupRow)) return state.groupRowRecords.get(groupRow);
-  const parsed = splitSchoolDepartmentName(groupRow.schoolDepartmentName);
-  const matched = directRecordsForGroupRow(parsed);
-  const special = specialRecordsForGroupRow(parsed, matched);
-  const records = special.length ? [...matched, ...special] : matched;
-  state.groupRowRecords.set(groupRow, records);
-  return records;
-}
-
 function isTechGroupRow(row) {
   return state.techSchoolKeys.has(schoolMatchKey(splitSchoolDepartmentName(row.schoolDepartmentName).schoolName));
 }
@@ -4821,30 +4853,6 @@ function explorerStatChipsHtml(stats) {
     stats.general ? `<span>一般 ${fmt.format(stats.general)}</span>` : "",
     stats.tech ? `<span>科大 ${fmt.format(stats.tech)}</span>` : "",
   ].join("");
-}
-
-function directRecordsForGroupRow(parsed) {
-  const school = normalize(parsed.schoolName);
-  const dept = normalize(parsed.departmentName);
-  const full = normalize(`${parsed.schoolName}${parsed.departmentName}`);
-  if (full && state.recordIndexByFullName.has(full)) {
-    return state.recordIndexByFullName.get(full);
-  }
-  const schoolDeptKey = `${school}|${dept}`;
-  if (school && dept && state.recordIndexBySchoolDept.has(schoolDeptKey)) {
-    return state.recordIndexBySchoolDept.get(schoolDeptKey);
-  }
-  return (school ? state.recordsBySchool.get(school) || [] : state.records).filter((record) => {
-    const recordDept = normalize(record.departmentName);
-    if (dept && recordDept === dept) return true;
-    if (dept && (recordDept.includes(dept) || dept.includes(recordDept))) return true;
-    const recordFull = normalize(`${record.schoolName}${record.departmentName}`);
-    return full && (recordFull.includes(full) || full.includes(recordFull));
-  });
-}
-
-function explorerRecordKey(record) {
-  return `${record.year}-${record.channelKey}`;
 }
 
 function explorerResultTitle() {
@@ -4896,7 +4904,6 @@ function explorerGroupIntroHtml() {
         </div>
         <div class="explorer-stage-actions">
           <span class="explorer-stage-meta">${fmt.format(categories.length)} 學類・${fmt.format(departmentCount)} 校系</span>
-          <button class="explorer-back-link" data-explorer-back-overview>返回</button>
         </div>
       </div>
       <div class="explorer-category-grid">
@@ -4947,9 +4954,6 @@ function explorerCategoryIntroHtml() {
           ${state.selectedCategory === "心理學類" ? '<p>包含心理、輔導與諮商相關科系；各科系保留原本學類標示。</p>' : ''}
         </div>
         <button class="solid-button explorer-category-cta" data-open-category-results>看 ${fmt.format(rows.length)} 個校系 →</button>
-        <div class="explorer-category-actions">
-          <button class="explorer-back-link" data-explorer-back-group>返回</button>
-        </div>
       </section>
       ${curated ? `<section class="explorer-category-brief">
         <article class="explorer-brief-main">
@@ -5612,17 +5616,39 @@ function renderCategoryCourseHighlights(insight) {
 
 const EXPLORER_PAGE_SIZE = 120;
 const EXPLORER_CHANNELS = [
-  ["personal_application", "個申"],
-  ["star_recommendation", "繁星"],
-  ["exam_distribution", "分發"],
-  ["tech_application", "四技"],
-  ["special_selection", "特選"],
+  ["personal_application", "個人申請"],
+  ["star_recommendation", "繁星推薦"],
+  ["exam_distribution", "分發入學"],
+  ["tech_application", "四技申請"],
+  ["special_selection", "特殊選才"],
 ];
 
-// 這個學類各管道的校系：同一校系可能分屬多組，以招生資料為單位去重。
-function explorerChannelSummaries(rows) {
-  const records = new Map();
-  rows.forEach((row) => findRecordsForGroupRow(row).forEach((record) => records.set(record.id, record)));
+// 學類的招生資料：和校系查詢帶入學群／學類時同一套比對（matchesGroup），兩頁才會是同一批校系。
+// 這套比對也接得到改名或分組寫法不同的系（例如政大資訊科學系→資訊工程學系）。
+// 依學群、學類快取；資料重新載入（新的 records 陣列）就重算。
+function explorerCategoryRecords(groupName, categoryName) {
+  if (!groupName || !categoryName) return [];
+  explorerCategoryRecords.cache ||= new WeakMap();
+  let cache = explorerCategoryRecords.cache.get(state.records);
+  if (!cache) {
+    cache = new Map();
+    explorerCategoryRecords.cache.set(state.records, cache);
+  }
+  const key = JSON.stringify([groupName, categoryName]);
+  if (!cache.has(key)) {
+    const groupNeedles = getGroupNeedles(groupName);
+    const categoryNeedles = getCategoryNeedles(groupName, categoryName);
+    cache.set(key, groupNeedles.size && categoryNeedles.size
+      // 先比學類（條件少、篩掉大部分），再對剩下的比學群；結果和反過來一樣，但工程學群這類大學群快很多。
+      ? state.records.filter((record) => matchesGroup(record, categoryNeedles) && matchesGroup(record, groupNeedles))
+      : []);
+  }
+  return cache.get(key);
+}
+
+// 這個學類各管道的招生資料，以招生資料為單位去重；管道選項的筆數看最新年度。
+function explorerChannelSummaries(categoryRecords) {
+  const records = new Map(categoryRecords.map((record) => [record.id, record]));
   return EXPLORER_CHANNELS.map(([key, label]) => {
     const channelRecords = [...records.values()].filter((record) => record.channelKey === key);
     const years = [...new Set(channelRecords.map((record) => record.year))].sort((a, b) => b - a);
@@ -5634,62 +5660,185 @@ function explorerRecordRank(record) {
   return `${record.schoolCode}${record.departmentName}`;
 }
 
-function explorerDepartmentListHtml() {
-  const channels = explorerChannelSummaries(getExplorerDepartmentRows());
+// 學類校系清單：一次看一個管道、一個年度（每列因此不重複顯示管道），再套學校、地區與關鍵字。
+function explorerListModel() {
+  const channels = explorerChannelSummaries(explorerCategoryRecords(state.selectedGroup, state.selectedCategory));
   const channel = channels.find((item) => item.key === state.explorerChannel) || channels[0];
   const year = channel?.years.find((item) => String(item) === state.explorerYear) ?? channel?.years[0];
   const yearRecords = (channel?.records || []).filter((record) => record.year === year);
   const isActive = (record) => isRegistrationActive(specialRegistrationStatus(record.specialSelection));
   const canFilterOpen = channel?.key === "special_selection" && yearRecords.some(isActive);
   const openOnly = canFilterOpen && state.explorerListFilter === "open";
+  const matched = yearRecords.filter((record) => (!openOnly || isActive(record)) && recordMatchesQuickFilters(record, state.explorerFilters));
   const collator = new Intl.Collator("zh-Hant");
   // 報名中先看最快截止的校系。
   const allRows = openOnly
-    ? compareDisplayOrder(yearRecords.filter(isActive))
-    : [...yearRecords].sort((a, b) => collator.compare(explorerRecordRank(a), explorerRecordRank(b)));
-  // 換學類、管道或年度時，從第一頁重新顯示。
-  const listKey = JSON.stringify([state.selectedGroup, state.selectedCategory, channel?.key, year, openOnly]);
+    ? compareDisplayOrder(matched)
+    : matched.sort((a, b) => collator.compare(explorerRecordRank(a), explorerRecordRank(b)));
+  return { channels, channel, year, yearRecords, canFilterOpen, openOnly, allRows };
+}
+
+function explorerFiltersActive(model) {
+  const f = state.explorerFilters;
+  return f.school !== "all" || shortcutList(f.schoolScope).length > 0 || Boolean(f.region) || f.dualDegreeOnly || Boolean(f.keyword) || model.openOnly;
+}
+
+// 學類頁按鈕寫「看 N 個校系」（學群資料的校系數），清單只列有招生資料的那幾筆；用同一句話把兩個數字接起來。
+function explorerListScopeText(model) {
+  const total = getExplorerDepartmentRows().length;
+  if (!model.channel) return `本學類整理 ${fmt.format(total)} 個校系，目前沒有對應的招生資料。`;
+  return `本學類整理 ${fmt.format(total)} 個校系，${model.year}年度${model.channel.label}有 ${fmt.format(model.yearRecords.length)} 筆招生資料。`;
+}
+
+function setExplorerSelectOptions(select, options, value) {
+  if (!select) return;
+  const signature = JSON.stringify(options);
+  if (select.dataset.options !== signature) {
+    select.replaceChildren(...options.map(([optionValue, label]) => new Option(label, optionValue)));
+    select.dataset.options = signature;
+  }
+  select.value = value;
+}
+
+function renderExplorerDepartments() {
+  if (!els.explorerResults) return;
+  const f = state.explorerFilters;
+  // 學校選單只列這個學類在目前管道有招生的學校；換到沒有該校的管道就放回全部。
+  let model = explorerListModel();
+  const channelRecords = model.channel?.records || [];
+  const schools = [...new Map(channelRecords.map((record) => [record.schoolFilterName || record.schoolName, record.schoolCode || ""])).entries()]
+    .sort((a, b) => String(a[1]).localeCompare(String(b[1]), "en") || a[0].localeCompare(b[0], "zh-Hant"));
+  if (f.school !== "all" && !schools.some(([name]) => name === f.school)) {
+    f.school = "all";
+    model = explorerListModel();
+  }
+  els.explorerListTitle.textContent = explorerResultTitle();
+  if (els.explorerListScope) els.explorerListScope.textContent = explorerListScopeText(model);
+  els.explorerResultCount.textContent = fmt.format(model.allRows.length);
+  setExplorerSelectOptions(els.explorerChannelFilter, model.channels.map((item) => [item.key, `${item.label}（${fmt.format(item.count)}）`]), model.channel?.key || "");
+  setExplorerSelectOptions(els.explorerYearFilter, (model.channel?.years || []).map((item) => [String(item), `${item}年度`]), String(model.year ?? ""));
+  setExplorerSelectOptions(els.explorerSchoolFilter, [["all", "全部學校"], ...schools.map(([name]) => [name, name])], f.school);
+  if (els.explorerKeywordInput && els.explorerKeywordInput.value.trim() !== f.keyword) els.explorerKeywordInput.value = f.keyword;
+  if (els.explorerOpenOnlyButton) {
+    els.explorerOpenOnlyButton.hidden = !model.canFilterOpen;
+    els.explorerOpenOnlyButton.classList.toggle("active", model.openOnly);
+    els.explorerOpenOnlyButton.setAttribute("aria-pressed", String(model.openOnly));
+  }
+  const reset = document.getElementById("explorerResetFiltersButton");
+  if (reset) reset.hidden = !explorerFiltersActive(model);
+  renderQueryShortcuts("explorerQuickFilters", f);
+  // 換學類、管道、年度或篩選條件時，從第一頁重新顯示。
+  const listKey = JSON.stringify([state.selectedGroup, state.selectedCategory, model.channel?.key, model.year, model.openOnly, f]);
   if (state.explorerListKey !== listKey) {
     state.explorerListKey = listKey;
     state.explorerVisibleCount = EXPLORER_PAGE_SIZE;
   }
+  els.explorerResults.innerHTML = explorerDepartmentListHtml(model);
+}
+
+function explorerDepartmentListHtml(model = explorerListModel()) {
+  const { allRows } = model;
   const rows = allRows.slice(0, state.explorerVisibleCount);
   const remaining = allRows.length - rows.length;
-  const chip = (attribute, value, label, active) => `<button class="placement-chip ${active ? "active" : ""}" type="button" ${attribute}="${escapeAttr(value)}" aria-pressed="${active}">${escapeHtml(label)}</button>`;
+  if (!rows.length) {
+    return model.yearRecords.length
+      ? `<div class="empty-state">目前沒有符合條件的校系，可清除關鍵字或放寬篩選。</div>`
+      : `<div class="empty-state">目前沒有可對應的校系資料。</div>`;
+  }
   return `
-    <div class="explorer-stage explorer-department-stage">
-      <div class="explorer-detail-head">
-        <div class="explorer-detail-copy">
-          <h3>${escapeHtml(explorerResultTitle())}</h3>
-          <div class="explorer-detail-meta-row">
-            <p>${fmt.format(allRows.length)} 個相關校系${remaining ? `｜目前顯示 ${fmt.format(rows.length)} 個` : ""}</p>
-          </div>
-        </div>
-        <div class="explorer-head-actions">
-          <button class="explorer-back-link" data-explorer-back-category>返回</button>
-          <button class="ghost-button" id="applyGroupToSearchButton">查詢校系</button>
-        </div>
-      </div>
-      <div class="explorer-list-controls">
-        <div class="explorer-list-filters" role="group" aria-label="入學管道">
-          ${channels.map((item) => chip("data-explorer-channel-tab", item.key, `${item.label} ${fmt.format(item.count)}`, item.key === channel.key)).join("")}
-          ${canFilterOpen ? chip("data-explorer-open-only", "open", "報名中", openOnly) : ""}
-        </div>
-        <div class="explorer-list-filters" role="group" aria-label="年度">
-          ${(channel?.years || []).map((item) => chip("data-explorer-year", String(item), `${item}年度`, item === year)).join("")}
-        </div>
-      </div>
-      ${rows.length ? `
-        <div class="table-shell rec-list">
-          <table aria-label="${escapeAttr(explorerResultTitle())}校系">
-            <thead class="sr-only"><tr><th scope="col">管道</th><th scope="col">學校 / 校系與條件</th><th scope="col">操作</th></tr></thead>
-            <tbody>${rows.map((record) => workbenchRecordRowHtml(record)).join("")}</tbody>
-          </table>
-        </div>
-        ${remaining ? `<div class="explorer-load-more"><button class="ghost-button" data-explorer-load-more>再顯示 ${fmt.format(Math.min(remaining, EXPLORER_PAGE_SIZE))} 個（還有 ${fmt.format(remaining)} 個）</button></div>` : ""}
-      ` : `<div class="empty-state">目前沒有可對應的校系資料。</div>`}
+    <div class="table-shell rec-list">
+      <table aria-label="${escapeAttr(explorerResultTitle())}校系">
+        <thead class="sr-only"><tr><th scope="col">管道</th><th scope="col">學校 / 校系與條件</th><th scope="col">操作</th></tr></thead>
+        <tbody>${rows.map((record) => workbenchRecordRowHtml(record)).join("")}</tbody>
+      </table>
     </div>
+    ${remaining ? `<div class="explorer-load-more"><button class="ghost-button" type="button" data-explorer-load-more>再顯示 ${fmt.format(Math.min(remaining, EXPLORER_PAGE_SIZE))} 個（還有 ${fmt.format(remaining)} 個）</button></div>` : ""}
   `;
+}
+
+// 「到校系查詢」：把學類和目前的管道、年度、學校、地區、關鍵字一起帶過去，學生不必重選一次。
+// 校系查詢原本的精準篩選與熱門學類會先清掉，避免和學類條件交集成 0 筆；「只看報名中」校系查詢沒有對應條件，不帶。
+function carryExplorerListToWorkbench() {
+  const model = explorerListModel();
+  const f = state.explorerFilters;
+  state.linkedGroup = state.selectedGroup;
+  state.linkedCategory = state.selectedCategory;
+  Object.assign(state.filters, {
+    channel: model.channel?.key || "all",
+    year: model.year ? String(model.year) : "all",
+    school: f.school,
+    schoolScope: f.schoolScope,
+    region: f.region,
+    dualDegreeOnly: f.dualDegreeOnly,
+    keyword: f.keyword,
+    quickCategory: "",
+    // 十八學群的清單包含青年儲蓄、飛鳶等特殊組；校系查詢預設排除，帶過去時改成「含特殊組」，兩邊筆數才會一致。
+    advanced: { ...defaultAdvancedFilters(), specialAdmissionMode: "include" },
+  });
+  advancedFilterDraft = null;
+  els.channelFilter.value = state.filters.channel;
+  els.schoolFilter.value = state.filters.school;
+  // 校系查詢的學校選單沒有這個選項時（名稱寫法不同），改回全部學校，不留下看不見的條件。
+  if (els.schoolFilter.value !== state.filters.school) {
+    state.filters.school = "all";
+    els.schoolFilter.value = "all";
+  }
+  els.keywordInput.value = state.filters.keyword;
+  trackEvent("explorer-to-workbench", "從十八學群帶條件到校系查詢");
+  renderAdvancedFilterDrawer();
+  setView("workbench");
+  applyFilters();
+}
+
+// 校系清單的篩選區固定在頁面上，事件只綁一次；結果列用事件委派，重畫後不必重綁。
+function setupExplorerListControls() {
+  const refresh = () => renderExplorerDepartments();
+  els.explorerChannelFilter?.addEventListener("change", () => {
+    state.explorerChannel = els.explorerChannelFilter.value;
+    state.explorerYear = "";
+    state.explorerListFilter = "";
+    refresh();
+  });
+  els.explorerYearFilter?.addEventListener("change", () => {
+    state.explorerYear = els.explorerYearFilter.value;
+    state.explorerListFilter = "";
+    refresh();
+  });
+  els.explorerSchoolFilter?.addEventListener("change", () => {
+    // 學校下拉和學校捷徑是同一個維度，選了單一學校就清掉捷徑。
+    state.explorerFilters.school = els.explorerSchoolFilter.value;
+    if (state.explorerFilters.school !== "all") state.explorerFilters.schoolScope = "all";
+    refresh();
+  });
+  els.explorerKeywordInput?.addEventListener("input", debounce(() => {
+    state.explorerFilters.keyword = els.explorerKeywordInput.value.trim();
+    refresh();
+  }, 120));
+  els.explorerOpenOnlyButton?.addEventListener("click", () => {
+    state.explorerListFilter = state.explorerListFilter === "open" ? "" : "open";
+    refresh();
+  });
+  document.getElementById("explorerResetFiltersButton")?.addEventListener("click", () => {
+    state.explorerFilters = { school: "all", schoolScope: "all", region: "", quickCategory: "", dualDegreeOnly: false, keyword: "" };
+    state.explorerListFilter = "";
+    if (els.explorerKeywordInput) els.explorerKeywordInput.value = "";
+    refresh();
+  });
+  els.explorerBreadcrumb?.addEventListener("click", (event) => {
+    const crumb = event.target.closest("[data-explorer-crumb]");
+    if (crumb) goToExplorerLevel(crumb.dataset.explorerCrumb);
+  });
+  document.getElementById("applyGroupToSearchButton")?.addEventListener("click", carryExplorerListToWorkbench);
+  els.explorerResults?.addEventListener("click", (event) => {
+    const detail = event.target.closest("[data-detail]");
+    if (detail) { openDetail(detail.dataset.detail); return; }
+    const compare = event.target.closest("[data-compare]");
+    if (compare) { toggleCompare(compare.dataset.compare); return; }
+    if (event.target.closest("[data-explorer-load-more]")) {
+      state.explorerVisibleCount += EXPLORER_PAGE_SIZE;
+      refresh();
+    }
+  });
 }
 
 function renderCourseGroup(title, courses) {
@@ -5824,93 +5973,35 @@ function inferCategoryInsight(categoryName, groupName, rows = []) {
   return normalizeInsight(merged);
 }
 
-function bindExplorerEvents() {
-  document.querySelectorAll("[data-open-group]").forEach((button) => {
-    button.addEventListener("click", () => {
+// 總覽、學群頁、學類頁的點擊：在 explorerRoot 上綁一次，畫面重畫後不必重綁，也不會重複觸發。
+function setupExplorerEvents() {
+  els.explorerRoot?.addEventListener("click", (event) => {
+    const group = event.target.closest("[data-open-group]");
+    if (group) {
       // 只有一個學類的學群（例如不分系），直接打開那個學類。
-      const categories = explorerCategoriesForGroup(button.dataset.openGroup);
-      state.selectedGroup = button.dataset.openGroup;
-      trackEvent(`explorer-group/${button.dataset.openGroup}`, "打開學群");
+      const categories = explorerCategoriesForGroup(group.dataset.openGroup);
+      state.selectedGroup = group.dataset.openGroup;
+      trackEvent(`explorer-group/${group.dataset.openGroup}`, "打開學群");
       state.selectedExplorerStage = categories.length === 1 ? "category" : "group";
       state.selectedCategory = categories.length === 1 ? categories[0].name : "";
       explorerNavigate();
-    });
-  });
-  document.querySelector("[data-explorer-back-overview]")?.addEventListener("click", () => {
-    resetExplorerState("overview");
-    explorerNavigate({ push: false });
-  });
-  document.querySelectorAll("[data-explorer-back-group]").forEach((button) => {
-    button.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const onlyCategory = explorerCategoriesForGroup(state.selectedGroup).length === 1;
-      state.selectedExplorerStage = onlyCategory ? "overview" : "group";
-      if (onlyCategory) state.selectedGroup = "";
-      state.selectedCategory = "";
-      explorerNavigate({ push: false });
-    });
-  });
-  document.querySelector("[data-explorer-back-category]")?.addEventListener("click", () => {
-    state.selectedExplorerStage = "category";
-    explorerNavigate({ push: false });
-  });
-  document.querySelectorAll("[data-open-category]").forEach((button) => {
-    button.addEventListener("click", () => {
+      return;
+    }
+    const category = event.target.closest("[data-open-category]");
+    if (category) {
       state.selectedExplorerStage = "category";
-      state.selectedCategory = button.dataset.openCategory || "";
+      state.selectedCategory = category.dataset.openCategory || "";
       trackEvent(`explorer-category/${state.selectedCategory}`, "打開學類");
       explorerNavigate();
-    });
-  });
-  document.querySelectorAll("[data-open-category-results]").forEach((button) => {
-    button.addEventListener("click", () => {
+      return;
+    }
+    if (event.target.closest("[data-open-category-results]")) {
       state.selectedExplorerStage = "departments";
       state.explorerChannel = "personal_application";
       state.explorerYear = "";
       state.explorerListFilter = "";
       explorerNavigate();
-    });
-  });
-  document.querySelectorAll("[data-explorer-channel-tab]").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.explorerChannel = button.dataset.explorerChannelTab;
-      state.explorerYear = "";
-      state.explorerListFilter = "";
-      renderExplorer();
-    });
-  });
-  document.querySelectorAll("[data-explorer-year]").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.explorerYear = button.dataset.explorerYear;
-      state.explorerListFilter = "";
-      renderExplorer();
-    });
-  });
-  document.querySelector("[data-explorer-open-only]")?.addEventListener("click", () => {
-    state.explorerListFilter = state.explorerListFilter === "open" ? "" : "open";
-    renderExplorer();
-  });
-  els.explorerRoot.querySelectorAll("[data-detail]").forEach((button) => {
-    button.addEventListener("click", () => openDetail(button.dataset.detail));
-  });
-  els.explorerRoot.querySelectorAll("[data-compare]").forEach((button) => {
-    button.addEventListener("click", () => toggleCompare(button.dataset.compare));
-  });
-  document.querySelector("[data-explorer-load-more]")?.addEventListener("click", () => {
-    state.explorerVisibleCount += EXPLORER_PAGE_SIZE;
-    renderExplorer();
-  });
-  document.getElementById("applyGroupToSearchButton")?.addEventListener("click", () => {
-    state.linkedGroup = state.selectedGroup;
-    state.linkedCategory = state.selectedCategory;
-    setView("workbench");
-    applyFilters();
-  });
-  document.querySelectorAll("[data-detail-card]").forEach((card) => {
-    card.addEventListener("click", (event) => {
-      if (event.target.closest("button")) return;
-      openDetail(card.dataset.detailCard);
-    });
+    }
   });
 }
 

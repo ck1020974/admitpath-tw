@@ -13,7 +13,7 @@ if (/function\s+explorerCompactHighlightHtml\s*\(/.test(source)) {
   fail("Explorer should not keep a separate compact highlight renderer.");
 }
 
-const listMatch = source.match(/function\s+explorerDepartmentListHtml\s*\(\)\s*\{[\s\S]*?\n\}/);
+const listMatch = source.match(/function\s+explorerDepartmentListHtml\s*\([^\n]*\)\s*\{[\s\S]*?\n\}/);
 if (!listMatch) {
   fail("Could not find explorerDepartmentListHtml() in site/app.js");
 }

@@ -53,8 +53,9 @@ if (!/state\.placement\.keyword/.test(app)) {
   }
 });
 
-if (!html.includes('id="queryShortcutsTemplate"') || (html.match(/query-filters"/g) || []).length !== 2) {
-  fail("Workbench and placement should use the shared filter layout and shortcut template.");
+// 校系查詢、落點結果與十八學群的學類校系清單共用同一個篩選版面。
+if (!html.includes('id="queryShortcutsTemplate"') || (html.match(/(?<![-\w])query-filters[ "]/g) || []).length !== 3) {
+  fail("Workbench, placement and the explorer list should use the shared filter layout and shortcut template.");
 }
 
 [

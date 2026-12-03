@@ -24,10 +24,10 @@
   <link rel="stylesheet" href="./styles.css?v=20261203-nav-plain">
   <link rel="stylesheet" href="./special.css?v=20261203-military">
   <link rel="stylesheet" href="./support.css?v=20261106-buttons">
-  <link rel="stylesheet" href="./workbench.css?v=20261106-buttons">
+  <link rel="stylesheet" href="./workbench.css?v=20261203-explorer-nav">
   <link rel="stylesheet" href="./layout.css?v=20261106-buttons">
   <link rel="stylesheet" href="./student-account.css?v=20261123-menu">
-  <link rel="stylesheet" href="./mobile.css?v=20261202-detail">
+  <link rel="stylesheet" href="./mobile.css?v=20261203-explorer-list">
 </head>
 <body data-active-view="overview">
   <div class="app-shell">
@@ -288,7 +288,34 @@
             <a class="secondary-button explorer-assessment-entry" data-curiosity-entry href="./explore/curiosity/">學群探索 →</a>
           </div>
         </div>
+        <nav class="explorer-breadcrumb" id="explorerBreadcrumb" aria-label="十八學群路徑" hidden></nav>
         <div class="explorer-root" id="explorerRoot"></div>
+        <!-- 學類的校系清單：篩選區固定在頁面上，輸入關鍵字時只重畫結果，游標不會跳掉。 -->
+        <div class="explorer-department-stage" id="explorerDepartmentStage" hidden>
+          <div class="explorer-detail-head workspace-page-head">
+            <div class="explorer-detail-copy">
+              <h3 id="explorerListTitle"></h3>
+              <!-- 學類頁的「N 個校系」是學群資料整理的校系數；這裡說明目前管道、年度實際有幾筆招生資料。 -->
+              <p class="explorer-list-scope" id="explorerListScope"></p>
+            </div>
+            <div class="workbench-actions explorer-list-actions">
+              <div class="result-meta"><strong id="explorerResultCount">0</strong><span>筆符合</span></div>
+              <button class="text-link-button" id="explorerResetFiltersButton" type="button" hidden>重設篩選</button>
+              <button class="ghost-button" id="applyGroupToSearchButton" type="button">到校系查詢</button>
+            </div>
+          </div>
+          <div class="query-filter-panel">
+            <section class="filter-band query-filters explorer-query-filters" aria-label="學類校系篩選">
+              <label class="wb-select wb-year"><span>年度</span><select id="explorerYearFilter"></select></label>
+              <label class="wb-select wb-channel"><span>入學管道</span><select id="explorerChannelFilter"></select></label>
+              <label class="wb-select wb-school"><span>學校</span><select id="explorerSchoolFilter"><option value="all">全部學校</option></select></label>
+              <label class="search-field"><span>關鍵字</span><input id="explorerKeywordInput" type="search" placeholder="學校、學系、科目"></label>
+              <button class="ghost-button precision-button explorer-open-only" id="explorerOpenOnlyButton" type="button" aria-pressed="false" hidden>只看報名中</button>
+            </section>
+            <div class="query-shortcuts" id="explorerQuickFilters"></div>
+          </div>
+          <div id="explorerResults"></div>
+        </div>
       </section>
 
       <section class="view-panel workspace-view" id="compareView">
@@ -623,7 +650,7 @@
   <script src="./admission-catalog.js?v=20261105-school-merge"></script>
   <script src="./explorer-link.js?v=20261023-intros"></script>
   <script src="./group-introductions.js?v=20261023-intros"></script>
-  <script src="./app.js?v=20261203-special-renames2"></script>
+  <script src="./app.js?v=20261203-explorer-cleanup"></script>
   <script src="./back-to-top.js?v=20261030-2"></script>
 </body>
 </html>

@@ -25,13 +25,13 @@
     margin-bottom: 12px;
   }
   .workspace-page-head h2 { margin: 0; font-size: 24px; }
-  :is(#workbenchView, #placementView, #compareView) .workbench-actions { gap: 12px; }
-  :is(#workbenchView, #placementView, #compareView) .result-meta strong { font-size: 18px; }
+  :is(#workbenchView, #placementView, #compareView, #explorerView) .workbench-actions { gap: 12px; }
+  :is(#workbenchView, #placementView, #compareView, #explorerView) .result-meta strong { font-size: 18px; }
   .text-link-button { min-height: 32px; padding: 0 2px; }
 
   /* ── 篩選區：手機上欄位名稱改為隱藏（選項文字本身已說明用途），省下一半高度 ── */
   .query-filter-panel { margin-top: 0; border-radius: 14px; }
-  :is(#workbenchView, #placementView) .query-filters {
+  :is(#workbenchView, #placementView, #explorerView) .query-filters {
     grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
     grid-template-areas:
       "year channel"
@@ -40,7 +40,7 @@
     gap: 8px;
     padding: 10px;
   }
-  :is(#workbenchView, #placementView) .query-filters label > span {
+  :is(#workbenchView, #placementView, #explorerView) .query-filters label > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -48,13 +48,13 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  :is(#workbenchView, #placementView) .query-filters select,
-  :is(#workbenchView, #placementView) .query-filters input,
-  :is(#workbenchView, #placementView) .query-filters .precision-button {
+  :is(#workbenchView, #placementView, #explorerView) .query-filters select,
+  :is(#workbenchView, #placementView, #explorerView) .query-filters input,
+  :is(#workbenchView, #placementView, #explorerView) .query-filters .precision-button {
     min-height: 44px;
     font-size: 16px; /* 16px 以上，iPhone 點選時不會自動放大頁面 */
   }
-  :is(#workbenchView, #placementView) .query-filters select { padding-right: 28px; text-overflow: ellipsis; }
+  :is(#workbenchView, #placementView, #explorerView) .query-filters select { padding-right: 28px; text-overflow: ellipsis; }
   .query-shortcuts-toggle { min-height: 44px; }
   .query-shortcuts .placement-chip { min-height: 36px; }
   .advanced-filter-summary.active { margin-top: 10px; }
@@ -246,7 +246,7 @@
 @media (max-width: 359px) {
   .explorer-group-grid { grid-template-columns: 1fr; }
   .placement-result-tabs .placement-result-tab { font-size: 12px; }
-  :is(#workbenchView, #placementView) .query-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :is(#workbenchView, #placementView, #explorerView) .query-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
