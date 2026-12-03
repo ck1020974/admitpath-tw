@@ -2330,7 +2330,18 @@ function mountQueryShortcuts() {
       });
     });
     host.querySelectorAll("[data-hot-tab]").forEach(tab => {
-      tab.addEventListener("click", () => showHotTab(host, tab.dataset.hotTab));
+      tab.addEventListener("click", () => {
+        const key = tab.dataset.hotTab;
+        // 再點一次目前的分頁：取消這個分頁裡已選的學類（例如點兩下「商管」清掉商管的細項）。
+        if (host.dataset.hotTab === key && tab.classList.contains("has-selection")) {
+          const inPanel = [...host.querySelectorAll(`[data-hot-panel="${key}"] [data-placement-popular-category]`)].map(b => b.dataset.placementPopularCategory);
+          const f = filters();
+          f.quickCategory = shortcutList(f.quickCategory).filter(category => !inPanel.includes(category)).join(",");
+          refresh();
+          return;
+        }
+        showHotTab(host, key);
+      });
     });
     host.querySelector("[data-school-detail-toggle]")?.addEventListener("click", () => {
       // 學生自己收合過，就不再因為有選取而自動展開。
@@ -2364,7 +2375,9 @@ function renderQueryShortcuts(id, filters) {
   // 分頁標記有已選學類；第一次顯示時（例如從網址帶入條件）直接開在有已選學類的分頁。
   host.querySelectorAll("[data-hot-tab]").forEach(tab => {
     const panel = host.querySelector(`[data-hot-panel="${tab.dataset.hotTab}"]`);
-    tab.classList.toggle("has-selection", Boolean(panel?.querySelector(".placement-chip.active")));
+    const selected = Boolean(panel?.querySelector(".placement-chip.active"));
+    tab.classList.toggle("has-selection", selected);
+    tab.title = selected ? "再點一次取消此分頁的選取" : "";
   });
   if (!host.dataset.hotTab) {
     showHotTab(host, host.querySelector("[data-hot-tab].has-selection")?.dataset.hotTab || host.querySelector("[data-hot-tab]")?.dataset.hotTab);
@@ -6161,10 +6174,7 @@ function specialSelectionDetailHtml(source) {
   const range = specialRegistrationRange(source);
   const exam = AdmissionCatalog.examTags(source);
   const md = (text) => text.replace(/^\d{4}\//, "").replace(/^0/, "").replace(/\/0/, "/");
-  const schedule = specialScheduleRows(source);
-  const tentative = schedule.some((row) => row.tentative);
   const examText = formatSpecialExamText(source.exam);
-  const contact = String(source.contact || "").split("\n").map((line) => line.replace(/^(聯絡人|聯絡電話)[:：]/, "").trim()).filter(Boolean).join("｜");
   const summary = `<section class="detail-section sp-summary">
     <div class="sp-summary-row">
       <div><span>名額</span><b>${escapeHtml(source.quota)} 名</b></div>
@@ -6172,22 +6182,52 @@ function specialSelectionDetailHtml(source) {
       <div><span>甄選</span><b>${escapeHtml(exam.tags.join("＋"))}${exam.conditional ? `<small>分階段</small>` : ""}</b></div>
     </div>
     ${source.plan === "資安外加" ? `<p class="sp-summary-plan">資安外加名額</p>` : ""}
-    ${examText ? `<details class="sp-raw"><summary>查看考試項目原文</summary><p>${escapeHtml(examText)}</p></details>` : ""}
   </section>`;
-  const scheduleHtml = schedule.length ? `<section class="detail-section"><h3>重要日程</h3>
-    <div class="detail-list">${schedule.map((row) => `<div class="kv"><span>${escapeHtml(row.label)}</span><span>${escapeHtml(row.value)}</span></div>`).join("")}</div>
-    ${tentative ? `<p class="sp-req-note">以上日期為教育部彙整的暫定日期，以學校簡章為準。</p>` : ""}</section>` : "";
-  const contactHtml = `<section class="detail-section sp-contact">
-    ${contact ? `<p><span>聯絡</span>${escapeHtml(contact)}</p>` : ""}
-    ${source.url ? `<a class="ghost-button sp-brochure" href="${escapeAttr(source.url)}" target="_blank" rel="noreferrer">官方招生簡章</a>` : ""}
-  </section>`;
-  const req = source.requirements;
-  const notes = [
-    req ? `報名門檻依 ${source.year} 學年度各校簡章整理（核對 ${req.verifiedAt}）` : "",
-    source.sourceUrl ? `名額與日程來自<a href="${escapeAttr(source.sourceUrl)}#page=${source.sourcePage}" target="_blank" rel="noreferrer">教育部 ${source.year} 學年度特殊選才招生資訊</a>` : `名額與日程來自教育部特殊選才招生資訊`,
-    "實際條件與日期以學校公告為準",
-  ].filter(Boolean);
-  return summary + specialRequirementDetailHtml(source) + scheduleHtml + contactHtml + `<p class="sp-footnote">${notes.join("；")}。</p>`;
+
+  // 甄選方式：簡章寫明各項比例且合計 100% 時畫比例條；原文收合。
+  const shares = [];
+  for (const match of String(source.exam || "").matchAll(/(書面審查|資料審查|審查|口試|面試|筆試|術科|實作|作品)[^%％\d]{0,12}?(\d+(?:\.\d+)?)\s*[%％]/g)) {
+    if (!shares.some((item) => item.label === match[1])) shares.push({ label: match[1], pct: Number(match[2]) });
+  }
+  const total = shares.reduce((sum, item) => sum + item.pct, 0);
+  const examHtml = (shares.length && Math.abs(total - 100) <= 1) || examText ? `<section class="detail-section">
+    <h3>甄選方式</h3>
+    ${shares.length && Math.abs(total - 100) <= 1 ? stageShareHtml(shares) : ""}
+    ${examText ? `<details class="rv-desc"><summary>考試項目原文</summary><p style="white-space:pre-line">${escapeHtml(examText)}</p></details>` : ""}
+  </section>` : "";
+
+  // 重要日程：時間軸，暫定的日期在名稱後標「暫定」。
+  const scheduleRows = specialScheduleRows(source);
+  const tentativeOf = (word) => scheduleRows.some((row) => row.label.includes(word) && row.tentative);
+  // 116 有結構化日期；115 只有日程文字（「【報名日期】 2025/11/12 ~ 2025/11/21」），從文字取：報名取結束日、考試取開始日。
+  const dates = source.dates || {};
+  const fromSchedule = (word, last = false) => {
+    const found = String(scheduleRows.find((row) => row.label.includes(word))?.value || "").match(/\d{4}\/\d{1,2}\/\d{1,2}/g) || [];
+    return last ? found[found.length - 1] : found[0];
+  };
+  const label = (text, tentative) => (tentative ? `${text}（暫定）` : text);
+  const timeline = applyTimelineHtml({
+    announcement: dates.announcement || fromSchedule("簡章"),
+    registrationEnd: dates.registrationEnd || fromSchedule("報名", true),
+    examStart: dates.examStart || fromSchedule("考試"),
+    results: dates.results || fromSchedule("放榜"),
+  }, [
+    ["announcement", label("簡章公告", tentativeOf("簡章"))],
+    ["registrationEnd", label("報名截止", source.tentative?.registration || tentativeOf("報名"))],
+    ["examStart", label("考試", source.tentative?.exam || tentativeOf("考試"))],
+    ["results", label("放榜", source.tentative?.results || tentativeOf("放榜"))],
+  ]);
+  const contact = String(source.contact || "").split("\n").map((line) => line.replace(/^(聯絡人|聯絡電話)[:：]/, "").trim()).filter(Boolean).join("｜");
+  const scheduleHtml = timeline || contact ? `<section class="detail-section">
+    <h3>重要日程</h3>
+    ${timeline}
+    ${contact ? `<p class="stage-note">聯絡：${escapeHtml(contact)}</p>` : ""}
+  </section>` : "";
+
+  return summary + examHtml + specialRequirementDetailHtml(source) + scheduleHtml + detailFooterHtml([
+    ["官方招生簡章", source.url],
+    [`教育部 ${source.year} 特殊選才招生資訊`, source.sourceUrl ? `${source.sourceUrl}#page=${source.sourcePage}` : ""],
+  ], "以官方公告為準");
 }
 
 // ===== 個人申請／繁星詳情頁（精簡版）：摘要列 → 門檻表 → 其他 → 底部連結 =====
@@ -6249,9 +6289,12 @@ const APPLY_DATE_LABELS = [
   ["result_announcement", "榜示"],
 ];
 
+// 民國（115.5.15）或西元（2026/11/20）日期都接受。
 function rocDate(text) {
-  const match = String(text || "").match(/(\d{2,3})\s*[.\/年]\s*(\d{1,2})\s*[.\/月]\s*(\d{1,2})/);
-  return match ? new Date(Number(match[1]) + 1911, Number(match[2]) - 1, Number(match[3])) : null;
+  const match = String(text || "").match(/(?<!\d)(\d{2,4})\s*[.\/年-]\s*(\d{1,2})\s*[.\/月-]\s*(\d{1,2})/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  return new Date(year > 1911 ? year : year + 1911, Number(match[2]) - 1, Number(match[3]));
 }
 
 function applyTimelineHtml(dates, labels = APPLY_DATE_LABELS, today = new Date()) {
