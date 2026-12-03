@@ -3909,11 +3909,10 @@ tr:hover td {
   align-items: center;
   gap: 2px;
   flex: 0 0 auto;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
 }
+
+/* 上下筆只留兩顆箭頭，不顯示「第幾筆／共幾筆」 */
+.detail-nav .detail-nav-pos { display: none; }
 
 .detail-nav[hidden] { display: none; }
 
