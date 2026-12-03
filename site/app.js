@@ -2140,39 +2140,142 @@ function toggleShortcutValue(value, item, empty = "") {
   return next.length ? next.join(",") : empty;
 }
 
+// 熱門按鈕的比對規則（鍵為按鈕的 data-placement-popular-category）。
+//   only：只看系名（學類資料混入其他系，或沒有對應學類）。
+//   also：除了學類，系名符合也算（補回學類資料漏掉的系，例如物理系光電組之於光電）。
+//   exclude：系名符合就排除。
+// 不在表內的鍵直接用學類比對。舊按鈕的鍵保留，分享出去的網址仍可用。
+function quickButtonRule(category) {
+  const rules = {
+    // —— 只看系名 ——
+    中文: { only: /中國文學|中國語文|中文|^國文/ },
+    // 「文化學系」也含「化學」二字，要排除。
+    化學: { only: /(?<!文)化學(?!工程)/ },
+    企業管理學類: { only: /企業管理|工商管理|^經營管理|企管/ },
+    // 數據統計學類混入整個應用數學系，統計改用系名比對。
+    統計: { only: /統計|資料科學|數據科學/ },
+    // 公共衛生、特教、幼教學類都混入所有教育系；社會學沒有獨立學類。
+    公共衛生: { only: /公共衛生/ },
+    特殊教育: { only: /特殊教育/ },
+    幼兒教育: { only: /幼兒|幼教/ },
+    社會學: { only: /^社會學/ },
+    中醫: { only: /中醫/ },
+    公共行政: { only: /公共行政|行政管理|公共事務/ },
+    外交: { only: /外交|國際事務/ },
+    航運造船: { only: /造船|船舶|輪機|航海|商船|航運技術|海洋工程/ },
+    能源: { only: /能源|綠能|核子|核工|原子科學|工程與系統科學|資源工程|冷凍空調/ },
+    呼吸治療: { only: /呼吸/ },
+    植物病理: { only: /植物病理|植物醫學|植物保護|植物與微生物/ },
+    保險財稅: { only: /保險|財稅|財政|稅務|風險管理/ },
+    地政: { only: /地政|土地|不動產/ },
+    犯罪防治: { only: /犯罪/ },
+    兒家: { only: /兒童|家庭|兒少/, exclude: /幼兒教育/ },
+    宗教: { only: /宗教|佛教|天主教|神學|基督/ },
+    民族: { only: /民族|人類學|原住民/, exclude: /民族音樂/ },
+    社教: { only: /社會教育|成人教育|終身學習|成人及繼續教育/ },
+    華語: { only: /華語/ },
+    韓文: { only: /韓/ },
+    歐語: { only: /法國語文|法文|德國語文|德文|德語|西班牙|歐洲語|歐語|義大利|俄國|俄文|斯拉夫/ },
+    東南亞: { only: /東南亞|越南|越語|泰文|泰語|印尼/ },
+    台文: { only: /台灣語文|臺灣語文|台灣文學|臺灣文學|台灣語言|臺灣語言|客家|閩南|台文/ },
+    圖資: { only: /圖書|圖資/ },
+    數位媒體: { only: /數位媒體|新媒體|資訊傳播|數位內容|多媒體|全媒體|社群/ },
+    動畫: { only: /動畫|遊戲美術|遊戲設計|視覺特效/, exclude: /資訊工程/ },
+    // 舊按鈕（已合併到其他按鈕），保留讓舊網址可用。
+    半導體: { only: /半導體/ },
+    設計: { only: /(?<!晶片)設計/ },
+    人工智慧: { only: /人工智慧|AI/ },
+    // —— 學類＋系名補充 ——
+    電機工程學類: { also: /電機|通訊|電信/ },
+    電子工程學類: { also: /電子工程|半導體|晶片|積體電路/, exclude: /電子商務|電子競技/ },
+    光電工程學類: { also: /光電/ },
+    資訊工程學類: { also: /資訊工程|資訊科學|人工智慧|AI|電腦科學|軟體工程|資訊安全/ },
+    資訊管理學類: { also: /資訊管理|資管/ },
+    機械工程學類: { also: /機械|機電|車輛/ },
+    化學工程學類: { also: /化學工程|化工|化材/ },
+    材料工程學類: { also: /材料/ },
+    土木工程學類: { also: /土木|營建/ },
+    航空工程學類: { also: /航空|航太|飛機/, exclude: /服務|運務|空運|航空管理/ },
+    水利工程學類: { also: /水利|水土保持|水資源|河海/ },
+    環境工程學類: { also: /環境工程/ },
+    工業管理學類: { also: /工業工程|工業管理|工業與資訊管理/ },
+    地球科學學類: { also: /地球科學|大氣|海洋科學|海洋環境|地質/ },
+    語療聽力學類: { also: /語言治療|聽力|聽語/ },
+    生醫工程學類: { also: /醫學工程|生醫工程|生物醫學工程/ },
+    食品生技學類: { also: /食品|水產|漁業/, exclude: /營養/ },
+    動物科學學類: { also: /動物|昆蟲|畜產/, exclude: /動物醫學|獸醫/ },
+    農藝學類: { also: /農藝|園藝|作物|農學/ },
+    森林學類: { also: /森林|景觀|自然資源|自然保育/ },
+    運輸物流學類: { also: /運輸|物流|交通管理|航運管理|空運/ },
+    // 臺師大東亞學系研究東亞政經，歸政治；高大東亞語文學系是語言系，不含。
+    政治學類: { also: /政治|^東亞學系/ },
+    英語文學類: { also: /英文|英語|英國語文|外國語文|應用外語|翻譯/ },
+    日語文學類: { also: /日文|日語|日本/ },
+    新聞學類: { also: /新聞/ },
+    廣告公關學類: { also: /廣告|公關|公共關係/ },
+    廣電電影學類: { also: /電影|廣播|電視|影視|影音/ },
+    // 大眾傳播學類混入遊戲設計、數位媒體設計等系；改看系名，排除只是組名帶「傳播」的資管、行政、語文系。
+    大眾傳播學類: { only: /傳播/, exclude: /資訊管理|行政管理|英語|華語|語文|遊戲/ },
+    美術學類: { also: /美術|繪畫|書畫|水墨/ },
+    音樂學類: { also: /音樂|國樂/ },
+    表演藝術學類: { also: /戲劇|劇場|表演藝術|舞蹈/ },
+    建築學類: { also: /建築/ },
+    // 空間設計、都市計畫學類混入產品設計組、建築系、地政系，改用系名比對。
+    都市計畫學類: { only: /都市計畫|都市計劃|都市規劃|都市設計/ },
+    空間設計學類: { only: /室內設計|空間設計/ },
+    工業設計學類: { also: /工業設計|產品設計|商品設計/ },
+    商業設計學類: { also: /視覺傳達|視覺設計|商業設計/ },
+    服裝設計學類: { also: /服裝|服飾|時尚|織品/ },
+  };
+  return rules[category] || {};
+}
+
 // 熱門學類任一符合即可。
-// 下列按鈕直接比對系名：半導體跨多個學類；中文、設計、化學、企管的學類資料混入外文系、建築、日文系、資管與餐旅等，改用系名才準。
 // 醫學只收醫學系與中醫系，不含系名同樣有「醫學系」的牙醫、獸醫、生物醫學、運動醫學、植物醫學。
 function quickCategoriesMatch(record, value) {
-  const byName = {
-    半導體: /半導體/,
-    中文: /中國文學|中國語文|中文|^國文/,
-    設計: /(?<!晶片)設計/,
-    // 「文化學系」也含「化學」二字，要排除。
-    化學: /(?<!文)化學(?!工程)/,
-    企業管理學類: /企業管理|工商管理|^經營管理|企管/,
-    // 數據統計學類混入整個應用數學系，統計改用系名比對。
-    統計: /統計|資料科學|數據科學/,
-    // 公共衛生學類混入「教育學系」，會誤收所有教育系。
-    公共衛生: /公共衛生/,
-    // 特教、幼教學類同樣混入所有教育系；社會學沒有獨立學類。
-    特殊教育: /特殊教育/,
-    幼兒教育: /幼兒|幼教/,
-    社會學: /^社會學/,
-    人工智慧: /人工智慧|AI/,
-    中醫: /中醫/,
-    公共行政: /公共行政|行政管理|公共事務/,
-    外交: /外交|國際事務/,
-  };
   const department = String(record.departmentName || "").replace(/\s+/g, "");
   return shortcutList(value).some((category) => {
     if (undeclaredShortcutKind(category)) return undeclaredKind(department) === undeclaredShortcutKind(category);
-    if (byName[category]) return byName[category].test(department);
+    if (category === "APCS") return isApcsProgram(record);
+    if (category === "財經理組") return isQuantFinanceProgram(record);
+    const rule = quickButtonRule(category);
+    if (rule.exclude?.test(department)) return false;
+    if (rule.only) return rule.only.test(department);
+    if (rule.also?.test(department)) return true;
     const needles = quickCategoryNeedles(category);
     if (!needles.size || !matchesGroup(record, needles)) return false;
     // 醫學只收西醫；中醫另有按鈕。
     return category !== "醫學學類" || /(?:^|[^牙獸物動生中])醫學系/.test(department);
   });
+}
+
+// APCS：APCS 組，或篩選／檢定有採計 APCS（例如資工系資安組）。
+function isApcsProgram(record) {
+  if (/APCS/i.test(String(record.departmentName || ""))) return true;
+  return (record.cacDetail?.apcsSubjects || []).some((item) => /級/.test(item?.standard || "")
+    || (item?.screening_multiplier && item.screening_multiplier !== "--"));
+}
+
+// 財經（理組）：財金、經濟、精算、管理科學等系中，採計數A／數甲且不採計社會（分發不採計歷史、地理、公民）的招生組別。
+// 同一系常有社會組與自然組，依每筆招生資料實際採計的科目判斷。
+function isQuantFinanceProgram(record) {
+  const department = String(record.departmentName || "").replace(/\s+/g, "");
+  if (!/金融|財務|財金|經濟|精算|計量|保險|管理科學|風險/.test(department)) return false;
+  if (record.channelKey === "exam_distribution") {
+    const weights = String(record.weightedSubjectsText || "").replace(/\s+/g, "");
+    return /數學甲|數學A/.test(weights) && !/社會|歷史|地理|公民/.test(weights);
+  }
+  if (record.channelKey === "personal_application") {
+    const used = (record.cacDetail?.screeningSubjects || [])
+      .filter((item) => [item.standard, item.screening_multiplier, item.score_weight].some((v) => v && v !== "--"))
+      .map((item) => String(item.subject || "").replace(/\s+/g, ""));
+    return used.some((subject) => /數學A|數A/.test(subject)) && !used.some((subject) => /社/.test(subject));
+  }
+  if (record.channelKey === "star_recommendation") {
+    const tests = (record.starAdmissionResult?.testRequirements || []).filter((item) => item.standard);
+    return tests.some((item) => /數學A/.test(item.subject)) && !tests.some((item) => /社會/.test(item.subject));
+  }
+  return false;
 }
 
 // 「不分系」分頁的三個按鈕，依入學後可選系的範圍細分。
@@ -2210,17 +2313,15 @@ function regionsAllow(record, value) {
 
 function quickCategoryNeedles(category) {
   const categories = [category];
-  if (["心理學類", "法律學類"].includes(category)) categories.push("犯罪防治學類");
-  // 合併按鈕：財經＝財金＋經濟；地科含大氣、海洋；觀光餐旅；農園＝農藝＋園藝。
+  // 合併按鈕：電機含通訊；財經＝財金＋經濟；地科含大氣、海洋；觀光餐旅；農藝園藝。
   const merged = {
+    電機工程學類: ["通訊工程學類"],
     財務金融學類: ["經濟學類"],
     地球科學學類: ["大氣科學學類", "海洋科學學類"],
     觀光事業學類: ["餐旅管理學類"],
     農藝學類: ["園藝學類"],
   };
   categories.push(...(merged[category] || []));
-  // 外文按鈕涵蓋英、日、歐洲與東方語文。
-  if (category === "英語文學類") categories.push("日語文學類", "歐語文學類", "東方語文學類");
   return cachedGroupNeedles([], categories);
 }
 

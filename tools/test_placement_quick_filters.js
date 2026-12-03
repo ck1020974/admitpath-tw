@@ -11,7 +11,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(require.resolve('../site/admission-catalog.js'), 'utf8'), context);
 context.AdmissionCatalog = context.window.AdmissionCatalog;
 context.AdmissionCatalog.initialize(records, special);
-for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'placementSchoolScopeAllows', 'placementMatchesFilters', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'undeclaredShortcutKind', 'undeclaredKind', 'groupRowsToNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup']) {
+for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'placementSchoolScopeAllows', 'placementMatchesFilters', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'quickButtonRule', 'isApcsProgram', 'isQuantFinanceProgram', 'undeclaredShortcutKind', 'undeclaredKind', 'groupRowsToNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup']) {
   vm.runInContext(source.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`))[0], context);
 }
 for (const [school, region] of [['國立臺灣大學', 'area-north'], ['國立中興大學', 'area-central'], ['國立成功大學', 'area-south'], ['國立東華大學', 'area-east']]) {
@@ -32,10 +32,10 @@ assert(context.placementMatchesFilters(architecture, { ...profile, quickCategory
 assert.equal(context.placementMatchesFilters(literature, { ...profile, quickCategory: '建築學類' }), false);
 const crimeRecords = records.filter(r => r.channelKey === 'personal_application' && /犯罪防治/.test(r.departmentName));
 assert(crimeRecords.length > 0);
+// 犯罪防治有自己的按鈕，不再併在心理、法律底下。
 for (const record of crimeRecords) {
-  for (const category of ['心理學類', '法律學類']) {
-    assert(context.placementMatchesFilters(record, { ...profile, quickCategory: category }), record.id + category);
-  }
+  assert(context.placementMatchesFilters(record, { ...profile, quickCategory: '犯罪防治' }), record.id);
+  assert.equal(context.placementMatchesFilters(record, { ...profile, quickCategory: '心理學類' }), false, record.id);
 }
 const html = fs.readFileSync(require.resolve('../site/index.html'), 'utf8');
 const finance = { ...profile, quickCategory: '財務金融學類' };
@@ -48,7 +48,9 @@ for (const departmentName of ['財務金融學系', '財務工程與精算數學
   assert(context.placementMatchesFilters(record, finance), record.id);
 }
 const categories = [...html.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
-assert.equal(new Set(categories).size, 72);
+// 14 個分頁、99 顆按鈕；資管同時在電資與商管，所以不重複的鍵是 98 個。
+assert.equal(new Set(categories).size, 98);
+assert.equal(categories.filter(c => c === '資訊管理學類').length, 2);
 // 不分系依可選系範圍細分；單一系的特殊招生（晨光招生(生命科學系)）不算跨系招生組。
 const undeclared = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: category })).map(r => r.schoolName + r.departmentName);
 assert(undeclared('全校不分系').some(n => n.includes('成功大學全校不分系')), 'school-wide undeclared');
@@ -79,9 +81,21 @@ assert(business.some(d => /^企業管理學系/.test(d)) && !business.some(d => 
 // 統計只收系名含統計／資料科學，不含一般應用數學系。
 const statistics = byName('統計');
 assert(statistics.some(d => /^統計學系/.test(d)) && !statistics.includes('應用數學系'), 'statistics');
-// 外文涵蓋英、日、歐洲語文。
-const foreign = byName('英語文學類');
-assert(foreign.some(d => /英/.test(d)) && foreign.some(d => /日本語文|應用日語/.test(d)) && foreign.some(d => /西班牙|法國語文|德/.test(d)), 'foreign');
+// 英文只放英語相關，日文、歐語各有按鈕。
+const english = byName('英語文學類');
+assert(english.some(d => /英/.test(d)) && !english.some(d => /^日本語文學系|^歐洲語文學系/.test(d)), 'english');
+assert(byName('歐語').some(d => /西班牙|法國語文|法文/.test(d)), 'european');
+assert(byName('日語文學類').some(d => /^日本語文學系/.test(d)), 'japanese');
+// 光電補上物理系、材料系的光電組；APCS 含有採計 APCS 的資安組。
+assert(byName('光電工程學類').some(d => /物理學系光電/.test(d)), 'photonics-physics');
+assert(byName('APCS').some(d => /資安組/.test(d)) && byName('APCS').some(d => /APCS組/.test(d)), 'apcs');
+// 財經（理組）：清大計量財金在內；只採計社會的財金組別不在內。
+const quant = records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: '財經理組' }));
+assert(quant.some(r => /計量財務金融/.test(r.departmentName)), 'quant-finance');
+assert(quant.every(r => !(r.cacDetail?.screeningSubjects || []).some(s => /社/.test(s.subject) && [s.standard, s.screening_multiplier, s.score_weight].some(v => v && v !== '--'))), 'quant-finance excludes 社會');
+// 室內設計、都市計畫只看系名，不混入產品設計組與地政系。
+assert(!byName('空間設計學類').some(d => /產品設計組|視覺設計組/.test(d)), 'interior');
+assert(!byName('都市計畫學類').some(d => /地政/.test(d)), 'urban-planning');
 // 醫學只收醫學系（西醫）；中醫、牙醫、獸醫等有自己的按鈕。多選時仍各自比對。
 const medicine = { ...profile, channels: ['personal_application', 'star_recommendation', 'exam_distribution'], quickCategory: '醫學學類' };
 const medicineDepts = records.filter(r => context.placementMatchesFilters(r, medicine)).map(r => r.departmentName);
@@ -104,7 +118,9 @@ for (const scope of ['ntu', 'nthu', 'nycu', 'ncku', 'nccu', 'ntnu', 'central', '
   assert(html.includes(`data-placement-school-scope="${scope}"`), scope);
   assert(scopeSchools(scope).size > 0, scope);
 }
-const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管理學類', '統計', '公共衛生', '特殊教育', '幼兒教育', '社會學', '人工智慧', '中醫', '公共行政', '外交', '全校不分系', '學院不分系', '跨系招生組'];
+const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管理學類', '統計', '公共衛生', '特殊教育', '幼兒教育', '社會學', '人工智慧', '中醫', '公共行政', '外交', '全校不分系', '學院不分系', '跨系招生組',
+  'APCS', '財經理組', '航運造船', '能源', '呼吸治療', '植物病理', '保險財稅', '地政', '犯罪防治', '兒家', '宗教', '民族', '社教', '華語',
+  '韓文', '歐語', '東南亞', '台文', '圖資', '數位媒體', '動畫'];
 for (const category of byNameCategories) assert(byName(category).length > 0, category);
 for (const category of categories.filter(item => !byNameCategories.includes(item))) assert(groups.some(g => g.categoryName === category), category);
 assert(!html.includes('id="changePlacementChannel"'));

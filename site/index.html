@@ -368,7 +368,7 @@
         <button type="button" class="placement-chip query-dual-degree" data-query-dual-degree aria-pressed="false" title="海外雙聯／雙學士招生學程">雙聯</button>
       </div>
     </div>
-    <!-- 學類分頁一次只顯示一排；分頁上的小點表示該分頁有已選的學類。 -->
+    <!-- 學類分頁一次只顯示一排；分頁上的小點表示該分頁有已選的學類。按鈕的比對規則見 app.js 的 quickButtonRule。 -->
     <div class="placement-popular-categories hot-tab-row" role="tablist" aria-label="學類分類">
       <span class="placement-popular-label placement-hot-label">熱門</span>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="electrical-cs" aria-selected="true">電資</button>
@@ -379,115 +379,148 @@
       <button type="button" class="hot-tab" role="tab" data-hot-tab="life-science" aria-selected="false">生科</button>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="business" aria-selected="false">商管</button>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="law-politics" aria-selected="false">法政</button>
-      <button type="button" class="hot-tab" role="tab" data-hot-tab="social" aria-selected="false">社心</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="social" aria-selected="false">社會心理</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="education" aria-selected="false">教育</button>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="humanities" aria-selected="false">文史哲</button>
-      <button type="button" class="hot-tab" role="tab" data-hot-tab="arts" aria-selected="false">藝術</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="communication" aria-selected="false">傳播</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="arts" aria-selected="false">藝術設計</button>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="undeclared" aria-selected="false">不分系</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="electrical-cs" aria-label="電資">
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="電機工程學類" data-category-event="electrical" aria-pressed="false" title="電機工程學類">電機</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="電子工程學類" data-category-event="electronics" aria-pressed="false" title="電子工程學類">電子</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="半導體" data-category-event="semiconductor" aria-pressed="false" title="系名含「半導體」的校系（跨電子、電機、光電、材料等學類）">半導體</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="光電工程學類" data-category-event="photonics" aria-pressed="false" title="光電工程學類">光電</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="資訊工程學類" data-category-event="computer-science" aria-pressed="false" title="資訊工程學類">資工</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="通訊工程學類" data-category-event="communication-engineering" aria-pressed="false" title="通訊工程學類">通訊</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="人工智慧" data-category-event="ai" aria-pressed="false" title="系名含「人工智慧」「AI」的校系">AI</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="電機工程學類" data-category-event="electrical" aria-pressed="false" title="電機工程，含通訊、電信">電機</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="電子工程學類" data-category-event="electronics" aria-pressed="false" title="電子工程，含半導體、晶片設計">電子</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="光電工程學類" data-category-event="photonics" aria-pressed="false" title="光電工程，含物理系、材料系的光電組">光電</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊工程學類" data-category-event="computer-science" aria-pressed="false" title="資訊工程、資訊科學，含人工智慧（AI）">資工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理（商管分頁也有這顆）">資管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="APCS" data-category-event="apcs" aria-pressed="false" title="APCS 組，或篩選、檢定有採計 APCS 的校系">APCS</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="engineering" aria-label="工程" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="機械工程學類" data-category-event="mechanical" aria-pressed="false" title="機械工程學類">機械</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="化學工程學類" data-category-event="chemical-engineering" aria-pressed="false" title="化學工程學類">化工</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="材料工程學類" data-category-event="materials" aria-pressed="false" title="材料工程學類">材料</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="土木工程學類" data-category-event="civil" aria-pressed="false" title="土木工程學類">土木</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="生醫工程學類" data-category-event="biomedical-engineering" aria-pressed="false" title="生醫工程學類（生物醫學工程、醫學工程）">醫工</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="航空工程學類" data-category-event="aerospace" aria-pressed="false" title="航空工程學類（航太）">航太</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="環境工程學類" data-category-event="environmental-engineering" aria-pressed="false" title="環境工程學類">環工</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="工業管理學類" data-category-event="industrial-engineering" aria-pressed="false" title="工業管理學類（工業工程與管理）">工工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="機械工程學類" data-category-event="mechanical" aria-pressed="false" title="機械工程，含機電、車輛">機械</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="化學工程學類" data-category-event="chemical-engineering" aria-pressed="false" title="化學工程（化工、化材）">化工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="材料工程學類" data-category-event="materials" aria-pressed="false" title="材料科學與工程">材料</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="土木工程學類" data-category-event="civil" aria-pressed="false" title="土木工程，含營建">土木</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="航空工程學類" data-category-event="aerospace" aria-pressed="false" title="航空太空工程">航太</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="航運造船" data-category-event="marine-engineering" aria-pressed="false" title="造船、船舶、航海、輪機、海洋工程">航運</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="水利工程學類" data-category-event="hydraulic" aria-pressed="false" title="水利工程，含水土保持、水資源">水利</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="能源" data-category-event="energy" aria-pressed="false" title="能源、綠能、冷凍空調，含核工（工程與系統科學、原子科學）與資源工程">能源</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="環境工程學類" data-category-event="environmental-engineering" aria-pressed="false" title="環境工程">環境工程</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="工業管理學類" data-category-event="industrial-engineering" aria-pressed="false" title="工業工程與管理">工業工程</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="science" aria-label="數理" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="數學學類" data-category-event="mathematics" aria-pressed="false" title="數學學類（含應用數學）">數學</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="物理學類" data-category-event="physics" aria-pressed="false" title="物理學類">物理</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="化學" data-category-event="chemistry" aria-pressed="false" title="系名含「化學」的校系（不含化學工程）">化學</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="統計" data-category-event="statistics" aria-pressed="false" title="系名含「統計」「資料科學」「數據科學」的校系">統計</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="地球科學學類" data-category-event="earth-science" aria-pressed="false" title="地球科學、大氣科學、海洋科學學類">地科</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="數學學類" data-category-event="mathematics" aria-pressed="false" title="數學、應用數學">數學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="物理學類" data-category-event="physics" aria-pressed="false" title="物理、應用物理">物理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="化學" data-category-event="chemistry" aria-pressed="false" title="化學、應用化學（不含化學工程）">化學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="統計" data-category-event="statistics" aria-pressed="false" title="統計、資料科學、數據科學">統計</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="地球科學學類" data-category-event="earth-science" aria-pressed="false" title="地球科學，含大氣、海洋、地質">地科</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="財經理組" data-category-event="quant-finance" aria-pressed="false" title="財金、經濟、精算、管理科學中，採計數A或數甲、不採計社會的招生組別">財經（理組）</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="medicine" aria-label="醫藥" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
       <button type="button" class="placement-chip" data-placement-popular-category="醫學學類" data-category-event="medicine" aria-pressed="false" title="醫學系（西醫）">醫學</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="中醫" data-category-event="chinese-medicine" aria-pressed="false" title="系名含「中醫」的校系">中醫</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="牙醫學類" data-category-event="dentistry" aria-pressed="false" title="牙醫學類">牙醫</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="藥學學類" data-category-event="pharmacy" aria-pressed="false" title="藥學學類">藥學</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="獸醫學類" data-category-event="veterinary" aria-pressed="false" title="獸醫學類">獸醫</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="護理學類" data-category-event="nursing" aria-pressed="false" title="護理學類">護理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="中醫" data-category-event="chinese-medicine" aria-pressed="false" title="中醫學系">中醫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="牙醫學類" data-category-event="dentistry" aria-pressed="false" title="牙醫學系">牙醫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="藥學學類" data-category-event="pharmacy" aria-pressed="false" title="藥學系">藥學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="獸醫學類" data-category-event="veterinary" aria-pressed="false" title="獸醫學系">獸醫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="護理學類" data-category-event="nursing" aria-pressed="false" title="護理學系">護理</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="medical-tech" aria-label="醫技" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="物理治療學類" data-category-event="physical-therapy" aria-pressed="false" title="物理治療學類">物治</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="職能治療學類" data-category-event="occupational-therapy" aria-pressed="false" title="職能治療學類">職治</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="醫學檢驗學類" data-category-event="medical-technology" aria-pressed="false" title="醫學檢驗學類（醫技、醫檢）">醫檢</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="影像放射學類" data-category-event="radiology" aria-pressed="false" title="影像放射學類">放射</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="食品營養學類" data-category-event="nutrition" aria-pressed="false" title="食品營養學類">營養</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="公共衛生" data-category-event="public-health" aria-pressed="false" title="系名含「公共衛生」的校系">公衛</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="語療聽力學類" data-category-event="speech-hearing" aria-pressed="false" title="語療聽力學類（語言治療、聽力）">語聽</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="物理治療學類" data-category-event="physical-therapy" aria-pressed="false" title="物理治療">物理治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="職能治療學類" data-category-event="occupational-therapy" aria-pressed="false" title="職能治療">職能治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="語療聽力學類" data-category-event="speech-hearing" aria-pressed="false" title="語言治療，含聽力">語言治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="呼吸治療" data-category-event="respiratory-therapy" aria-pressed="false" title="呼吸治療">呼吸治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="醫學檢驗學類" data-category-event="medical-technology" aria-pressed="false" title="醫學檢驗（醫技）">醫檢</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="影像放射學類" data-category-event="radiology" aria-pressed="false" title="醫學影像暨放射科學">放射</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="食品營養學類" data-category-event="nutrition" aria-pressed="false" title="營養、保健營養">營養</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="公共衛生" data-category-event="public-health" aria-pressed="false" title="公共衛生">公衛</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="生醫工程學類" data-category-event="biomedical-engineering" aria-pressed="false" title="生物醫學工程、醫學工程">醫學工程</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="life-science" aria-label="生科" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="生命科學學類" data-category-event="life-science" aria-pressed="false" title="生命科學學類">生科</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="生物科技學類" data-category-event="biotech" aria-pressed="false" title="生物科技學類">生技</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="食品生技學類" data-category-event="food-science" aria-pressed="false" title="食品生技學類（食品科學）">食科</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="動物科學學類" data-category-event="animal-science" aria-pressed="false" title="動物科學學類">動科</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="農藝學類" data-category-event="agronomy" aria-pressed="false" title="農藝、園藝學類">農園</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="森林學類" data-category-event="forestry" aria-pressed="false" title="森林學類">森林</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="生命科學學類" data-category-event="life-science" aria-pressed="false" title="生命科學、生物科學">生命科學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="生物科技學類" data-category-event="biotech" aria-pressed="false" title="生物科技">生物科技</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="食品生技學類" data-category-event="food-science" aria-pressed="false" title="食品科學，含水產養殖、漁業">食品</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="動物科學學類" data-category-event="animal-science" aria-pressed="false" title="動物科學、昆蟲">動物昆蟲</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="農藝學類" data-category-event="agronomy" aria-pressed="false" title="農藝、園藝">農藝園藝</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="植物病理" data-category-event="plant-pathology" aria-pressed="false" title="植物病理、植物醫學">植物病理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="森林學類" data-category-event="forestry" aria-pressed="false" title="森林、自然資源、景觀">森林景觀</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="business" aria-label="商管" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="企業管理學類" data-category-event="business" aria-pressed="false" title="系名含企業管理、工商管理、經營管理的校系">企管</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理學類">資管</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="財務金融學類" data-category-event="finance" aria-pressed="false" title="財務金融學類、經濟學類">財經</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="會計學類" data-category-event="accounting" aria-pressed="false" title="會計學類">會計</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="國際企業學類" data-category-event="international-business" aria-pressed="false" title="國際企業學類（國際企業、國際經營與貿易）">國企</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="行銷經營學類" data-category-event="marketing" aria-pressed="false" title="行銷經營學類">行銷</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="觀光事業學類" data-category-event="hospitality" aria-pressed="false" title="觀光事業、餐旅管理學類">觀光餐旅</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="企業管理學類" data-category-event="business" aria-pressed="false" title="企業管理、工商管理、經營管理">企管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理（電資分頁也有這顆）">資管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="財務金融學類" data-category-event="finance" aria-pressed="false" title="財務金融、經濟">財經</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="會計學類" data-category-event="accounting" aria-pressed="false" title="會計">會計</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="國際企業學類" data-category-event="international-business" aria-pressed="false" title="國際企業、國際經營與貿易">國企</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="行銷經營學類" data-category-event="marketing" aria-pressed="false" title="行銷">行銷</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="觀光事業學類" data-category-event="hospitality" aria-pressed="false" title="觀光、餐旅、休閒">觀光餐旅</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="運輸物流學類" data-category-event="logistics" aria-pressed="false" title="運輸、物流、交通管理、航運管理">運輸物流</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="保險財稅" data-category-event="insurance-tax" aria-pressed="false" title="風險管理與保險、財政、財稅、稅務">保險財稅</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="law-politics" aria-label="法政" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="法律學類" data-category-event="law" aria-pressed="false" title="法律學類、犯罪防治學類">法律</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="政治學類" data-category-event="politics" aria-pressed="false" title="政治學類">政治</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="公共行政" data-category-event="public-administration" aria-pressed="false" title="系名含「公共行政」「行政管理」「公共事務」的校系">公行</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="外交" data-category-event="diplomacy" aria-pressed="false" title="系名含「外交」「國際事務」的校系">外交</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="法律學類" data-category-event="law" aria-pressed="false" title="法律、財經法律">法律</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="政治學類" data-category-event="politics" aria-pressed="false" title="政治，含東亞學系">政治</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="外交" data-category-event="diplomacy" aria-pressed="false" title="外交、國際事務">外交</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="公共行政" data-category-event="public-administration" aria-pressed="false" title="公共行政、行政管理、公共事務">公行</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="地政" data-category-event="land-economics" aria-pressed="false" title="地政、土地管理、不動產">地政</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="犯罪防治" data-category-event="criminology" aria-pressed="false" title="犯罪防治">犯罪防治</button>
     </div>
-    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="social" aria-label="社心" hidden>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="social" aria-label="社會心理" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="心理學類" data-category-event="psychology" aria-pressed="false" title="心理學類、輔導諮商學類、犯罪防治學類">心理</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="社會工作學類" data-category-event="social-work" aria-pressed="false" title="社會工作學類">社工</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="社會學" data-category-event="sociology" aria-pressed="false" title="系名以「社會學」開頭的校系">社會</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="大眾傳播學類" data-category-event="communication" aria-pressed="false" title="大眾傳播學類">傳播</button>
-      <span class="placement-chip-sep" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="教育學類" data-category-event="education" aria-pressed="false" title="教育學類（含特教、幼教等各類教育系）">教育</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="特殊教育" data-category-event="special-education" aria-pressed="false" title="系名含「特殊教育」的校系">特教</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="幼兒教育" data-category-event="early-childhood" aria-pressed="false" title="系名含「幼兒」「幼教」的校系">幼教</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="體育學類" data-category-event="physical-education" aria-pressed="false" title="體育學類">體育</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="心理學類" data-category-event="psychology" aria-pressed="false" title="心理、輔導與諮商">心理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="社會工作學類" data-category-event="social-work" aria-pressed="false" title="社會工作">社工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="社會學" data-category-event="sociology" aria-pressed="false" title="社會學系">社會</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="兒家" data-category-event="child-family" aria-pressed="false" title="兒童與家庭、兒少福利">兒家</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="宗教" data-category-event="religion" aria-pressed="false" title="宗教學、佛教、天主教">宗教</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="民族" data-category-event="ethnology" aria-pressed="false" title="民族學、人類學、原住民族">民族</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="education" aria-label="教育" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="教育學類" data-category-event="education" aria-pressed="false" title="教育學系">教育</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="特殊教育" data-category-event="special-education" aria-pressed="false" title="特殊教育">特教</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="幼兒教育" data-category-event="early-childhood" aria-pressed="false" title="幼兒教育、幼教">幼教</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="社教" data-category-event="adult-education" aria-pressed="false" title="社會教育，含成人教育、終身學習">社教</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="體育學類" data-category-event="physical-education" aria-pressed="false" title="體育、運動">體育</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="華語" data-category-event="chinese-teaching" aria-pressed="false" title="華語文教學、應用華語">華語教學</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="humanities" aria-label="文史哲" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="中文" data-category-event="chinese" aria-pressed="false" title="系名含「中國文學」「中國語文」「中文」「國文」的校系">中文</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="英語文學類" data-category-event="foreign-languages" aria-pressed="false" title="英、日、歐洲與東方語文學類（含外國語文、應用外語）">外文</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="日語文學類" data-category-event="japanese" aria-pressed="false" title="日語文學類">日文</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="歷史學類" data-category-event="history" aria-pressed="false" title="歷史學類">歷史</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="哲學學類" data-category-event="philosophy" aria-pressed="false" title="哲學學類">哲學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="中文" data-category-event="chinese" aria-pressed="false" title="中國文學、中國語文">中文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="英語文學類" data-category-event="english" aria-pressed="false" title="英文、英語、外國語文、應用外語、翻譯">英文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="日語文學類" data-category-event="japanese" aria-pressed="false" title="日文、日語">日文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="韓文" data-category-event="korean" aria-pressed="false" title="韓國語文">韓文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="歐語" data-category-event="european-languages" aria-pressed="false" title="法、德、西班牙、義大利、俄、斯拉夫語文">歐語</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="東南亞" data-category-event="southeast-asian" aria-pressed="false" title="東南亞語文（越南、泰國、印尼）">東南亞</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="歷史學類" data-category-event="history" aria-pressed="false" title="歷史">歷史</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="哲學學類" data-category-event="philosophy" aria-pressed="false" title="哲學">哲學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="台文" data-category-event="taiwanese" aria-pressed="false" title="台灣語文、台灣文學，含客家">台文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="圖資" data-category-event="library-science" aria-pressed="false" title="圖書資訊">圖資</button>
     </div>
-    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="arts" aria-label="藝術" hidden>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="communication" aria-label="傳播" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
-      <button type="button" class="placement-chip" data-placement-popular-category="建築學類" data-category-event="architecture" aria-pressed="false" title="建築學類">建築</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="設計" data-category-event="design" aria-pressed="false" title="系名含「設計」的校系（視傳、工設、室內、數位媒體等）">設計</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="美術學類" data-category-event="fine-arts" aria-pressed="false" title="美術學類（含視覺藝術）">美術</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="音樂學類" data-category-event="music" aria-pressed="false" title="音樂學類">音樂</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="表演藝術學類" data-category-event="drama" aria-pressed="false" title="表演藝術學類（戲劇、劇場、舞蹈）">戲劇</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="廣電電影學類" data-category-event="film" aria-pressed="false" title="廣電電影學類（廣播、電視、電影）">廣電</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="新聞學類" data-category-event="journalism" aria-pressed="false" title="新聞">新聞</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="廣告公關學類" data-category-event="advertising" aria-pressed="false" title="廣告、公共關係">廣告</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="廣電電影學類" data-category-event="film" aria-pressed="false" title="電影、廣播電視、影音">電影</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="數位媒體" data-category-event="digital-media" aria-pressed="false" title="數位媒體、新媒體、資訊傳播、數位內容">數位媒體</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="大眾傳播學類" data-category-event="communication" aria-pressed="false" title="大眾傳播、傳播學系">大眾傳播</button>
     </div>
-    <!-- 不分系依入學後可選系的範圍細分；判斷規則見 app.js 的 undeclaredKind。 -->
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="arts" aria-label="藝術設計" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="美術學類" data-category-event="fine-arts" aria-pressed="false" title="美術、繪畫、書畫">美術</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="音樂學類" data-category-event="music" aria-pressed="false" title="音樂，含國樂">音樂</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="表演藝術學類" data-category-event="drama" aria-pressed="false" title="戲劇、劇場、表演藝術，含舞蹈">戲劇</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="建築學類" data-category-event="architecture" aria-pressed="false" title="建築">建築</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="都市計畫學類" data-category-event="urban-planning" aria-pressed="false" title="都市計畫、都市設計">都市計畫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="空間設計學類" data-category-event="interior-design" aria-pressed="false" title="室內設計、空間設計">室內設計</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="工業設計學類" data-category-event="industrial-design" aria-pressed="false" title="工業設計、產品設計">工業設計</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="商業設計學類" data-category-event="visual-communication" aria-pressed="false" title="視覺傳達、商業設計">視覺傳達</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="動畫" data-category-event="animation" aria-pressed="false" title="動畫、遊戲美術、視覺特效">動畫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="服裝設計學類" data-category-event="fashion" aria-pressed="false" title="服裝、服飾、時尚、織品">服裝</button>
+    </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="undeclared" aria-label="不分系" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
       <button type="button" class="placement-chip" data-placement-popular-category="全校不分系" data-category-event="undeclared-school" aria-pressed="false" title="全校不分系、大一大二不分系、書院、博雅等：入學後可在全校選系">全校</button>
@@ -586,7 +619,7 @@
   <script src="./admission-catalog.js?v=20261105-school-merge"></script>
   <script src="./explorer-link.js?v=20261023-intros"></script>
   <script src="./group-introductions.js?v=20261023-intros"></script>
-  <script src="./app.js?v=20261203-special"></script>
+  <script src="./app.js?v=20261203-hot-tabs"></script>
   <script src="./back-to-top.js?v=20261030-2"></script>
 </body>
 </html>
