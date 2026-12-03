@@ -6328,6 +6328,7 @@ function specialQuotaTrendHtml(source) {
     title: "近三年名額",
     years,
     currentYear,
+    tags: source.plan === "資安外加" ? `<span class="trend-tag is-neutral">資安外加名額</span>` : "",
     groups: [{ rows: [trendCountRow("名額", years, byYear, (item) => item.quota)] }],
     notes: [],
     missingYears: years.filter((year) => !byYear.get(year)),
@@ -6335,19 +6336,9 @@ function specialQuotaTrendHtml(source) {
 }
 
 function specialSelectionDetailHtml(source) {
-  const status = specialRegistrationStatus(source);
-  const range = specialRegistrationRange(source);
-  const exam = AdmissionCatalog.examTags(source);
-  const md = (text) => text.replace(/^\d{4}\//, "").replace(/^0/, "").replace(/\/0/, "/");
   const examText = formatSpecialExamText(source.exam);
-  // 最上方：近三年名額（同校同系同計畫跨年對應），報名狀態與甄選項目放在下面一行。
-  const summary = `${specialQuotaTrendHtml(source)}<section class="detail-section sp-summary">
-    <div class="sp-summary-row">
-      ${status ? `<div><span>報名</span><b><i class="sp-reg-badge is-${status.key}">${escapeHtml(status.short)}</i>${range ? ` ${escapeHtml(md(range.start))}–${escapeHtml(md(range.end))}` : ""}</b></div>` : ""}
-      <div><span>甄選</span><b>${escapeHtml(exam.tags.join("＋"))}${exam.conditional ? `<small>分階段</small>` : ""}</b></div>
-    </div>
-    ${source.plan === "資安外加" ? `<p class="sp-summary-plan">資安外加名額</p>` : ""}
-  </section>`;
+  // 最上方：近三年名額（同校同系同計畫跨年對應）；順序：名額 → 重要日程 → 甄選方式 → 報名門檻。
+  const summary = specialQuotaTrendHtml(source);
 
   // 甄選方式：簡章寫明各項比例且合計 100% 時畫比例條；原文收合。
   const shares = [];
@@ -6389,7 +6380,7 @@ function specialSelectionDetailHtml(source) {
     ${contact ? `<p class="stage-note">聯絡：${escapeHtml(contact)}</p>` : ""}
   </section>` : "";
 
-  return summary + examHtml + specialRequirementDetailHtml(source) + scheduleHtml + detailFooterHtml([
+  return summary + scheduleHtml + examHtml + specialRequirementDetailHtml(source) + detailFooterHtml([
     ["官方招生簡章", source.url],
     [`教育部 ${source.year} 特殊選才招生資訊`, source.sourceUrl ? `${source.sourceUrl}#page=${source.sourcePage}` : ""],
   ], "以官方公告為準");
