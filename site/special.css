@@ -165,6 +165,10 @@
 details.rv-desc summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 700; }
 details.rv-desc[open] summary { margin-bottom: 6px; }
 
+/* 軍校：學測門檻逐條列出，單科附級分 */
+.mil-rules { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.8; }
+.mil-score { margin-left: 4px; color: #c0392b; font-weight: 800; }
+
 /* 第一階段：各科實際最低門檻（檢定級分與最低通過取較高者） */
 .stage-table td.is-key { color: #c0392b; font-weight: 800; }
 .rv-desc ol, .rv-desc p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--ink); }

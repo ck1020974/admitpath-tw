@@ -5895,6 +5895,54 @@ function closeDrawer() {
   }
 }
 
+// ===== 軍校正期班甄選（列在個人申請）=====
+// 只有 115 一年資料，不畫近三年；版面和其他管道一致：摘要 → 學測門檻 → 第二階段 → 收合的報考須知。
+function militaryDetailHtml(record) {
+  const mil = record.militaryAdmission || {};
+  const cac = record.cacDetail || {};
+  const quotas = Object.entries(mil.quotas || {}).filter(([, n]) => Number(n) > 0);
+  const summary = detailSummaryHtml([
+    ["名額", `${escapeHtml(record.quota || "--")} 名`],
+    ...quotas.map(([type, n]) => [type, `${escapeHtml(n)} 名`]),
+    valueOk(cac.importantDates?.screening_date) ? ["口試", escapeHtml(cac.importantDates.screening_date)] : null,
+  ]);
+
+  // 學測門檻：每條規則一行；單科「均標、前標」等再附上級分（標紅，和第一階段表一致）。
+  const ruleLine = (rule) => {
+    const single = rule.kind === "score" && rule.subjects?.length === 1 && rule.standard;
+    const score = single ? gsatStandardScore(record.year, rule.subjects[0], rule.standard) : "";
+    const label = rule.label || `${(rule.subjects || []).join("、")}${rule.standard || ""}`;
+    return `<li>${escapeHtml(label)}${score ? ` <b class="mil-score">${escapeHtml(score)} 級分</b>` : ""}</li>`;
+  };
+  const rules = (mil.rules || []).flatMap((rule) => (rule.kind === "score" && !rule.standard && rule.options?.length ? rule.options.map((option) => ({ ...option, label: `${option.subjects.join("、")}${option.standard}` })) : [rule]));
+  const stage1 = `<section class="detail-section">
+    <h3>學測門檻</h3>
+    ${rules.length ? `<ul class="mil-rules">${rules.map(ruleLine).join("")}</ul>` : `<p class="stage-note is-body">${escapeHtml(mil.thresholdText || "詳見簡章")}</p>`}
+  </section>`;
+
+  // 第二階段：學測加權（比例條）＋口試（合格制，不計分）。
+  const weights = (cac.screeningSubjects || []).filter((item) => valueOk(item.score_weight)).map((item) => `${compactSubjectName(item.subject)}${String(item.score_weight).replace("*", "×")}`);
+  const oral = (cac.secondStageItems || []).find((item) => /口試/.test(item.item));
+  const stage2 = `<section class="detail-section">
+    <h3>第二階段</h3>
+    ${stageShareHtml([{ label: "學測", pct: percentNumber(cac.academicPercentage) || 100, note: weights.join("、") }])}
+    ${oral ? `<div class="detail-list dist-threshold">${kv("口試", `${oral.standard || "合格制"}（不計分）`)}</div>` : ""}
+    ${sameScoreStepsHtml(cac.sameScoreOrder)}
+    ${applyTimelineHtml({ screening_date: cac.importantDates?.screening_date }, [["screening_date", "口試"]])}
+  </section>`;
+
+  // 報考須知：只留額外條件（體檢、智力測驗、服役義務等），和上面重複的行不列。
+  const notes = String(record.selectionNotes || cac.notes || "").split(/\n+/)
+    .map((line) => line.trim())
+    .filter((line) => line && !/^（軍校）|^招生名額|^學測檢定原文|^來源/.test(line));
+  const notesHtml = notes.length ? `<section class="detail-section"><details class="rv-desc"><summary>報考須知</summary><ol>${notes.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ol></details></section>` : "";
+
+  return summary + stage1 + stage2 + notesHtml + detailFooterHtml([
+    [`軍校簡章${mil.sourcePage ? `（第 ${mil.sourcePage} 頁）` : ""}`, mil.pdfUrl || cac.detailUrl],
+    ["國防部公告", mil.sourceUrl],
+  ], "以官方公告為準");
+}
+
 // ===== 四技申請詳情 =====
 // 四技的志願代碼每年會重新分配（114、115 同代碼約三成是不同系組），近三年改用「校名＋系名」串接。
 const TECH_DATE_LABELS = [
@@ -6789,7 +6837,8 @@ function shortOrderItem(text) {
 function detailHtml(record, result) {
   if (record.specialSelection) return specialSelectionDetailHtml(record.specialSelection);
   if (record.channelKey === "tech_application") return techApplicationDetailHtml(record);
-  if (record.channelKey === "personal_application" && !record.militaryAdmission && record.cacDetail) return personalApplicationDetailHtml(record);
+  if (record.militaryAdmission) return militaryDetailHtml(record);
+  if (record.channelKey === "personal_application" && record.cacDetail) return personalApplicationDetailHtml(record);
   if (record.channelKey === "star_recommendation" && record.cacDetail) return starDetailHtml(record);
   if (record.channelKey === "exam_distribution") return distributionDetailHtml(record, result);
   const weighted = record.weightedSubjects?.filter((item) => item.raw && item.raw !== "--" && item.raw !== "---") || [];
