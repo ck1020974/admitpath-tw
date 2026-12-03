@@ -1504,7 +1504,7 @@ async function loadData() {
     fetchJson("./data/apply114_quality_report.json"),
   ]);
   applySieveCorrections(records);
-  const specialData = await Promise.all([116, 115].map(year => fetchJson(`./data/special_admissions_${year}.json`)));
+  const specialData = await Promise.all([116, 115, 114].map(year => fetchJson(`./data/special_admissions_${year}.json`)));
   // 特殊選才報名門檻（依簡章人工整理）；檔案缺漏時不影響其他資料。
   const specialRequirements = await fetchJson("./data/special_requirements_116.json").catch(() => null);
   if (specialRequirements) {

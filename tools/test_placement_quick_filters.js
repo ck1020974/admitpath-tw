@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const records = require('../site/data/admissions_records.json');
 const groups = require('../site/data/group_departments.json');
-const special = ['115', '116'].flatMap(year => require(`../site/data/special_admissions_${year}.json`).records);
+const special = ['114', '115', '116'].flatMap(year => require(`../site/data/special_admissions_${year}.json`).records);
 const source = fs.readFileSync(require.resolve('../site/app.js'), 'utf8');
 const context = { window: {}, state: { groups, filters: { advanced: {} }, placement: { year: 'all', keyword: '' } },
   placementChannelHasRequiredScores: () => true, placementSelectedNeedles: () => new Set(), recordMatchesAdvancedFilters: () => true };
