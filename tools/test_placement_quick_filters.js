@@ -48,9 +48,10 @@ for (const departmentName of ['財務金融學系', '財務工程與精算數學
   assert(context.placementMatchesFilters(record, finance), record.id);
 }
 const categories = [...html.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
-// 14 個分頁、99 顆按鈕；資管同時在電資與商管，所以不重複的鍵是 98 個。
-assert.equal(new Set(categories).size, 98);
+// 14 個分頁、103 顆按鈕；資管（電資、商管）與醫務管理（醫技、商管）各放兩處，所以不重複的鍵是 101 個。
+assert.equal(new Set(categories).size, 101);
 assert.equal(categories.filter(c => c === '資訊管理學類').length, 2);
+assert.equal(categories.filter(c => c === '醫務管理學類').length, 2);
 // 不分系依可選系範圍細分；單一系的特殊招生（晨光招生(生命科學系)）不算跨系招生組。
 const undeclared = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: category })).map(r => r.schoolName + r.departmentName);
 assert(undeclared('全校不分系').some(n => n.includes('成功大學全校不分系')), 'school-wide undeclared');
@@ -93,6 +94,12 @@ assert(byName('APCS').some(d => /資安組/.test(d)) && byName('APCS').some(d =>
 const quant = records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: '財經理組' }));
 assert(quant.some(r => /計量財務金融/.test(r.departmentName)), 'quant-finance');
 assert(quant.every(r => !(r.cacDetail?.screeningSubjects || []).some(s => /社/.test(s.subject) && [s.standard, s.screening_multiplier, s.score_weight].some(v => v && v !== '--'))), 'quant-finance excludes 社會');
+// 重疊：學科教育系同時在該學科與教育；兒童美語同時在幼教與英文；生死學在宗教。
+assert(byName('數學學類').some(d => /數學教育/.test(d)) && byName('教育學類').some(d => /數學教育/.test(d)), 'math-education overlap');
+assert(byName('宗教').some(d => /生死/.test(d)), 'religion-life-death');
+// 中文不能因「外國語文」含「國語文」而收入外文系；文創不收「語文創作」「人文創新」。
+assert(!byName('中文').some(d => /外國語文|英國語文/.test(d)), 'chinese excludes foreign languages');
+assert(!byName('文創').some(d => /語文創作|人文創新|藝文創作/.test(d)), 'cultural-creative');
 // 室內設計、都市計畫只看系名，不混入產品設計組與地政系。
 assert(!byName('空間設計學類').some(d => /產品設計組|視覺設計組/.test(d)), 'interior');
 assert(!byName('都市計畫學類').some(d => /地政/.test(d)), 'urban-planning');
@@ -120,7 +127,7 @@ for (const scope of ['ntu', 'nthu', 'nycu', 'ncku', 'nccu', 'ntnu', 'central', '
 }
 const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管理學類', '統計', '公共衛生', '特殊教育', '幼兒教育', '社會學', '人工智慧', '中醫', '公共行政', '外交', '全校不分系', '學院不分系', '跨系招生組',
   'APCS', '財經理組', '航運造船', '能源', '呼吸治療', '植物病理', '保險財稅', '地政', '犯罪防治', '兒家', '宗教', '民族', '社教', '華語',
-  '韓文', '歐語', '東南亞', '台文', '圖資', '數位媒體', '動畫'];
+  '韓文', '歐語', '東南亞', '台文', '圖資', '數位媒體', '動畫', '視光', '化妝品', '文創'];
 for (const category of byNameCategories) assert(byName(category).length > 0, category);
 for (const category of categories.filter(item => !byNameCategories.includes(item))) assert(groups.some(g => g.categoryName === category), category);
 assert(!html.includes('id="changePlacementChannel"'));
