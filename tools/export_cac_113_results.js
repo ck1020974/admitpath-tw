@@ -80,6 +80,15 @@ for (const fix of manualRows) {
     source_image_url: `https://www.cac.edu.tw/cacportal/apply_his_report/113/113_sieve_standard/report/pict/${fix.programCode.slice(0, 3)}.png`,
   });
 }
+// 名額人工更正：tools/apply113_quota_fixes.json（和 114 差異大的系組逐列對照官方圖檔後，只修 OCR 讀錯的名額）。
+for (const fix of readJson(path.join(__dirname, 'apply113_quota_fixes.json'), [])) {
+  const rows = rawApply.filter((row) => row.program_code === fix.programCode);
+  if (rows.length !== 1) {
+    console.warn(`名額更正找不到唯一的列：${fix.programCode}`);
+    continue;
+  }
+  rows[0].quota = String(fix.quota);
+}
 const manualCells = readJson(path.join(__dirname, 'apply113_manual_cells.json'), []);
 for (const fix of manualCells) {
   const row = rawApply.find((r) => r.program_code === fix.programCode && r.unparsed_cells.includes(fix.cell));
