@@ -6303,15 +6303,46 @@ function specialScheduleRows(source) {
   return rows;
 }
 
+// 特選近三年名額：以「校名｜系組名｜計畫」對應各年度（系組名去掉括號與標點後比對）。
+function specialQuotaTrendHtml(source) {
+  const keyOf = (item) => `${groupKey(item.school)}|${groupKey(item.department)}|${item.plan || ""}`;
+  if (!state.specialByProgram) {
+    state.specialByProgram = new Map();
+    state.specialLatestYear = 0;
+    state.records.forEach((record) => {
+      const item = record.specialSelection;
+      if (!item) return;
+      const key = keyOf(item);
+      if (!state.specialByProgram.has(key)) state.specialByProgram.set(key, new Map());
+      const byYear = state.specialByProgram.get(key);
+      if (!byYear.has(Number(item.year))) byYear.set(Number(item.year), item);
+      state.specialLatestYear = Math.max(state.specialLatestYear, Number(item.year));
+    });
+  }
+  const currentYear = Number(source.year);
+  const latest = Math.max(currentYear, state.specialLatestYear || 0);
+  const years = Array.from({ length: TREND_YEARS }, (_, index) => latest - (TREND_YEARS - 1) + index);
+  const byYear = new Map(state.specialByProgram.get(keyOf(source)) || []);
+  byYear.set(currentYear, source);
+  return trendCardHtml({
+    title: "近三年名額",
+    years,
+    currentYear,
+    groups: [{ rows: [trendCountRow("名額", years, byYear, (item) => item.quota)] }],
+    notes: [],
+    missingYears: years.filter((year) => !byYear.get(year)),
+  });
+}
+
 function specialSelectionDetailHtml(source) {
   const status = specialRegistrationStatus(source);
   const range = specialRegistrationRange(source);
   const exam = AdmissionCatalog.examTags(source);
   const md = (text) => text.replace(/^\d{4}\//, "").replace(/^0/, "").replace(/\/0/, "/");
   const examText = formatSpecialExamText(source.exam);
-  const summary = `<section class="detail-section sp-summary">
+  // 最上方：近三年名額（同校同系同計畫跨年對應），報名狀態與甄選項目放在下面一行。
+  const summary = `${specialQuotaTrendHtml(source)}<section class="detail-section sp-summary">
     <div class="sp-summary-row">
-      <div><span>名額</span><b>${escapeHtml(source.quota)} 名</b></div>
       ${status ? `<div><span>報名</span><b><i class="sp-reg-badge is-${status.key}">${escapeHtml(status.short)}</i>${range ? ` ${escapeHtml(md(range.start))}–${escapeHtml(md(range.end))}` : ""}</b></div>` : ""}
       <div><span>甄選</span><b>${escapeHtml(exam.tags.join("＋"))}${exam.conditional ? `<small>分階段</small>` : ""}</b></div>
     </div>
@@ -6617,7 +6648,7 @@ function starTrendHtml(record) {
       { rows: [
         trendCountRow("名額", years, byYear, (item) => item.quota),
         trendCountRow(isEight ? "通過篩選" : "錄取人數", years, byYear, (item) => item.starAdmissionResult?.totalCount),
-        { label: "在校排名門檻", cells: years.map((year) => rankCell(byYear.get(year))) },
+        { label: "在校排名", cells: years.map((year) => rankCell(byYear.get(year))) },
       ] },
       { heading: "第一輪", rows: standardRows(1) },
       { heading: "第二輪", rows: standardRows(2) },

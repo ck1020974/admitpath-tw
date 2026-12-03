@@ -3863,6 +3863,32 @@ tr:hover td {
   transform: translateX(0);
 }
 
+/* 校系詳情標題列：上排「管道｜上下筆｜關閉」，下排校系名稱獨佔整行；追蹤與官方簡章放底部固定列 */
+.detail-drawer { grid-template-rows: auto minmax(0, 1fr) auto; }
+.detail-drawer .drawer-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "meta nav close" "title title title";
+  align-items: center;
+  gap: 4px 10px;
+  padding: 14px 18px 16px 24px;
+}
+.detail-drawer .drawer-title { display: contents; }
+.detail-drawer .drawer-head .eyebrow { grid-area: meta; margin: 0; }
+.detail-drawer .drawer-head h2 { grid-area: title; margin: 2px 0 0; line-height: 1.35; }
+.detail-drawer .detail-nav { grid-area: nav; }
+.detail-drawer .detail-close { grid-area: close; }
+.detail-drawer .drawer-head .detail-compare-button { display: none; }
+.detail-drawer .drawer-foot {
+  display: flex;
+  gap: 12px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, .98);
+}
+.detail-drawer .drawer-foot > * { flex: 1; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
+.detail-drawer .drawer-foot .detail-foot-link[hidden] { display: none; }
+
 .drawer-head {
   display: flex;
   align-items: center;
