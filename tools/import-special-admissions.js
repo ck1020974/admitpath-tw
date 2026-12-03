@@ -25,5 +25,8 @@ for (let index = 0; index < rows.length; index += 3) {
   records.push({ id: `special-${year}-${records.length + 1}`, year, area, type, school: school.trim(), department: main[1], plan: main[2], target: main[3], quota, exam: main[5], schedule: main[6], contact: contact[0] || '', url, note: note[0] || '' });
 }
 if (expected && records.length !== expected) throw Error(`Expected ${expected} records but found ${records.length}`);
+// 教育部頁面漏列、依學校簡章補上的校系（tools/special_manual_rows.json）。
+const manual = JSON.parse(fs.readFileSync(`${__dirname}/special_manual_rows.json`, 'utf8')).rows.filter((row) => row.year === year);
+records.push(...manual);
 fs.writeFileSync(`site/data/special_admissions_${year}.json`, JSON.stringify({ source, retrieved, records }, null, 2));
 console.log(JSON.stringify({ rows: records.length, schools: new Set(records.map(r => r.school)).size, quota: records.reduce((sum, r) => sum + r.quota, 0) }));
