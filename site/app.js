@@ -1402,6 +1402,15 @@ function bindEvents() {
     if (!trigger || els.detailDrawer.contains(trigger)) return;
     state.detailSequence = detailSequenceFrom(trigger);
   }, true);
+  // 整列都能點開詳情（不只校系名稱）；詳情開著時點左邊另一列，直接換成那一筆。
+  document.addEventListener("click", (event) => {
+    const row = event.target.closest(".rec-row");
+    if (!row || event.target.closest("button, a, input, select, label")) return;
+    const trigger = row.querySelector("[data-detail]");
+    if (!trigger) return;
+    state.detailSequence = detailSequenceFrom(trigger);
+    openDetail(trigger.dataset.detail);
+  });
   els.detailPrevButton?.addEventListener("click", () => stepDetail(-1));
   els.detailNextButton?.addEventListener("click", () => stepDetail(1));
   document.addEventListener("keydown", (event) => {
@@ -1416,7 +1425,9 @@ function bindEvents() {
     const advancedDrawer = els.advancedFilterDrawer;
     if (advancedDrawer?.classList.contains("open") && !advancedDrawer.contains(event.target)) closeAdvancedFilters();
     const detailDrawer = els.detailDrawer;
-    if (detailDrawer?.classList.contains("open") && !detailDrawer.contains(event.target)) closeDrawer();
+    // 點清單上的校系是要換一筆，不先關閉（否則會關了又開，瀏覽紀錄也會亂）。
+    const switching = event.target.closest(`.rec-row, ${DETAIL_TRIGGER_SELECTOR}`);
+    if (detailDrawer?.classList.contains("open") && !detailDrawer.contains(event.target) && !switching) closeDrawer();
   });
   bindPlacementEvents();
   window.addEventListener("popstate", () => {
