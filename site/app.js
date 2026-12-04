@@ -4635,16 +4635,12 @@ function groupSummaries() {
     if (!groupMap.has(row.groupName)) {
       groupMap.set(row.groupName, {
         name: row.groupName,
-        count: 0,
         categories: new Map(),
         keywords: new Set(),
         departments: new Set(),
-        rows: [],
       });
     }
     const group = groupMap.get(row.groupName);
-    group.count += 1;
-    group.rows.push(row);
     group.categories.set(row.categoryName, (group.categories.get(row.categoryName) || 0) + 1);
     group.departments.add(row.schoolDepartmentName);
   });
@@ -4838,23 +4834,6 @@ function isTechGroupRow(row) {
   return state.techSchoolKeys.has(schoolMatchKey(splitSchoolDepartmentName(row.schoolDepartmentName).schoolName));
 }
 
-function explorerRowStats(rows) {
-  const unique = new Map(rows.map((row) => [row.schoolDepartmentName, row]));
-  const stats = { general: 0, tech: 0 };
-  unique.forEach((row) => {
-    if (isTechGroupRow(row)) stats.tech += 1;
-    else stats.general += 1;
-  });
-  return stats;
-}
-
-function explorerStatChipsHtml(stats) {
-  return [
-    stats.general ? `<span>一般 ${fmt.format(stats.general)}</span>` : "",
-    stats.tech ? `<span>科大 ${fmt.format(stats.tech)}</span>` : "",
-  ].join("");
-}
-
 function explorerResultTitle() {
   if (state.selectedCategory && state.selectedGroup) return `${state.selectedGroup} / ${displayCategoryName(state.selectedCategory)}`;
   if (state.selectedCategory) return `${displayCategoryName(state.selectedCategory)} 相關校系`;
@@ -4872,8 +4851,7 @@ function explorerOverviewHtml() {
             <strong>${escapeHtml(group.name)}</strong>
             <p>${escapeHtml([...group.keywords].slice(0, 4).join("、"))}</p>
             <div class="explorer-group-meta">
-              <span>${fmt.format(group.categories.size)} 學類</span>
-              ${explorerStatChipsHtml(explorerRowStats(group.rows))}
+              <span>${fmt.format(group.categories.size)} 學類・${fmt.format(group.departments.size)} 校系</span>
             </div>
           </button>
         `).join("")}
@@ -4919,7 +4897,7 @@ function explorerGroupIntroHtml() {
             ${category.curated ? `<div class="explorer-course-cluster compact">
               ${category.insight.coreCourses.slice(0, 4).map((course) => `<span class="course-chip">${escapeHtml(course)}</span>`).join("")}
             </div>` : ""}
-            ${category.representative.length ? `<div class="explorer-category-foot">${escapeHtml(category.representative.join("、"))}</div>` : ""}
+            ${category.representative.length ? `<div class="explorer-category-foot"><span class="explorer-category-foot-label">代表學校</span>${escapeHtml(category.representative.join("、"))}</div>` : ""}
           </button>
         `).join("")}
       </div>
@@ -4948,7 +4926,6 @@ function explorerCategoryIntroHtml() {
     <div class="explorer-stage explorer-category-stage">
       <section class="explorer-category-hero">
         <div class="explorer-category-hero-copy">
-          <p class="explorer-stage-meta">${escapeHtml(state.selectedGroup)}</p>
           <h3>${escapeHtml(displayCategoryName(state.selectedCategory))}</h3>
           ${curated ? `<p>${escapeHtml(insight.summary)}</p>` : groupLine ? `<p>${escapeHtml(groupLine)}</p>` : `<p class="explorer-pending-note">這個學類的課程介紹整理中，可以先看相關校系。</p>`}
           ${state.selectedCategory === "心理學類" ? '<p>包含心理、輔導與諮商相關科系；各科系保留原本學類標示。</p>' : ''}
@@ -5005,7 +4982,29 @@ function explorerCategoryIntroHtml() {
           `).join("")}</div>` : `<p class="explorer-panel-empty">目前沒有整理到相關校系。</p>`}
         </aside>
       </section>
+      <section class="explorer-category-next">
+        ${explorerSiblingCategoriesHtml(insight)}
+        <button class="solid-button explorer-category-cta" data-open-category-results>看 ${fmt.format(rows.length)} 個校系 →</button>
+      </section>
     </div>
+  `;
+}
+
+// 學類頁底部：同學群的其他學類，不用回上一層就能切換；「和…的差別」提到的學類排前面。
+function explorerSiblingCategoriesHtml(insight) {
+  const compareText = state.categoryInsights?.[state.selectedCategory]?.compareDescription ? `${insight.compareTitle}${insight.compareDescription}` : "";
+  const mentioned = (category) => compareText.includes(displayCategoryKeyword(category.name));
+  const siblings = explorerCategoriesForGroup(state.selectedGroup)
+    .filter((category) => category.name !== state.selectedCategory)
+    .sort((a, b) => mentioned(b) - mentioned(a));
+  if (!siblings.length) return "";
+  return `
+    <nav class="explorer-sibling-nav" aria-label="${escapeAttr(state.selectedGroup)}的其他學類">
+      <h4>${escapeHtml(state.selectedGroup)}的其他學類</h4>
+      <div class="explorer-sibling-list">
+        ${siblings.map((category) => `<button type="button" class="explorer-sibling-chip" data-open-category="${escapeAttr(category.name)}" title="${escapeAttr(displayCategoryName(category.name))}">${escapeHtml(displayCategoryKeyword(category.name))}<span>${fmt.format(category.count)}</span></button>`).join("")}
+      </div>
+    </nav>
   `;
 }
 

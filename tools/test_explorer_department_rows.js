@@ -98,4 +98,11 @@ assert.doesNotMatch(source.match(/function renderExplorer\([\s\S]*?\n\}/)[0], /a
 for (const name of ['findRecordsForGroupRow', 'directRecordsForGroupRow', 'specialRecordsForGroupRow', 'recordIndexByFullName', 'recordIndexBySchoolDept', 'specialRecordsBySchool', 'groupRowRecords']) {
   assert.ok(!source.includes(name), `${name} 應已移除`);
 }
+// 前三層小改：總覽卡片一行「N 學類・M 校系」；學類頁不重複學群小字，底部有同學群其他學類與第二個校系入口。
+assert.match(source.match(/function explorerOverviewHtml\([\s\S]*?\n\}/)[0], /學類・\$\{fmt\.format\(group\.departments\.size\)\} 校系/);
+const categoryIntro = source.match(/function explorerCategoryIntroHtml\([\s\S]*?\n\}/)[0];
+assert.doesNotMatch(categoryIntro, /explorer-stage-meta/, '學群名稱已在路徑導覽');
+assert.equal((categoryIntro.match(/explorer-category-cta/g) || []).length, 2, '頁首與頁底各一個「看 N 個校系」');
+assert.match(categoryIntro, /explorerSiblingCategoriesHtml\(insight\)/);
+assert.match(source.match(/function explorerSiblingCategoriesHtml\([\s\S]*?\n\}/)[0], /data-open-category=/);
 console.log('Explorer department rows: shared matching on real data, special/campus cases, channel summaries, list, breadcrumb, hand-off and cleanup passed.');
