@@ -3840,8 +3840,14 @@ function compareToggleHtml(record) {
 // 繁星一階、二階使用同樣的條件列；其他管道依主要條件呈現。
 function workbenchRecordRowHtml(record, comparing = false) {
   const summary = recordSummary(record);
-  const keyHtml = [summary.key, summary.secondKey].filter(Boolean).map((key) => `<p class="rec-key"><span class="rec-label">${escapeHtml(key.label)}</span><span class="rec-key-value">${key.html}</span></p>`).join("");
-  const subHtml = summary.sub ? `<p class="rec-sub"><span class="rec-label">${escapeHtml(summary.sub.label)}</span><span>${String(summary.sub.text).split("、").map((item) => `<span class="rec-item">${escapeHtml(item)}</span>`).join("、")}</span></p>` : "";
+  const keyPart = (key) => `<span class="rec-label">${escapeHtml(key.label)}</span><span class="rec-key-value">${key.html}</span>`;
+  const keys = [summary.key, summary.secondKey].filter(Boolean);
+  // 特選：名額與報名同一排。
+  const keyHtml = summary.inlineKeys
+    ? (keys.length ? `<p class="rec-key rec-key-inline">${keys.map((key) => `<span class="rec-key-pair">${keyPart(key)}</span>`).join("")}</p>` : "")
+    : keys.map((key) => `<p class="rec-key">${keyPart(key)}</p>`).join("");
+  const joiner = summary.sub?.joiner || "、";
+  const subHtml = summary.sub ? `<p class="rec-sub"><span class="rec-label">${escapeHtml(summary.sub.label)}</span><span>${String(summary.sub.text).split(joiner).map((item) => `<span class="rec-item">${escapeHtml(item)}</span>`).join(joiner)}</span></p>` : "";
   const name = `${record.schoolName}${record.departmentName}`;
   return `
       <tr class="rec-row">
@@ -3870,13 +3876,16 @@ function workbenchRecordRowHtml(record, comparing = false) {
 function recordSummary(record) {
   const steps = (items) => items.map((text) => `<b>${escapeHtml(text)}</b>`).join('<i class="rec-step" aria-hidden="true">›</i><span class="sr-only">，</span>');
   if (record.specialSelection) {
-    // 工作臺只放名額與報名日期，門檻、甄選方式等細節留在詳情頁。
+    // 上排名額與報名日期並排，下排一行甄選方式；門檻等細節留在詳情頁。
     const range = specialRegistrationRange(record.specialSelection);
     const tentative = Boolean(record.specialSelection.tentative?.registration);
     const shortEnd = (start, end) => end.slice(0, 4) === start.slice(0, 4) ? end.slice(5) : end;
+    const exam = specialExamSummaryText(record.specialSelection);
     return {
+      inlineKeys: true,
       key: { label: "名額", html: `<b>${escapeHtml(record.quota)} 名</b>` },
       secondKey: range ? { label: "報名", html: `<span class="sp-reg-date">${escapeHtml(range.start)} ~ ${escapeHtml(shortEnd(range.start, range.end))}</span>${tentative ? `<span class="rec-muted sp-reg-tentative">暫定</span>` : ""}` } : null,
+      sub: exam ? { label: "甄選", text: exam, joiner: "+" } : null,
     };
   }
   if (record.channelKey === "personal_application") {
@@ -4926,11 +4935,13 @@ function explorerCategoryIntroHtml() {
     <div class="explorer-stage explorer-category-stage">
       <section class="explorer-category-hero">
         <div class="explorer-category-hero-copy">
-          <h3>${escapeHtml(displayCategoryName(state.selectedCategory))}</h3>
+          <div class="explorer-category-title-row">
+            <h3>${escapeHtml(displayCategoryName(state.selectedCategory))}</h3>
+            <button class="solid-button explorer-category-cta" data-open-category-results aria-label="看 ${fmt.format(rows.length)} 個校系">看校系 →</button>
+          </div>
           ${curated ? `<p>${escapeHtml(insight.summary)}</p>` : groupLine ? `<p>${escapeHtml(groupLine)}</p>` : `<p class="explorer-pending-note">這個學類的課程介紹整理中，可以先看相關校系。</p>`}
           ${state.selectedCategory === "心理學類" ? '<p>包含心理、輔導與諮商相關科系；各科系保留原本學類標示。</p>' : ''}
         </div>
-        <button class="solid-button explorer-category-cta" data-open-category-results>看 ${fmt.format(rows.length)} 個校系 →</button>
       </section>
       ${curated ? `<section class="explorer-category-brief">
         <article class="explorer-brief-main">
@@ -4982,10 +4993,7 @@ function explorerCategoryIntroHtml() {
           `).join("")}</div>` : `<p class="explorer-panel-empty">目前沒有整理到相關校系。</p>`}
         </aside>
       </section>
-      <section class="explorer-category-next">
-        ${explorerSiblingCategoriesHtml(insight)}
-        <button class="solid-button explorer-category-cta" data-open-category-results>看 ${fmt.format(rows.length)} 個校系 →</button>
-      </section>
+      ${explorerSiblingCategoriesHtml(insight)}
     </div>
   `;
 }
@@ -4999,7 +5007,7 @@ function explorerSiblingCategoriesHtml(insight) {
     .sort((a, b) => mentioned(b) - mentioned(a));
   if (!siblings.length) return "";
   return `
-    <nav class="explorer-sibling-nav" aria-label="${escapeAttr(state.selectedGroup)}的其他學類">
+    <nav class="explorer-category-next explorer-sibling-nav" aria-label="${escapeAttr(state.selectedGroup)}的其他學類">
       <h4>${escapeHtml(state.selectedGroup)}的其他學類</h4>
       <div class="explorer-sibling-list">
         ${siblings.map((category) => `<button type="button" class="explorer-sibling-chip" data-open-category="${escapeAttr(category.name)}" title="${escapeAttr(displayCategoryName(category.name))}">${escapeHtml(displayCategoryKeyword(category.name))}<span>${fmt.format(category.count)}</span></button>`).join("")}
@@ -6493,43 +6501,65 @@ function specialQuotaTrendHtml(source) {
   });
 }
 
+// 特選甄選項目與比例；比例合計不是 100% 時視為讀不準，回傳空陣列。
+function specialExamShares(source) {
+  const shares = [];
+  for (const match of String(source?.exam || "").matchAll(/(書面審查|資料審查|審查|口試|面試|筆試|術科|實作|作品)[^%％\d]{0,12}?(\d+(?:\.\d+)?)\s*[%％]/g)) {
+    if (!shares.some((item) => item.label === match[1])) shares.push({ label: match[1], pct: Number(match[2]) });
+  }
+  const total = shares.reduce((sum, item) => sum + item.pct, 0);
+  return shares.length && Math.abs(total - 100) <= 1 ? shares : [];
+}
+
+// 工作臺列的一行甄選摘要：有比例時「書面(60%)+面試(40%)」，沒有比例時只列項目「書面+口試」。
+const SPECIAL_EXAM_ITEMS = /書面審查|資料審查|審查|口試|面試|筆試|術科|實作|作品/g;
+function specialExamSummaryText(source) {
+  const short = (label) => /審查/.test(label) ? "書面" : label;
+  const shares = specialExamShares(source);
+  if (shares.length) {
+    const merged = [];
+    shares.forEach((item) => {
+      const found = merged.find((entry) => entry.label === short(item.label));
+      if (found) found.pct += item.pct;
+      else merged.push({ label: short(item.label), pct: item.pct });
+    });
+    return merged.map((item) => `${item.label}(${item.pct}%)`).join("+");
+  }
+  const names = [...new Set((String(source?.exam || "").match(SPECIAL_EXAM_ITEMS) || []).map(short))];
+  return names.join("+");
+}
+
 function specialSelectionDetailHtml(source) {
   const examText = formatSpecialExamText(source.exam);
   // 最上方：近三年名額（同校同系同計畫跨年對應）；順序：名額 → 重要日程 → 甄選方式 → 報名門檻。
   const summary = specialQuotaTrendHtml(source);
 
   // 甄選方式：簡章寫明各項比例且合計 100% 時只畫比例條；沒有比例時才直接列出文字。
-  const shares = [];
-  for (const match of String(source.exam || "").matchAll(/(書面審查|資料審查|審查|口試|面試|筆試|術科|實作|作品)[^%％\d]{0,12}?(\d+(?:\.\d+)?)\s*[%％]/g)) {
-    if (!shares.some((item) => item.label === match[1])) shares.push({ label: match[1], pct: Number(match[2]) });
-  }
-  const total = shares.reduce((sum, item) => sum + item.pct, 0);
-  const hasShares = shares.length && Math.abs(total - 100) <= 1;
+  const shares = specialExamShares(source);
+  const hasShares = shares.length > 0;
   const examHtml = hasShares || examText ? `<section class="detail-section">
     <h3>甄選方式</h3>
     ${hasShares ? stageShareHtml(shares) : `<p class="stage-note" style="white-space:pre-line">${escapeHtml(examText)}</p>`}
   </section>` : "";
 
-  // 重要日程：時間軸，暫定的日期在名稱後標「暫定」。
+  // 重要日程：時間軸。日期是否暫定不在每一項標示（太佔空間），由報名狀態的說明提醒以簡章為準。
   const scheduleRows = specialScheduleRows(source);
-  const tentativeOf = (word) => scheduleRows.some((row) => row.label.includes(word) && row.tentative);
   // 116 有結構化日期；115 只有日程文字（「【報名日期】 2025/11/12 ~ 2025/11/21」），從文字取：報名取結束日、考試取開始日。
   const dates = source.dates || {};
   const fromSchedule = (word, last = false) => {
     const found = String(scheduleRows.find((row) => row.label.includes(word))?.value || "").match(/\d{4}\/\d{1,2}\/\d{1,2}/g) || [];
     return last ? found[found.length - 1] : found[0];
   };
-  const label = (text, tentative) => (tentative ? `${text}（暫定）` : text);
   const timeline = applyTimelineHtml({
     announcement: dates.announcement || fromSchedule("簡章"),
     registrationEnd: dates.registrationEnd || fromSchedule("報名", true),
     examStart: dates.examStart || fromSchedule("考試"),
     results: dates.results || fromSchedule("放榜"),
   }, [
-    ["announcement", label("簡章公告", tentativeOf("簡章"))],
-    ["registrationEnd", label("報名截止", source.tentative?.registration || tentativeOf("報名"))],
-    ["examStart", label("考試", source.tentative?.exam || tentativeOf("考試"))],
-    ["results", label("放榜", source.tentative?.results || tentativeOf("放榜"))],
+    ["announcement", "簡章公告"],
+    ["registrationEnd", "報名截止"],
+    ["examStart", "考試"],
+    ["results", "放榜"],
   ]);
   const contact = String(source.contact || "").split("\n").map((line) => line.replace(/^(聯絡人|聯絡電話)[:：]/, "").trim()).filter(Boolean).join("｜");
   const scheduleHtml = timeline || contact ? `<section class="detail-section">
@@ -6661,11 +6691,12 @@ function trendDeltaHtml(current, previous, unit = "") {
 function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [], missingYears = [] }) {
   const cellHtml = (cell, previous, row) => {
     // 數字固定靠右，增減放在右側固定寬度的欄位，有沒有箭頭都不會推動數字。
-    const slot = (value, delta = "") => `<span class="trend-cell"><span class="trend-val">${value}</span><span class="trend-slot">${delta}</span></span>`;
+    // 倍率等附註放在同一格的數字正下方。
+    const slot = (value, delta = "", note = "") => `<span class="trend-cell"><span class="trend-val">${value}</span><span class="trend-slot">${delta}</span>${note ? `<small class="trend-mul">${escapeHtml(note)}</small>` : ""}</span>`;
     if (!cell || (cell.num == null && !cell.text)) return `<td class="trend-na">${slot("—")}</td>`;
     const shown = cell.text ?? cell.num;
     const delta = cell.compare === false || !previous ? "" : trendDeltaHtml(cell.num, previous.num, cell.unit || "");
-    return `<td>${slot(escapeHtml(shown), delta)}${cell.note ? `<small class="trend-mul">${escapeHtml(cell.note)}</small>` : ""}</td>`;
+    return `<td>${slot(escapeHtml(shown), delta, cell.note)}</td>`;
   };
   const rowHtml = (row) => `<tr><th scope="row">${escapeHtml(row.label)}${row.small ? `<small>${escapeHtml(row.small)}</small>` : ""}</th>${row.cells.map((cell, index) => cellHtml(cell, row.cells[index - 1], row)).join("")}</tr>`;
   const body = groups.filter((group) => group.rows.length).map((group) => `${group.heading ? `<tr class="trend-divider"><th scope="row" colspan="${years.length + 1}">${escapeHtml(group.heading)}</th></tr>` : ""}${group.rows.map(rowHtml).join("")}`).join("");
@@ -6719,9 +6750,10 @@ function applyTrendHtml(record) {
   [currentYear, ...years.slice().reverse()].forEach((year) => sieveByYear.get(year).forEach((item) => {
     if (!rowKeys.some((row) => row.key === item.key)) rowKeys.push({ key: item.key, label: item.label, multiplier: item.multiplier });
   }));
+  // 倍率是每年各自的設定，放在該年分數下方；科目標籤只寫科目，不再在旁邊加倍率。
   const sieveRows = rowKeys.map((row) => ({
+    key: row.key,
     label: row.label,
-    small: row.multiplier ? `${row.multiplier} 倍` : "",
     cells: years.map((year, index) => {
       const item = sieveByYear.get(year).find((entry) => entry.key === row.key);
       if (!item || item.score == null) return null;
@@ -6730,10 +6762,14 @@ function applyTrendHtml(record) {
       return {
         num: item.score,
         compare: Boolean(previous) && (multiplierKnown ? previous.multiplier === item.multiplier : comparable),
-        note: item.multiplier && item.multiplier !== row.multiplier ? `${item.multiplier} 倍` : "",
+        note: item.multiplier ? `${item.multiplier} 倍` : "",
       };
     }),
   }));
+  // 今年的篩選科目在上；今年已不用的往年組合另成一組，看得出科目有調整。
+  const currentKeys = new Set((sieveByYear.get(currentYear) || []).map((item) => item.key));
+  const currentRows = currentKeys.size ? sieveRows.filter((row) => currentKeys.has(row.key)) : sieveRows;
+  const droppedRows = currentKeys.size ? sieveRows.filter((row) => !currentKeys.has(row.key)) : [];
 
   const noResult = !(sieveByYear.get(currentYear) || []).some((item) => item.score != null);
   return trendCardHtml({
@@ -6746,7 +6782,8 @@ function applyTrendHtml(record) {
         trendCountRow("名額", years, byYear, (item) => item.quota),
         trendCountRow("甄試人數", years, byYear, (item) => item.expectedSecondStageCount),
       ] },
-      { heading: "一階門檻", rows: sieveRows },
+      { heading: "一階門檻", rows: currentRows },
+      { heading: `往年篩選科目（${currentYear} 已調整）`, rows: droppedRows },
     ],
     // 只在本年度沒有篩選結果時說明原因，其餘說明一律省略。
     notes: noResult ? [`${record.year}：${personalApplicationNoResultLabel(record)}`] : [],

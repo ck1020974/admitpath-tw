@@ -251,6 +251,11 @@
 .rec-open + .rec-sub { margin-top: 9px; }
 .rec-sub + .rec-key { margin-top: 4px; }
 
+/* 特選：名額與報名同一排，放不下時報名換到下一行。 */
+.rec-key-inline { flex-wrap: wrap; gap: 4px 20px; }
+.rec-key-pair { display: inline-flex; align-items: baseline; gap: 4px 12px; }
+.rec-key-inline .rec-key-pair:not(:first-child) .rec-label { min-width: 0; }
+
 .rec-label {
   flex: 0 0 auto;
   min-width: 56px;
