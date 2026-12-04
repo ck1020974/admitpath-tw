@@ -3878,13 +3878,12 @@ function recordSummary(record) {
   if (record.specialSelection) {
     // 上排名額與報名日期並排，下排一行甄選方式；門檻等細節留在詳情頁。
     const range = specialRegistrationRange(record.specialSelection);
-    const tentative = Boolean(record.specialSelection.tentative?.registration);
     const shortEnd = (start, end) => end.slice(0, 4) === start.slice(0, 4) ? end.slice(5) : end;
     const exam = specialExamSummaryText(record.specialSelection);
     return {
       inlineKeys: true,
       key: { label: "名額", html: `<b>${escapeHtml(record.quota)} 名</b>` },
-      secondKey: range ? { label: "報名", html: `<span class="sp-reg-date">${escapeHtml(range.start)} ~ ${escapeHtml(shortEnd(range.start, range.end))}</span>${tentative ? `<span class="rec-muted sp-reg-tentative">暫定</span>` : ""}` } : null,
+      secondKey: range ? { label: "報名", html: `<span class="sp-reg-date">${escapeHtml(range.start)} ~ ${escapeHtml(shortEnd(range.start, range.end))}</span>` } : null,
       sub: exam ? { label: "甄選", text: exam, joiner: "+" } : null,
     };
   }
