@@ -13,7 +13,7 @@ const SCIENCE = (subject) => [
 ];
 const BUSINESS = (field) => [['contest', '各項競賽獲獎或取得證照'], ['experience', '社團幹部等本系領域才能或人格特質'], POOR(''), ['talent', `其他${field}領域特殊表現`]];
 const EURO = (lang, exams) => [['contest', '國際、全國或縣市外語競賽'], ['class', '就讀高中職外語班且成績優異'], ['contest', '高中校內或校際外語競賽獲獎'], POOR('外語'), ['talent', '其他外語能力表現'], ['lang', `通過${exams}等檢定（附證明）`]];
-const CSIE = [['contest', '國際或全國資訊、數理或科技競賽獲獎'], ['work', '公開專案、開源程式或 GitHub、個人網站作品'], ['talent', '其他資訊潛力與國際學習意願證明']];
+const CSIE = [['contest', '國際或全國資訊、數理或科技競賽獲獎'], ['work', '公開專案、開源程式或 GitHub、個人網站作品，或提交個人程式作品（附 GitHub 連結）'], ['talent', '其他資訊潛力與國際學習意願證明']];
 module.exports = {
   school: '淡江大學',
   sourceUrl: 'https://adms.tku.edu.tw/File/Userfiles/0000000093/files/116%e7%89%b9%e6%ae%8a%e9%81%b8%e6%89%8d%e6%8b%9b%e7%94%9f%e7%b0%a1%e7%ab%a0(FINAL).pdf',
