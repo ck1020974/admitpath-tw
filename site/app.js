@@ -48,7 +48,7 @@ const els = {};
 let advancedFilterDraft = null;
 
 const fmt = new Intl.NumberFormat("zh-Hant-TW");
-const DATA_VERSION = "20261106-dist-fill";
+const DATA_VERSION = "20261204-special-req-private";
 // 十八學群對應（group_departments.json）另有版本號：只改學群資料時更新這裡，不必讓整份校系資料重新下載。
 const GROUP_VERSION = "20261203-strict-match";
 const COMPARE_STORAGE_KEY = "admitpath-tw:compare:v1";
