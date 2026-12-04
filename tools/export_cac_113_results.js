@@ -103,6 +103,25 @@ for (const fix of manualCells) {
   row.sieve_items.push({ subjects: fix.subjects, score: String(fix.score), kind: 'gsat', confidence: 1, raw: fix.cell, x, manual: true });
   row.sieve_items.sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
 }
+// 看圖逐列核對的學測篩選順序：tools/apply113_manual_sieve.json（OCR 讀不出的格子）。
+// 只換掉學測項目並清掉無法解析的格子；名額、倍率、術科門檻與男女/主修分列都保留。
+// sieveItems 為空代表該系只有術科篩選（音樂、美術、體育），學測沒有篩選。
+for (const fix of readJson(path.join(__dirname, 'apply113_manual_sieve.json'), [])) {
+  const rows = rawApply.filter((row) => row.program_code === fix.programCode);
+  if (!rows.length) {
+    console.warn(`人工篩選順序找不到系組：${fix.programCode}`);
+    continue;
+  }
+  rows.forEach((row, index) => {
+    row.sieve_items = [
+      ...(index === 0 ? fix.sieveItems.map((item, x) => ({ subjects: item.subjects, score: String(item.score), kind: 'gsat', confidence: 1, raw: 'manual', x, manual: true })) : []),
+      ...row.sieve_items.filter((item) => item.kind === 'art'),
+    ];
+    row.unparsed_cells = [];
+    row.unparsed_boxes = [];
+    row.min_confidence = 1;
+  });
+}
 const groups = new Map();
 for (const row of rawApply) {
   const list = groups.get(row.program_code) || [];
