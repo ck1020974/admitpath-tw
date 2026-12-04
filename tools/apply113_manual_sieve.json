@@ -1,0 +1,881 @@
+[
+  {
+    "programCode": "002492",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "002512",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "34"
+      }
+    ]
+  },
+  {
+    "programCode": "002542",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會",
+          "自然"
+        ],
+        "score": "32"
+      }
+    ]
+  },
+  {
+    "programCode": "005242",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "008422",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "009432",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "009452",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "11"
+      }
+    ]
+  },
+  {
+    "programCode": "011512",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "011522",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "017372",
+    "sieveItems": [
+      {
+        "subjects": [
+          "社會"
+        ],
+        "score": "8"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "4"
+      },
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "9"
+      }
+    ]
+  },
+  {
+    "programCode": "017552",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "4"
+      }
+    ]
+  },
+  {
+    "programCode": "017572",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "020212",
+    "sieveItems": [
+      {
+        "subjects": [
+          "數A"
+        ],
+        "score": "9"
+      }
+    ]
+  },
+  {
+    "programCode": "020432",
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "7"
+      }
+    ]
+  },
+  {
+    "programCode": "020512",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "36"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "11"
+      }
+    ]
+  },
+  {
+    "programCode": "020522",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "36"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "11"
+      }
+    ]
+  },
+  {
+    "programCode": "020662",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "18"
+      }
+    ]
+  },
+  {
+    "programCode": "020692",
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "5"
+      }
+    ]
+  },
+  {
+    "programCode": "020702",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "14"
+      }
+    ]
+  },
+  {
+    "programCode": "022202",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "022212",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "18"
+      }
+    ]
+  },
+  {
+    "programCode": "022232",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B"
+        ],
+        "score": "19"
+      }
+    ]
+  },
+  {
+    "programCode": "023302",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "26"
+      }
+    ]
+  },
+  {
+    "programCode": "023312",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "4"
+      }
+    ]
+  },
+  {
+    "programCode": "027432",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "028022",
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "9"
+      },
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "12"
+      }
+    ]
+  },
+  {
+    "programCode": "031172",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "031182",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "9"
+      }
+    ]
+  },
+  {
+    "programCode": "031192",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "6"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "3"
+      },
+      {
+        "subjects": [
+          "數B"
+        ],
+        "score": "1"
+      }
+    ],
+    "note": "男女分列：男 國文6、英文3、數B1；女 國文4、英文2（取男生列）"
+  },
+  {
+    "programCode": "032302",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B",
+          "社會"
+        ],
+        "score": "30"
+      }
+    ]
+  },
+  {
+    "programCode": "032332",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B"
+        ],
+        "score": "24"
+      }
+    ]
+  },
+  {
+    "programCode": "033222",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "7"
+      }
+    ]
+  },
+  {
+    "programCode": "033232",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "11"
+      }
+    ]
+  },
+  {
+    "programCode": "033242",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "13"
+      }
+    ]
+  },
+  {
+    "programCode": "033252",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B"
+        ],
+        "score": "19"
+      }
+    ]
+  },
+  {
+    "programCode": "034512",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "034532",
+    "sieveItems": [
+      {
+        "subjects": [
+          "社會"
+        ],
+        "score": "3"
+      },
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "4"
+      }
+    ]
+  },
+  {
+    "programCode": "034552",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "9"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "2"
+      }
+    ]
+  },
+  {
+    "programCode": "035202",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "035212",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "數B"
+        ],
+        "score": "12"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "3"
+      }
+    ]
+  },
+  {
+    "programCode": "035222",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "6"
+      }
+    ]
+  },
+  {
+    "programCode": "036312",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "036332",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "7"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "2"
+      }
+    ]
+  },
+  {
+    "programCode": "036342",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B",
+          "自然"
+        ],
+        "score": "19"
+      }
+    ]
+  },
+  {
+    "programCode": "038202",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "3"
+      }
+    ]
+  },
+  {
+    "programCode": "038212",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "8"
+      }
+    ]
+  },
+  {
+    "programCode": "038222",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "10"
+      }
+    ]
+  },
+  {
+    "programCode": "039042",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "自然"
+        ],
+        "score": "27"
+      }
+    ]
+  },
+  {
+    "programCode": "040262",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B"
+        ],
+        "score": "9"
+      }
+    ]
+  },
+  {
+    "programCode": "042392",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "4"
+      }
+    ]
+  },
+  {
+    "programCode": "042492",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "2"
+      }
+    ]
+  },
+  {
+    "programCode": "044122",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "4"
+      },
+      {
+        "subjects": [
+          "社會"
+        ],
+        "score": "3"
+      }
+    ]
+  },
+  {
+    "programCode": "050342",
+    "sieveItems": [
+      {
+        "subjects": [
+          "自然"
+        ],
+        "score": "5"
+      }
+    ],
+    "note": "篩選順序一為 APCS 觀念題 2 級，不列入學測篩選"
+  },
+  {
+    "programCode": "050612",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "8"
+      }
+    ]
+  },
+  {
+    "programCode": "050622",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "8"
+      }
+    ]
+  },
+  {
+    "programCode": "050772",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "050802",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "3"
+      }
+    ]
+  },
+  {
+    "programCode": "050842",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "2"
+      }
+    ]
+  },
+  {
+    "programCode": "051612",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "6"
+      }
+    ]
+  },
+  {
+    "programCode": "051662",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "2"
+      },
+      {
+        "subjects": [
+          "社會"
+        ],
+        "score": "5"
+      }
+    ]
+  },
+  {
+    "programCode": "056052",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "056072",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "16"
+      }
+    ]
+  },
+  {
+    "programCode": "056112",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "20"
+      }
+    ]
+  },
+  {
+    "programCode": "056122",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "32"
+      }
+    ]
+  },
+  {
+    "programCode": "056152",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "11"
+      }
+    ]
+  },
+  {
+    "programCode": "060072",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "3"
+      }
+    ]
+  },
+  {
+    "programCode": "063032",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "9"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "5"
+      }
+    ]
+  },
+  {
+    "programCode": "063042",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "065092",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "2"
+      }
+    ]
+  },
+  {
+    "programCode": "079492",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "8"
+      }
+    ]
+  },
+  {
+    "programCode": "100392",
+    "sieveItems": [],
+    "note": "只有術科篩選，無學測篩選"
+  },
+  {
+    "programCode": "100402",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "9"
+      }
+    ]
+  },
+  {
+    "programCode": "100422",
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "5"
+      },
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "9"
+      },
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "17"
+      }
+    ]
+  },
+  {
+    "programCode": "101352",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "30"
+      }
+    ]
+  },
+  {
+    "programCode": "113072",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "11"
+      }
+    ]
+  },
+  {
+    "programCode": "130242",
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "2"
+      }
+    ]
+  }
+]
