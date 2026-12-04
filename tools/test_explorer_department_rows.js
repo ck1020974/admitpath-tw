@@ -102,7 +102,10 @@ for (const name of ['findRecordsForGroupRow', 'directRecordsForGroupRow', 'speci
 assert.match(source.match(/function explorerOverviewHtml\([\s\S]*?\n\}/)[0], /學類・\$\{fmt\.format\(group\.departments\.size\)\} 校系/);
 const categoryIntro = source.match(/function explorerCategoryIntroHtml\([\s\S]*?\n\}/)[0];
 assert.doesNotMatch(categoryIntro, /explorer-stage-meta/, '學群名稱已在路徑導覽');
-assert.equal((categoryIntro.match(/explorer-category-cta/g) || []).length, 2, '頁首與頁底各一個「看 N 個校系」');
+assert.equal((categoryIntro.match(/explorer-category-cta/g) || []).length, 1, '只有學類名稱旁一個「看校系」，頁底不放');
+assert.match(categoryIntro, /explorer-category-title-row">\s*<h3>[\s\S]*?explorer-category-cta[^>]*>看校系 →</, '「看校系」和學類名稱同一排');
 assert.match(categoryIntro, /explorerSiblingCategoriesHtml\(insight\)/);
-assert.match(source.match(/function explorerSiblingCategoriesHtml\([\s\S]*?\n\}/)[0], /data-open-category=/);
+const siblingsFn = source.match(/function explorerSiblingCategoriesHtml\([\s\S]*?\n\}/)[0];
+assert.match(siblingsFn, /data-open-category=/);
+assert.doesNotMatch(siblingsFn, /explorer-category-cta/);
 console.log('Explorer department rows: shared matching on real data, special/campus cases, channel summaries, list, breadcrumb, hand-off and cleanup passed.');
