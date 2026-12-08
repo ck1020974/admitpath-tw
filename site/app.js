@@ -7132,8 +7132,13 @@ function personalApplicationDetailHtml(record) {
     if (rows.some((other) => other.name.includes("+") && other.multiplier === row.multiplier && other.result !== "—" && subjectSetKey(other.name.split("+")).split("+").includes(key))) row.result = "併計";
   });
   // 單科實際最低門檻：檢定級分與一階最低通過取較高者標紅（只有其中一個就標那一個；相同時標最低通過）。
+  // 併計科目（例如 英文+數A）沒有檢定級分，一階最低通過就是實際門檻，同樣標紅。
   rows.forEach((row) => {
-    if (row.name.includes("+") || /APCS|主修|術科/.test(row.name)) return;
+    if (/APCS|主修|術科/.test(row.name)) return;
+    if (row.name.includes("+")) {
+      if (/^\d+(\.\d+)?$/.test(row.result)) row.keyResult = true;
+      return;
+    }
     const std = /^\d+(\.\d+)?$/.test(row.standardScore) ? Number(row.standardScore) : null;
     const res = /^\d+(\.\d+)?$/.test(row.result) ? Number(row.result) : null;
     if (res != null && (std == null || res >= std)) row.keyResult = true;
