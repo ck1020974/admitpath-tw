@@ -55,10 +55,45 @@ const starSummary = buildTrends({
 // 不相符時，若 114 同代碼、同校且名稱相似度 ≥ 0.75，採用 114 的系組名；
 // 否則找同校名稱相似度 ≥ 0.85 且唯一的 114/115 系組；再否則用 113 分發、繁星的系名（PDF 文字）校正，
 // 相似度 ≥ 0.75 且最高分唯一。仍找不到時保留 OCR 名稱。
+// 網站載入時會套用 site/app.js 的 APPLY_SIEVE_SCORE_OVERRIDES（人工對照官方原表的修正），
+// 趨勢檔也要套同一份，否則會和系組詳情頁不一致（例如 114 長庚中醫漏列、化工組 31→30）。
+const vm = require('node:vm');
+const fsSync = require('node:fs');
+const APPLY_OVERRIDES = (() => {
+  const source = fsSync.readFileSync(path.join(__dirname, '..', 'site', 'app.js'), 'utf8');
+  const start = source.indexOf('const APPLY_SIEVE_SCORE_OVERRIDES = {');
+  const end = source.indexOf('\n};', start);
+  if (start < 0 || end < 0) throw new Error('找不到 app.js 的 APPLY_SIEVE_SCORE_OVERRIDES');
+  return vm.runInNewContext(`(${source.slice(source.indexOf('{', start), end + 2)})`);
+})();
+// 與 app.js applySieveRankedItems 的修正分支相同。
+function correctedApplyResult(record) {
+  const override = APPLY_OVERRIDES[record.id];
+  if (!override || record.admissionAudit?.resultStatus === 'verified') return record.applySieveResult;
+  if (override.clear) return { ...record.applySieveResult, sieveResultStandard: '', sieveResultItems: [] };
+  const { scores = {}, additions = [] } = override.scores || override.additions ? override : { scores: override };
+  const items = (record.applySieveResult?.rankedItems || []).map((item) => (scores[item.rank] ? { ...item, score: scores[item.rank] } : { ...item }));
+  additions.forEach((item) => {
+    const next = { rank: item.rank, multiplier: item.multiplier || '', subjects: [...(item.subjects || [])], score: item.score || '' };
+    const index = items.findIndex((existing) => existing.rank === item.rank);
+    if (index >= 0) items[index] = { ...items[index], ...next };
+    else items.push(next);
+  });
+  const ranked = items
+    .filter((item) => !((item.subjects || []).length === 1 && Number(item.score) > 15))
+    .filter((item) => (item.subjects || []).length && item.score)
+    .sort((a, b) => Number(a.rank || 0) - Number(b.rank || 0));
+  return {
+    ...record.applySieveResult,
+    sieveResultStandard: ranked.map((item) => `${item.subjects.join('+')}${item.score}`).join('、'),
+    sieveResultItems: ranked.map(({ subjects, score }) => ({ subjects, score })),
+  };
+}
+
 const applyRows = { 113: [], 114: [], 115: [] };
 for (const year of [114, 115]) {
   for (const record of records(year, 'personal_application')) {
-    applyRows[year].push({ programCode: record.programCode, schoolName: record.schoolName, departmentName: record.departmentName, result: record.applySieveResult });
+    applyRows[year].push({ programCode: record.programCode, schoolName: record.schoolName, departmentName: record.departmentName, result: correctedApplyResult(record) });
   }
 }
 const known = [...applyRows[114], ...applyRows[115]];
