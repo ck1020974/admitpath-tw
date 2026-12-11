@@ -51,8 +51,8 @@ for (const departmentName of ['財務金融學系', '財務工程與精算數學
   assert(context.placementMatchesFilters(record, finance), record.id);
 }
 const categories = [...html.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
-// 14 個分頁、103 顆按鈕；資管（電資、商管）與醫務管理（醫技、商管）各放兩處，所以不重複的鍵是 101 個。
-assert.equal(new Set(categories).size, 101);
+// 14 個分頁、100 顆按鈕；資管（電資、商管）與醫務管理（醫技、商管）各放兩處，所以不重複的鍵是 98 個。
+assert.equal(new Set(categories).size, 98);
 assert.equal(categories.filter(c => c === '資訊管理學類').length, 2);
 assert.equal(categories.filter(c => c === '醫務管理學類').length, 2);
 // 不分系依可選系範圍細分；單一系的特殊招生（晨光招生(生命科學系)）不算跨系招生組。
@@ -77,9 +77,23 @@ assert(byName('幼兒教育').some(d => /幼兒教育/.test(d)) && !byName('幼�
 assert(byName('社會學').some(d => /^社會學系/.test(d)) && !byName('社會學').some(d => /^社會工作/.test(d)), 'sociology');
 // 合併按鈕：地科含大氣，觀光餐旅含餐旅，農園含園藝。
 assert(byName('地球科學學類').some(d => /大氣/.test(d)), 'earth-atmosphere');
-assert(byName('觀光事業學類').some(d => /^餐旅管理/.test(d)), 'tourism-hospitality');
+assert(byName('餐旅管理學類').some(d => /^餐旅管理/.test(d)) && !byName('觀光事業學類').some(d => /^餐旅管理學系/.test(d)), 'hospitality split');
 assert(byName('農藝學類').some(d => /^園藝/.test(d)), 'agronomy-horticulture');
-assert(byName('財務金融學類').some(d => /^經濟學系/.test(d)) && byName('財務金融學類').some(d => /^財務金融學系/.test(d)), 'finance-economics');
+assert(byName('經濟學類').some(d => /^經濟學系/.test(d)) && !byName('財務金融學類').some(d => /^經濟學系/.test(d)) && byName('財務金融學類').some(d => /^財務金融學系/.test(d)), 'finance-economics split');
+assert(!byName('企業管理學類').some(d => /教育心理與諮商|諮商心理組/.test(d)), 'business excludes counseling');
+assert(!byName('英語文學類').some(d => /全英語學士班|英語組\)/.test(d) && !/英|外國語文|外語/.test(d.replace(/全英語學士班|英語組/g, ''))), 'english excludes English-taught programs');
+assert(byName('人工智慧').length > 0 && byName('資訊安全').length > 0, 'ai-security');
+assert(!byName('教育學類').some(d => /^特殊教育學系|^幼兒教育學系/.test(d)), 'education excludes special/early');
+for (const [merged, parts] of [['航太船舶', ['航空工程學類', '航運造船']], ['土木水利', ['土木工程學類', '水利工程學類']], ['政治外交', ['政治學類', '外交']], ['農藝植醫', ['農藝學類', '植物病理']], ['社會民族', ['社會學', '民族']], ['新聞廣告', ['新聞學類', '廣告公關學類']]]) {
+  const all = new Set(byName(merged));
+  for (const part of parts) assert(byName(part).every(d => all.has(d)) && byName(part).length > 0, merged + part);
+}
+// 獸醫寵物：寵物服務科系都在四技，不收動物科學、畜產。
+{
+  const tech = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, channels: ['tech_application'], quickCategory: category })).map(r => r.departmentName);
+  const pet = tech('獸醫寵物');
+  assert(pet.some(d => /寵物照護/.test(d)) && pet.some(d => /獸醫/.test(d)) && !pet.some(d => /動物科學|畜產/.test(d)), 'vet-pet');
+}
 const business = byName('企業管理學類');
 assert(business.some(d => /^企業管理學系/.test(d)) && !business.some(d => /資訊管理|餐旅|醫務管理|工業工程/.test(d)), business.filter(d => /資訊管理|餐旅|醫務管理|工業工程/.test(d)).join());
 // 統計只收系名含統計／資料科學，不含一般應用數學系。
@@ -130,7 +144,7 @@ for (const scope of ['ntu', 'nthu', 'nycu', 'ncku', 'nccu', 'ntnu', 'central', '
 }
 const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管理學類', '統計', '公共衛生', '特殊教育', '幼兒教育', '社會學', '人工智慧', '中醫', '公共行政', '外交', '全校不分系', '學院不分系', '跨系招生組',
   'APCS', '財經理組', '航運造船', '能源', '呼吸治療', '植物病理', '保險財稅', '地政', '犯罪防治', '兒家', '宗教', '民族', '社教', '華語',
-  '韓文', '歐語', '東南亞', '台文', '圖資', '數位媒體', '動畫', '視光', '化妝品', '文創'];
+  '韓文', '歐語', '東南亞', '台文', '圖資', '數位媒體', '動畫', '視光', '化妝品', '文創', '資訊安全', '經濟學類', '航太船舶', '土木水利', '政治外交', '農藝植醫', '社會民族', '新聞廣告', '獸醫寵物'];
 for (const category of byNameCategories) assert(byName(category).length > 0, category);
 for (const category of categories.filter(item => !byNameCategories.includes(item))) assert(groups.some(g => g.categoryName === category), category);
 assert(!html.includes('id="changePlacementChannel"'));
