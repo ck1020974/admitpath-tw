@@ -177,6 +177,9 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
 
 @media (max-width: 720px) {
   .stage-table .c-subject { width: 22%; }
+  /* 手機上欄位較窄，縮小左右留白，避免「最低通過」等表頭被切掉。 */
+  .stage-table th { padding: 6px 4px; }
+  .stage-table td { padding: 8px 4px; }
   .rv-group { grid-template-columns: 1fr; gap: 6px; }
   .rv-group-name { padding-top: 0; }
 }
@@ -191,7 +194,7 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
 .trend-table th { position: static; background: transparent; letter-spacing: 0; }
 .trend-table tr:hover td { background: transparent; }
 .trend-table .trend-label-col { width: 34%; }
-.trend-table th, .trend-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-size: 14px; white-space: nowrap; }
+.trend-table th, .trend-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: center; font-size: 14px; white-space: nowrap; }
 .trend-table thead th { padding-top: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .trend-table thead th.is-current { color: #0b6f71; }
 .trend-table tbody th { color: var(--ink); font-size: 13px; font-weight: 600; text-align: left; white-space: normal; }
@@ -201,12 +204,13 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
 .trend-val { font-size: 15px; font-weight: 800; color: var(--ink); }
 .trend-na { color: var(--subtle); }
 .trend-mul { display: block; color: var(--muted); font-size: 11px; font-weight: 600; }
-.trend-cell .trend-mul { grid-column: 1; text-align: center; line-height: 1.3; }
+.trend-cell .trend-mul { grid-column: 1 / -1; text-align: center; line-height: 1.3; }
 .trend-mul.is-changed { color: #c0392b; }
-/* 數字靠右對齊；增減固定放在右側 38px 的欄位，有無箭頭都不影響數字位置 */
-/* 年份表頭和數字共用同一種格子：固定寬度的數字框（置中）＋右側箭頭欄，中心線一致 */
-.trend-cell { display: inline-grid; grid-template-columns: 52px 38px; column-gap: 3px; align-items: baseline; }
-.trend-cell .trend-val { text-align: center; white-space: nowrap; }
+/* 數字（與年份、倍率、已調整）置中在該年欄位正中央；增減箭頭放在數字右側，不推動數字位置。 */
+.trend-cell { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 3px; align-items: baseline; }
+.trend-cell::before { content: ""; grid-column: 1; }
+.trend-cell .trend-val { grid-column: 2; text-align: center; white-space: nowrap; }
+.trend-cell .trend-slot { grid-column: 3; }
 .trend-table thead .trend-val { font-size: 12px; font-weight: 700; color: inherit; }
 .trend-slot { text-align: left; white-space: nowrap; }
 .trend-delta { color: var(--muted); font-size: 11px; font-weight: 700; }
@@ -221,9 +225,21 @@ details.rv-desc[open] summary { margin-bottom: 6px; }
   .trend-table .trend-label-col { width: 30%; }
   .trend-table th, .trend-table td { padding: 8px 6px; font-size: 13px; }
   .trend-val { font-size: 14px; }
-  .trend-cell { grid-template-columns: 42px 30px; column-gap: 2px; }
+  .trend-cell { column-gap: 2px; }
 }
 
 /* 繁星學群標籤、分發檢定 */
 .trend-tag.is-neutral { border-color: #cfe0ea; background: #eef5f9; color: #2c5f80; }
 .dist-threshold { margin-top: 12px; }
+/* 今年已不用的往年篩選組合：今年那一格標「已調整」，和其他年的數字同一行。 */
+.trend-adjusted-tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fdeceb;
+  color: #c0392b;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}

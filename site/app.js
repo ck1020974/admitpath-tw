@@ -1184,6 +1184,7 @@ const ADVANCED_SUBJECT_GROUPS = {
   },
 };
 
+
 document.addEventListener("DOMContentLoaded", init);
 
 async function init() {
@@ -1799,6 +1800,21 @@ function currentAdvancedFilters() {
 
 function openAdvancedFilters() {
   advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters());
+  // 學類、學校細項與雙聯存在外面的快速篩選欄位（網址也帶得到），精準篩選先拿一份草稿來改，按套用才寫回。
+  const target = quickFilterTarget();
+  state.quickDraft = {
+    schoolScope: target.schoolScope || "all",
+    quickCategory: target.quickCategory || "",
+    dualDegreeOnly: Boolean(target.dualDegreeOnly),
+    tab: state.quickDraft?.tab || "",
+  };
+  // 舊版精準篩選選的學校，改成學校清單裡的一項。
+  for (const name of advancedFilterDraft.schools || []) {
+    if (!shortcutList(state.quickDraft.schoolScope).includes(`school:${name}`)) {
+      state.quickDraft.schoolScope = toggleShortcutValue(state.quickDraft.schoolScope, `school:${name}`, "all");
+    }
+  }
+  advancedFilterDraft.schools = [];
   renderAdvancedFilterDrawer();
   const wasOpen = Boolean(els.advancedFilterDrawer?.classList?.contains?.("open"));
   els.advancedFilterDrawer?.classList.add("open");
@@ -1809,6 +1825,72 @@ function openAdvancedFilters() {
     win.history.pushState(null, "", win.location.href);
     state.advancedInHistory = true;
   }
+}
+
+function quickFilterTarget() {
+  return state.view === "placement" ? state.placement : state.filters;
+}
+
+// 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
+function schoolDetailScopes() {
+  return [
+    ["ntu", "台大"], ["nthu", "清大"], ["nycu", "交大"], ["ncku", "成大"], ["nccu", "政大"],
+    ["ntnu", "師大"], ["ntpu", "北大"], ["central", "中字輩", "中央、中興、中山、中正"], ["scu", "東吳"], ["fju", "輔大"],
+    ["ntust", "台科"], ["ntut", "北科"], ["medical", "醫大", "北醫、中山醫、中國醫、高醫、馬偕醫、國防醫"],
+    ["teacher", "師範", "彰師、高師與教育大學（不含臺師大）"], ["tech", "科大", "四技申請的科技大學與技術學院"], ["military", "軍校", "國防大學、國防醫學大學"],
+  ];
+}
+
+// 學類按鈕的顯示名稱（取自精準篩選的學類分頁）。
+function quickCategoryLabel(value) {
+  const template = globalThis.document?.getElementById?.("categoryTabsTemplate");
+  const button = [...(template?.content?.querySelectorAll?.("[data-placement-popular-category]") || [])]
+    .find((item) => item.dataset.placementPopularCategory === value);
+  return button?.textContent.trim() || value;
+}
+
+// 精準篩選摘要也列出學類、學校細項與雙聯：這些在外面已經沒有按鈕可看。
+function quickFilterSummaryParts(filters) {
+  if (!filters) return [];
+  const hot = ["資訊工程學類", "電機工程學類", "財務金融學類", "企業管理學類", "經濟學類", "醫學學類", "物理治療學類", "機械工程學類", "心理學類", "APCS"];
+  const labels = new Map(schoolDetailScopes().map(([key, label]) => [key, label]));
+  const parts = shortcutList(filters.quickCategory).filter((value) => !hot.includes(value)).map(quickCategoryLabel);
+  shortcutList(filters.schoolScope).forEach((scope) => {
+    if (scope.startsWith("school:")) parts.push(scope.slice(7));
+    else if (labels.has(scope)) parts.push(labels.get(scope));
+  });
+  if (filters.dualDegreeOnly) parts.push("雙聯");
+  return parts;
+}
+
+// 學校搜尋：認得「台／臺」與簡稱（成大＝國立成功大學：字依序出現即可），也可以打學校代碼。
+function schoolSearchResults(query, exclude = []) {
+  const q = String(query || "").replace(/\s+/g, "").replace(/台/g, "臺");
+  if (!q) return [];
+  const scored = [];
+  for (const school of AdmissionCatalog.schoolOptions()) {
+    if (exclude.includes(school.name)) continue;
+    const name = school.name.replace(/台/g, "臺");
+    let score = -1;
+    const at = name.indexOf(q);
+    if (at >= 0) score = at;
+    else if (school.code && String(school.code).startsWith(q)) score = 0;
+    else {
+      let from = 0;
+      let first = -1;
+      let last = -1;
+      for (const char of q) {
+        const index = name.indexOf(char, from);
+        if (index < 0) { first = -1; break; }
+        if (first < 0) first = index;
+        last = index;
+        from = index + 1;
+      }
+      if (first >= 0) score = 100 + (last - first) * 2 + first;
+    }
+    if (score >= 0) scored.push([score, school]);
+  }
+  return scored.sort((a, b) => a[0] - b[0] || String(a[1].code).localeCompare(String(b[1].code))).slice(0, 8).map(([, school]) => school);
 }
 
 function clearOuterSchoolFilters(advanced) {
@@ -1863,28 +1945,52 @@ function renderAdvancedFilterSummary() {
 function advancedFilterSummaryText() {
   const advanced = currentAdvancedFilters();
   const parts = [];
-  if (advanced.excludedSubjects.length) parts.push(`不看 ${advanced.excludedSubjects.join("、")}`);
+  if (advanced.excludedSubjects.length) parts.push(`不採計 ${advanced.excludedSubjects.join("、")}`);
   if (advanced.specialAdmissionMode === "include") parts.push("含特殊組");
   if (advanced.specialAdmissionMode === "only") parts.push("只看特殊組");
   if (advanced.groups.length) parts.push(...advanced.groups);
   if (advanced.schools.length) parts.push(...advanced.schools);
+  parts.push(...quickFilterSummaryParts(quickFilterTarget()));
   return parts.join("｜");
 }
 
 function renderAdvancedFilterDrawer() {
   if (!els.advancedFilterBody) return;
   const advanced = advancedFilterDraft || currentAdvancedFilters();
-  const groupNames = advancedGroupNames();
-  const schools = advancedSchoolOptions();
+  const quick = state.quickDraft || { schoolScope: "all", quickCategory: "", dualDegreeOnly: false };
+  const scopes = shortcutList(quick.schoolScope);
+  const pickedSchools = scopes.filter((scope) => scope.startsWith("school:")).map((scope) => scope.slice(7));
+  const chip = (attr, value, label, on, title = "") => `<button type="button" class="advanced-chip ${on ? "active" : ""}" ${attr}="${escapeAttr(value)}" aria-pressed="${on}"${title ? ` title="${escapeAttr(title)}"` : ""}>${escapeHtml(label)}</button>`;
+  const scrollTop = els.advancedFilterBody.scrollTop;
   els.advancedFilterBody.innerHTML = `
     <section class="advanced-section">
       <div class="advanced-section-head">
-        <h3>排除科目</h3>
-        <span>${escapeHtml(advancedSubjectHint())}</span>
+        <h3>不採計科目</h3>
+        <span>排除用這科篩選、比序或加權的校系</span>
       </div>
-      <div class="advanced-subject-groups">
-        ${advancedSubjectGroupsHtml(advanced)}
+      ${advancedSubjectGroupsHtml(advanced)}
+    </section>
+    <section class="advanced-section">
+      <div class="advanced-section-head">
+        <h3>學類</h3>
+        <span>可複選</span>
       </div>
+      <div class="advanced-category-tabs" id="advancedCategoryTabs"></div>
+    </section>
+    <section class="advanced-section">
+      <div class="advanced-section-head">
+        <h3>學校</h3>
+        <span>可複選，個別學校最多 10 間</span>
+      </div>
+      <div class="advanced-chip-row">
+        ${schoolDetailScopes().map(([key, label, title]) => chip("data-advanced-scope", key, label, scopes.includes(key), title)).join("")}
+        ${chip("data-advanced-dual", "1", "雙聯", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
+      </div>
+      <div class="advanced-school-search">
+        <input id="advancedSchoolSearch" type="search" autocomplete="off" placeholder="${pickedSchools.length >= 10 ? "已選 10 間" : "搜尋學校，例如：成大、東吳、001"}" aria-label="搜尋學校" ${pickedSchools.length >= 10 ? "disabled" : ""}>
+        <div class="advanced-school-results" id="advancedSchoolResults" role="listbox" aria-label="學校搜尋結果"></div>
+      </div>
+      ${pickedSchools.length ? `<div class="advanced-current advanced-school-selection">${pickedSchools.map((name) => `<button type="button" class="advanced-current-chip" data-remove-advanced-school="${escapeAttr(name)}" aria-label="移除 ${escapeAttr(name)}">${escapeHtml(name)} ×</button>`).join("")}</div>` : ""}
     </section>
     <section class="advanced-section">
       <div class="advanced-section-head">
@@ -1892,43 +1998,8 @@ function renderAdvancedFilterDrawer() {
         <span>預設排除希望、旭日、成星等特殊組</span>
       </div>
       <div class="advanced-chip-row">
-        ${[
-          ["exclude", "一般校系"],
-          ["include", "含特殊組"],
-          ["only", "只看特殊組"],
-        ].map(([value, label]) => `
-          <button class="advanced-chip ${advanced.specialAdmissionMode === value ? "active" : ""}" data-special-admission-filter="${value}">
-            ${escapeHtml(label)}
-          </button>
-        `).join("")}
-      </div>
-    </section>
-    <section class="advanced-section">
-      <div class="advanced-section-head">
-        <h3>學群</h3>
-        <span>可複選</span>
-      </div>
-      <div class="advanced-chip-row">
-        ${groupNames.map((name) => `
-          <button class="advanced-chip ${advanced.groups.includes(name) ? "active" : ""}" data-advanced-group="${escapeAttr(name)}">
-            ${escapeHtml(name)}
-          </button>
-        `).join("")}
-      </div>
-    </section>
-    <section class="advanced-section">
-      <div class="advanced-section-head">
-        <h3>學校</h3>
-        <span>至多 5 間</span>
-      </div>
-      <label class="advanced-select-single"><span>學校</span>
-        <select id="advancedSchoolPicker" ${advanced.schools.length >= 5 ? "disabled" : ""}>
-          <option value="">選擇學校</option>
-          ${schools.filter((school) => !advanced.schools.includes(school.name)).map((school) => `<option value="${escapeAttr(school.name)}">${escapeHtml(`${school.code} ${school.name}`)}</option>`).join("")}
-        </select>
-      </label>
-      <div class="advanced-current advanced-school-selection">
-        ${advanced.schools.length ? advanced.schools.map((name) => `<button class="advanced-current-chip" data-remove-advanced-school="${escapeAttr(name)}">${escapeHtml(name)} ×</button>`).join("") : `<span class="advanced-empty">尚未選擇學校</span>`}
+        ${[["exclude", "一般校系"], ["include", "含特殊組"], ["only", "只看特殊組"]]
+          .map(([value, label]) => chip("data-special-admission-filter", value, label, advanced.specialAdmissionMode === value)).join("")}
       </div>
     </section>
     <div class="advanced-drawer-actions">
@@ -1936,71 +2007,60 @@ function renderAdvancedFilterDrawer() {
       <button class="solid-button" id="applyAdvancedFiltersButton">套用篩選</button>
     </div>
   `;
+  mountAdvancedCategoryTabs(quick);
+  els.advancedFilterBody.scrollTop = scrollTop;
   bindAdvancedFilterEvents();
 }
 
-function advancedSubjectHint() {
-  const channel = state.view === "placement" ? state.placement.channel : state.filters.channel;
-  if (channel === "personal_application") return "個申、四技科目";
-  if (channel === "tech_application") return "四技科目";
-  if (channel === "star_recommendation") return "繁星科目含在校";
-  if (channel === "exam_distribution") return "分發科目含數甲、數乙";
-  return "依三種管道分組";
+// 學類分頁沿用原本快速篩選的分頁與按鈕，一次顯示一個分頁；分頁上的小點表示裡面有已選學類。
+function mountAdvancedCategoryTabs(quick) {
+  const host = els.advancedFilterBody.querySelector("#advancedCategoryTabs");
+  const template = globalThis.document?.getElementById?.("categoryTabsTemplate");
+  if (!host || !template) return;
+  host.appendChild(template.content.cloneNode(true));
+  host.querySelectorAll(".placement-popular-label").forEach((label) => label.remove());
+  const selected = shortcutList(quick.quickCategory);
+  host.querySelectorAll("[data-placement-popular-category]").forEach((button) => {
+    const on = selected.includes(button.dataset.placementPopularCategory);
+    button.classList.toggle("active", on);
+    button.setAttribute("aria-pressed", String(on));
+  });
+  host.querySelectorAll("[data-hot-tab]").forEach((tab) => {
+    const panel = host.querySelector(`[data-hot-panel="${tab.dataset.hotTab}"]`);
+    tab.classList.toggle("has-selection", Boolean(panel?.querySelector(".placement-chip.active")));
+  });
+  const first = host.querySelector("[data-hot-tab].has-selection") || host.querySelector("[data-hot-tab]");
+  showHotTab(host, quick.tab || first?.dataset.hotTab);
 }
 
-function advancedSubjectGroupsHtml(advanced) {
-  const keys = ["personal_application", "star_recommendation", "exam_distribution"];
-  const groupCards = keys.map((key) => {
-    const group = ADVANCED_SUBJECT_GROUPS[key];
-    if (!group) return "";
-    const open = Boolean(advanced.subjectGroupsOpen?.[key]);
-    const selectedCount = group.subjects.filter((subject) => advanced.excludedSubjects.includes(subject)).length;
-    return `
-      <div class="advanced-subject-group">
-        <button class="advanced-subject-toggle" data-toggle-advanced-subject-group="${escapeAttr(key)}" aria-expanded="${open}">
-          <span>${escapeHtml(group.label)}</span>
-          <small>${selectedCount ? `已排除 ${selectedCount} 科` : "展開科目"}</small>
-        </button>
-      </div>
-    `;
-  }).join("");
-  const expandedGroups = keys.filter((key) => advanced.subjectGroupsOpen?.[key]).map((key) => {
-    const group = ADVANCED_SUBJECT_GROUPS[key];
-    if (!group) return "";
-    return `
-      <div class="advanced-subject-expanded">
-        <strong>${escapeHtml(group.label)}：選擇不看的科目</strong>
-        <div class="advanced-chip-row">
-          ${group.subjects.map((subject) => `
-            <button class="advanced-chip ${advanced.excludedSubjects.includes(subject) ? "active" : ""}" data-advanced-subject="${escapeAttr(subject)}">
-              不看 ${escapeHtml(subject)}
-            </button>
-          `).join("")}
-        </div>
-        </div>
-      </div>
-    `;
-  }).join("");
-  return `${groupCards}${expandedGroups}`;
+function advancedDraft() {
+  return advancedFilterDraft || (advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters()));
 }
 
-function advancedSchoolOptions() {
-  return AdmissionCatalog.schoolOptions();
+function renderSchoolSearchResults() {
+  const input = els.advancedFilterBody.querySelector("#advancedSchoolSearch");
+  const box = els.advancedFilterBody.querySelector("#advancedSchoolResults");
+  if (!input || !box) return;
+  const picked = shortcutList(state.quickDraft?.schoolScope).filter((scope) => scope.startsWith("school:")).map((scope) => scope.slice(7));
+  const results = schoolSearchResults(input.value, picked);
+  box.innerHTML = results.map((school) => `<button type="button" class="advanced-school-option" role="option" data-add-advanced-school="${escapeAttr(school.name)}"><span>${escapeHtml(school.code || "")}</span>${escapeHtml(school.name)}</button>`).join("")
+    || (input.value.trim() ? `<p class="advanced-empty">找不到符合的學校</p>` : "");
+  box.querySelectorAll("[data-add-advanced-school]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const draft = state.quickDraft;
+      if (picked.length >= 10) return;
+      draft.schoolScope = toggleShortcutValue(draft.schoolScope, `school:${button.dataset.addAdvancedSchool}`, "all");
+      renderAdvancedFilterDrawer();
+      els.advancedFilterBody.querySelector("#advancedSchoolSearch")?.focus();
+    });
+  });
 }
 
 function bindAdvancedFilterEvents() {
-  els.advancedFilterBody.querySelectorAll("[data-toggle-advanced-subject-group]").forEach((button) => {
+  const body = els.advancedFilterBody;
+  body.querySelectorAll("[data-advanced-subject]").forEach((button) => {
     button.addEventListener("click", () => {
-      const advanced = advancedFilterDraft || (advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters()));
-      const key = button.dataset.toggleAdvancedSubjectGroup;
-      const opening = !advanced.subjectGroupsOpen[key];
-      advanced.subjectGroupsOpen = opening ? { [key]: true } : {};
-      renderAdvancedFilterDrawer();
-    });
-  });
-  els.advancedFilterBody.querySelectorAll("[data-advanced-subject]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const advanced = advancedFilterDraft || (advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters()));
+      const advanced = advancedDraft();
       const subject = button.dataset.advancedSubject;
       advanced.excludedSubjects = advanced.excludedSubjects.includes(subject)
         ? advanced.excludedSubjects.filter((item) => item !== subject)
@@ -2008,46 +2068,88 @@ function bindAdvancedFilterEvents() {
       renderAdvancedFilterDrawer();
     });
   });
-  els.advancedFilterBody.querySelectorAll("[data-advanced-group]").forEach((button) => {
+  body.querySelectorAll("[data-hot-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.quickDraft.tab = tab.dataset.hotTab;
+      showHotTab(body.querySelector("#advancedCategoryTabs"), tab.dataset.hotTab);
+    });
+  });
+  body.querySelectorAll("#advancedCategoryTabs [data-placement-popular-category]").forEach((button) => {
     button.addEventListener("click", () => {
-      const advanced = advancedFilterDraft || (advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters()));
-      const group = button.dataset.advancedGroup;
-      advanced.groups = advanced.groups.includes(group)
-        ? advanced.groups.filter((item) => item !== group)
-        : [...advanced.groups, group];
+      state.quickDraft.quickCategory = toggleShortcutValue(state.quickDraft.quickCategory, button.dataset.placementPopularCategory);
       renderAdvancedFilterDrawer();
     });
   });
-  els.advancedFilterBody.querySelector("#advancedSchoolPicker")?.addEventListener("change", (event) => {
-    const advanced = advancedFilterDraft || (advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters()));
-    const school = event.target.value;
-    if (school && !advanced.schools.includes(school) && advanced.schools.length < 5) advanced.schools = [...advanced.schools, school];
+  body.querySelectorAll("[data-advanced-scope]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.quickDraft.schoolScope = toggleShortcutValue(state.quickDraft.schoolScope, button.dataset.advancedScope, "all");
+      renderAdvancedFilterDrawer();
+    });
+  });
+  body.querySelector("[data-advanced-dual]")?.addEventListener("click", () => {
+    state.quickDraft.dualDegreeOnly = !state.quickDraft.dualDegreeOnly;
     renderAdvancedFilterDrawer();
   });
-  els.advancedFilterBody.querySelectorAll("[data-remove-advanced-school]").forEach((button) => {
+  body.querySelector("#advancedSchoolSearch")?.addEventListener("input", renderSchoolSearchResults);
+  body.querySelector("#advancedSchoolSearch")?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    body.querySelector("[data-add-advanced-school]")?.click();
+  });
+  body.querySelectorAll("[data-remove-advanced-school]").forEach((button) => {
     button.addEventListener("click", () => {
-      const advanced = advancedFilterDraft || (advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters()));
-      advanced.schools = advanced.schools.filter((school) => school !== button.dataset.removeAdvancedSchool);
+      state.quickDraft.schoolScope = toggleShortcutValue(state.quickDraft.schoolScope, `school:${button.dataset.removeAdvancedSchool}`, "all");
       renderAdvancedFilterDrawer();
     });
   });
-  els.advancedFilterBody.querySelectorAll("[data-special-admission-filter]").forEach((button) => {
+  body.querySelectorAll("[data-special-admission-filter]").forEach((button) => {
     button.addEventListener("click", () => {
-      const advanced = advancedFilterDraft || (advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters()));
-      advanced.specialAdmissionMode = button.dataset.specialAdmissionFilter || "exclude";
+      advancedDraft().specialAdmissionMode = button.dataset.specialAdmissionFilter || "exclude";
       renderAdvancedFilterDrawer();
     });
   });
-  els.advancedFilterBody.querySelector("#clearAdvancedFiltersButton")?.addEventListener("click", () => {
+  body.querySelector("#clearAdvancedFiltersButton")?.addEventListener("click", () => {
     advancedFilterDraft = defaultAdvancedFilters();
+    // 只清精準篩選裡的條件；外面的公立、私立、頂大、地區照樣保留。
+    const outer = shortcutList(state.quickDraft?.schoolScope).filter((scope) => ["public", "private", "top"].includes(scope));
+    state.quickDraft = { schoolScope: outer.join(",") || "all", quickCategory: "", dualDegreeOnly: false, tab: state.quickDraft?.tab || "" };
     renderAdvancedFilterDrawer();
   });
-  els.advancedFilterBody.querySelector("#applyAdvancedFiltersButton")?.addEventListener("click", () => {
+  body.querySelector("#applyAdvancedFiltersButton")?.addEventListener("click", () => {
     state.filters.advanced = cloneAdvancedFilters(advancedFilterDraft || currentAdvancedFilters());
     clearOuterSchoolFilters(state.filters.advanced);
+    if (state.quickDraft) {
+      const { schoolScope, quickCategory, dualDegreeOnly } = state.quickDraft;
+      Object.assign(quickFilterTarget(), { schoolScope, quickCategory, dualDegreeOnly, school: "all" });
+    }
     closeAdvancedFilters();
     applyFilters();
+    if (state.view === "placement") { renderPlacementControls(); renderPlacementAnalysis(); }
   });
+}
+
+// 依目前管道列出可選科目；全部管道時合併成一排。按鈕只寫科目名稱。
+function advancedSubjectList() {
+  const channel = state.view === "placement" ? state.placement?.channel : state.filters?.channel;
+  const key = channel === "tech_application" ? "personal_application" : channel;
+  if (ADVANCED_SUBJECT_GROUPS[key]) return ADVANCED_SUBJECT_GROUPS[key].subjects;
+  return [...new Set(Object.values(ADVANCED_SUBJECT_GROUPS).flatMap((group) => group.subjects))]
+    .sort((a, b) => ["術科", "英聽", "在校"].includes(a) - ["術科", "英聽", "在校"].includes(b));
+}
+
+function advancedSubjectGroupsHtml(advanced) {
+  return `
+    <div class="advanced-chip-row">
+      ${advancedSubjectList().map((subject) => {
+        const on = advanced.excludedSubjects.includes(subject);
+        return `<button class="advanced-chip ${on ? "active" : ""}" data-advanced-subject="${escapeAttr(subject)}" aria-pressed="${on}">${escapeHtml(subject)}</button>`;
+      }).join("")}
+    </div>
+  `;
+}
+
+function advancedSchoolOptions() {
+  return AdmissionCatalog.schoolOptions();
 }
 
 function advancedGroupNames() {
@@ -2080,24 +2182,48 @@ function recordMatchesAdvancedFilters(record) {
     .some((value) => String(value || "").split(",").includes("跨系招生組"));
   const specialMode = advanced.specialAdmissionMode || "exclude";
   if (!specialAdmissionModeAllows(record, wantsCrossRecruitment && specialMode === "exclude" ? "include" : specialMode)) return false;
+  // 排除科目＝這科不拿來篩選／比序／採計；只有檢定門檻（例如均標）或二階採計的校系仍保留。
+  // 術科、英聽、在校排名本身就是條件，選了就排除有這項要求的校系。
   const excluded = new Set((advanced.excludedSubjects || []).map(advancedSubjectKey).filter(Boolean));
   if (excluded.size) {
-    const subjects = recordSubjectKeys(record);
+    let ranked = null;
+    let required = null;
     for (const subject of excluded) {
-      if (record.channelKey === "personal_application" && ["數A", "數B"].includes(subject)) {
-        const other = subject === "數A" ? "數B" : "數A";
-        const items = record.cacDetail?.screeningSubjects || [];
-        const math = items.filter(i => ["數A", "數B"].includes(shortSubject(i.subject)) && i.standard && i.standard !== "--");
-        const used = items.some(i => advancedSubjectKeysFromText(i.subject).includes(subject) &&
-          (Number(i.screening_multiplier) > 0 || Number(String(i.score_weight).replace("*", "")) > 0));
-        if (math.length === 2 && !excluded.has(other) && !used) continue;
-      }
+      const strict = ["術科", "英聽", "在校"].includes(subject);
+      const subjects = strict ? (required ||= recordSubjectKeys(record)) : (ranked ||= recordRankedSubjectKeys(record));
       if (subjects.has(subject)) return false;
     }
   }
   const needles = cachedGroupNeedles(advanced.groups || []);
   if (needles.size && !matchesGroup(record, needles)) return false;
   return true;
+}
+
+// 實際拿來篩選、比序或採計分數的科目（不含只有檢定門檻的科目）。
+// 個申：有篩選倍率（含合併篩選）；四技：一階加權科目；繁星：分發比序；分發：採計科目。
+function recordRankedSubjectKeys(record) {
+  const subjects = new Set();
+  const addText = (value) => advancedSubjectKeysFromText(value).forEach((subject) => subjects.add(subject));
+  const hasNumber = (value) => /\d/.test(String(value ?? ""));
+  switch (record.channelKey) {
+    case "personal_application":
+      (record.cacDetail?.screeningSubjects || []).forEach((item) => { if (hasNumber(item.screening_multiplier)) addText(item.subject); });
+      (record.applySieveResult?.rankedItems || []).forEach((item) => (item.subjects || []).forEach(addText));
+      (record.applySieveResult?.sieveResultItems || []).forEach((item) => (item.subjects || []).forEach(addText));
+      break;
+    case "star_recommendation":
+      (record.cacDetail?.distributionOrder || []).forEach(addText);
+      (record.starAdmissionResult?.distributionStandards || []).forEach((item) => addText(item.item));
+      break;
+    case "tech_application":
+    case "exam_distribution":
+      (record.weightedSubjects || []).forEach((item) => { if (!item.weight || hasNumber(item.weight)) addText(item.subject || item.raw); });
+      if (!record.weightedSubjects?.length) addText(record.weightedSubjectsText);
+      break;
+    default:
+      return recordSubjectKeys(record);
+  }
+  return subjects;
 }
 
 function recordSubjectKeys(record) {
@@ -2596,7 +2722,18 @@ function countFilterChanges() {
   now.forEach((entry) => { if (!before.has(entry)) countUsage("filter", entry); });
 }
 
+// 「學校」下拉選單已收進精準篩選：網址或其他入口帶來的單一學校，改成學校清單裡的一項。
+function moveSchoolIntoScope(filters, select) {
+  if (!filters || !filters.school || filters.school === "all") return;
+  const scope = `school:${filters.school}`;
+  if (!shortcutList(filters.schoolScope).includes(scope)) filters.schoolScope = toggleShortcutValue(filters.schoolScope, scope, "all");
+  filters.school = "all";
+  if (select) select.value = "all";
+}
+
 function applyFilters() {
+  moveSchoolIntoScope(state.filters, els.schoolFilter);
+  moveSchoolIntoScope(state.placement, els.placementSchoolFilter);
   refreshQueryYears(els.yearFilter, state.filters);
   renderQueryShortcuts("workbenchQuickFilters", state.filters);
   const groupNeedles = getGroupNeedles(state.linkedGroup);
@@ -2663,11 +2800,11 @@ function mountQueryShortcuts() {
     const explorer = id === "explorerQuickFilters";
     // 十八學群的校系清單已鎖定學類，不放熱門學類，只留學校、地區與雙聯。
     if (explorer) host.querySelectorAll(".placement-popular-categories").forEach(row => row.remove());
+    // 校系查詢與落點分析：學校細項（台大、中字輩、雙聯……）移到精準篩選，外面只留公立、私立、頂大與地區。
+    else host.querySelectorAll("[data-school-detail-toggle], [data-school-detail]").forEach(element => element.remove());
     const filters = () => explorer ? state.explorerFilters : placement ? state.placement : state.filters;
     const refresh = () => {
       if (explorer) { renderExplorerDepartments(); return; }
-      // 套用精準篩選後又點快速篩選，代表改用快速篩選找：先清空精準篩選，避免兩邊條件交集成 0 筆。
-      if (advancedFilterSummaryText()) state.filters.advanced = defaultAdvancedFilters();
       if (placement) { renderPlacementControls(); renderPlacementAnalysis(); }
       else applyFilters();
     };
@@ -3991,6 +4128,8 @@ function schoolRegion(record) {
 }
 
 function placementSchoolScopeAllows(record, scope = "all") {
+  // 精準篩選搜尋加入的個別學校：school:學校全名。
+  if (String(scope).startsWith("school:")) return (record.schoolFilterName || record.schoolName) === String(scope).slice(7);
   const areas = { "area-north": "北", "area-central": "中", "area-south": "南", "area-east": "東" };
   if (areas[scope]) return AdmissionCatalog.matchesArea(record, areas[scope]);
   if (scope === "public" || scope === "private") return schoolOwnership(record) === scope;
@@ -6352,7 +6491,7 @@ function updateDetailCompareButton(id) {
   if (!els.detailCompareButton) return;
   const included = state.compare.some((item) => item.id === id);
   document.querySelectorAll("[data-drawer-compare]").forEach((button) => {
-    button.textContent = included ? "已加入追蹤" : "加入追蹤";
+    button.textContent = included ? "已追蹤" : "加入追蹤";
     button.classList.toggle("is-added", included);
   });
 }
@@ -6970,6 +7109,7 @@ function trendCardHtml({ title, years, currentYear, groups, tags = "", notes = [
     // 數字固定靠右，增減放在右側固定寬度的欄位，有沒有箭頭都不會推動數字。
     // 倍率等附註放在同一格的數字正下方。
     const slot = (value, delta = "", note = "", noteChanged = false) => `<span class="trend-cell"><span class="trend-val">${value}</span><span class="trend-slot">${delta}</span>${note ? `<small class="trend-mul${noteChanged ? " is-changed" : ""}">${escapeHtml(note)}</small>` : ""}</span>`;
+    if (cell?.adjusted) return `<td class="trend-adjusted">${slot(`<span class="trend-adjusted-tag">已調整</span>`)}</td>`;
     if (!cell || (cell.num == null && !cell.text)) return `<td class="trend-na">${slot("—")}</td>`;
     const shown = cell.text ?? cell.num;
     const delta = cell.compare === false || !previous ? "" : trendDeltaHtml(cell.num, previous.num, cell.unit || "");
@@ -7054,8 +7194,10 @@ function applyTrendHtml(record) {
     cells: years.map((year, index) => {
       const item = sieveByYear.get(year).find((entry) => entry.key === row.key);
       const previous = index ? sieveByYear.get(years[index - 1]).find((entry) => entry.key === row.key) : null;
-      // 倍率和前一年不同時用紅字標出。
-      const multiplierChanged = Boolean(previous?.multiplier && item?.multiplier && Number(previous.multiplier) !== Number(item.multiplier));
+      // 倍率和前一年不同、或今年新增的篩選科目（前一年有篩選但沒有這一項），倍率用紅字標出。
+      const previousItems = index ? sieveByYear.get(years[index - 1]) || [] : [];
+      const newlyAdded = Boolean(item?.multiplier) && !previous && previousItems.length > 0;
+      const multiplierChanged = newlyAdded || Boolean(previous?.multiplier && item?.multiplier && Number(previous.multiplier) !== Number(item.multiplier));
       if (item?.pending) return { text: "—", note: `${item.multiplier} 倍`, noteChanged: multiplierChanged, compare: false };
       if (!item || item.score == null) return null;
       const multiplierKnown = previous?.multiplier && item.multiplier;
@@ -7071,6 +7213,9 @@ function applyTrendHtml(record) {
   const currentKeys = new Set((sieveByYear.get(currentYear) || []).map((item) => item.key));
   const currentRows = currentKeys.size ? sieveRows.filter((row) => currentKeys.has(row.key)) : sieveRows;
   const droppedRows = currentKeys.size ? sieveRows.filter((row) => !currentKeys.has(row.key)) : [];
+  // 今年已不用的往年組合：今年那一格寫「已調整」，不是單純的空白。
+  const currentIndex = years.indexOf(currentYear);
+  if (currentIndex >= 0) droppedRows.forEach((row) => { if (!row.cells[currentIndex]) row.cells[currentIndex] = { adjusted: true }; });
 
   const noResult = !(sieveByYear.get(currentYear) || []).some((item) => item.score != null);
   return trendCardHtml({

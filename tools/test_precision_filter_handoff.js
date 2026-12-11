@@ -20,10 +20,10 @@ const ctx = { state: { records, groups, results: {}, view: 'workbench', linkedGr
 vm.createContext(ctx);
 vm.runInContext('let advancedFilterDraft = null;', ctx);
 for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'refreshQueryYears', 'renderQueryShortcuts', 'showHotTab', 'setSchoolDetailOpen',
-  'placementSchoolScopeAllows', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'quickButtonRule', 'isApcsProgram', 'isQuantFinanceProgram', 'undeclaredShortcutKind', 'undeclaredKind', 'groupRowsToNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup', 'recordMatchesQuickFilters', 'applyFilters',
+  'placementSchoolScopeAllows', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'quickButtonRule', 'isApcsProgram', 'isQuantFinanceProgram', 'undeclaredShortcutKind', 'undeclaredKind', 'groupRowsToNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup', 'recordMatchesQuickFilters', 'applyFilters', 'moveSchoolIntoScope', 'toggleShortcutValue', 'quickFilterTarget',
   'placementMatchesFilters', 'defaultPlacementState', 'placementProfile', 'placementSubjects', 'defaultAdvancedFilters',
   'cloneAdvancedFilters', 'currentAdvancedFilters', 'clearOuterSchoolFilters', 'openAdvancedFilters', 'closeAdvancedFilters',
-  'recordMatchesAdvancedFilters', 'specialAdmissionModeAllows', 'advancedSubjectKey', 'recordSubjectKeys',
+  'recordMatchesAdvancedFilters', 'specialAdmissionModeAllows', 'advancedSubjectKey', 'recordSubjectKeys', 'recordRankedSubjectKeys',
   'advancedSubjectKeysFromText', 'shortSubject', 'normalizeSubject']) {
   vm.runInContext(source.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}'))[0], ctx);
 }
@@ -77,6 +77,6 @@ for (const view of ['workbench', 'placement']) {
   ctx.applyFilters();
   const excludedRows = view === 'workbench' ? ctx.state.filtered : analysisRows;
   assert(excludedRows.length < rows.length, 'Subject exclusion must still change results');
-  assert(excludedRows.every(r => !ctx.recordSubjectKeys(r).has('英文')));
+  assert(excludedRows.every(r => !ctx.recordRankedSubjectKeys(r).has('英文')));
 }
 console.log('Precision handoff: external school/category cleared immediately on both pages, real school/group filtering, draft/cancel, retained years/channels/scores passed.');

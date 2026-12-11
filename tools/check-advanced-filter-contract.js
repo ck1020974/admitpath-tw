@@ -74,6 +74,7 @@ vm.createContext(sandbox);
 vm.runInContext([
   extractFunction("recordMatchesAdvancedFilters"),
   extractFunction("recordSubjectKeys"),
+  extractFunction("recordRankedSubjectKeys"),
   extractFunction("advancedSubjectKeysFromText"),
   extractFunction("advancedSubjectKey"),
   extractFunction("shortSubject"),
@@ -108,8 +109,22 @@ sandbox.state.filters.advanced.excludedSubjects = ["數A"];
 if (!sandbox.recordMatchesAdvancedFilters(ntuApply)) {
   fail("An alternative 數B threshold should remain available when excluding 數A.");
 }
-const mathAOnly = records.find(record => record.schoolName === "國立臺灣大學" && record.departmentName === "資訊工程學系" && record.channelKey === "personal_application");
-if (sandbox.recordMatchesAdvancedFilters(mathAOnly)) fail("A required 數A subject should be excluded by 不看數A.");
+// 「數A不篩選」：數A有篩選倍率的排除；只有檢定門檻的保留。
+const screens = (record, name) => (record.cacDetail?.screeningSubjects || [])
+  .some((item) => sandbox.advancedSubjectKeysFromText(item.subject).includes(name) && /\d/.test(String(item.screening_multiplier || "")));
+const thresholdOnly = (record, name) => !screens(record, name)
+  && !(record.applySieveResult?.rankedItems || []).some((item) => (item.subjects || []).some((s) => sandbox.advancedSubjectKeysFromText(s).includes(name)))
+  && (record.cacDetail?.screeningSubjects || []).some((item) => sandbox.advancedSubjectKeysFromText(item.subject).includes(name) && item.standard && item.standard !== "--");
+const applyRecords = records.filter((record) => record.channelKey === "personal_application");
+const mathAScreened = applyRecords.find((record) => screens(record, "數A"));
+if (!mathAScreened || sandbox.recordMatchesAdvancedFilters(mathAScreened)) fail("數A不篩選 should exclude programs that screen on 數A.");
+sandbox.state.filters.advanced.excludedSubjects = ["國文"];
+const chineseThreshold = applyRecords.find((record) => thresholdOnly(record, "國文"));
+if (!chineseThreshold || !sandbox.recordMatchesAdvancedFilters(chineseThreshold)) fail("國文不篩選 should keep programs that only set a 國文 threshold.");
+const chineseScreened = applyRecords.find((record) => screens(record, "國文"));
+if (!chineseScreened || sandbox.recordMatchesAdvancedFilters(chineseScreened)) fail("國文不篩選 should exclude programs that screen on 國文.");
+const distribution = records.find((record) => record.channelKey === "exam_distribution" && (record.weightedSubjects || []).some((item) => /國\s*文/.test(item.subject || "")));
+if (distribution && sandbox.recordMatchesAdvancedFilters(distribution)) fail("國文不採計 should exclude distribution programs weighting 國文.");
 
 sandbox.state.filters.advanced.excludedSubjects = [];
 sandbox.state.filters.advanced.schools = ["國立臺灣大學"];

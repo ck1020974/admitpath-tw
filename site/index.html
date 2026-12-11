@@ -57,9 +57,9 @@
   }
   </script>
   <link rel="stylesheet" href="./styles.css?v=20261204-explorer-cta2">
-  <link rel="stylesheet" href="./special.css?v=20261211-mul-change">
+  <link rel="stylesheet" href="./special.css?v=20261211-trend-center">
   <link rel="stylesheet" href="./support.css?v=20261106-buttons">
-  <link rel="stylesheet" href="./workbench.css?v=20261211-hot-inline">
+  <link rel="stylesheet" href="./workbench.css?v=20261211-precision-v2">
   <link rel="stylesheet" href="./layout.css?v=20261106-buttons">
   <link rel="stylesheet" href="./student-account.css?v=20261123-menu">
   <link rel="stylesheet" href="./mobile.css?v=20261203-explorer-list">
@@ -196,7 +196,7 @@
                   <option value="special_selection">特殊選才</option>
                 </select>
               </label>
-              <label class="wb-select wb-school">
+              <label class="wb-select wb-school" hidden>
                 <span>學校</span>
                 <select id="schoolFilter">
                   <option value="all">全部學校</option>
@@ -291,7 +291,7 @@
               <section class="filter-band placement-result-filters query-filters" aria-label="落點結果篩選">
                 <label class="wb-select wb-year"><span>年度</span><select id="placementYearFilter"></select></label>
                 <label class="wb-select wb-channel"><span>入學管道</span><select id="placementChannelFilter" aria-describedby="placementChannelHint"></select></label>
-                <label class="wb-select wb-school"><span>學校</span><select id="placementSchoolFilter"><option value="all">全部學校</option></select></label>
+                <label class="wb-select wb-school" hidden><span>學校</span><select id="placementSchoolFilter"><option value="all">全部學校</option></select></label>
                 <label class="search-field"><span>關鍵字</span><input id="placementKeywordInput" type="search" placeholder="學校、學系、科目"></label>
                 <button class="ghost-button precision-button" id="placementOpenAdvancedFiltersButton" type="button">精準篩選</button>
               </section>
@@ -422,7 +422,23 @@
         <button type="button" class="placement-chip query-dual-degree" data-query-dual-degree aria-pressed="false" title="海外雙聯／雙學士招生學程">雙聯</button>
       </div>
     </div>
-    <!-- 學類分頁一次只顯示一排；分頁上的小點表示該分頁有已選的學類。按鈕的比對規則見 app.js 的 quickButtonRule。 -->
+    <!-- 熱門：依學生加入追蹤的校系挑出的 10 個學類；其餘學類在精準篩選裡。 -->
+    <div class="placement-popular-categories placement-chip-row hot-ten-row" aria-label="熱門學類">
+      <span class="placement-popular-label placement-hot-label">熱門</span>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊工程學類" data-category-event="computer-science" aria-pressed="false" title="資訊工程、資訊科學、電腦科學">資工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="電機工程學類" data-category-event="electrical" aria-pressed="false" title="電機工程，含通訊、電信">電機</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="財務金融學類" data-category-event="finance" aria-pressed="false" title="財務金融、財務管理、金融">財金</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="企業管理學類" data-category-event="business" aria-pressed="false" title="企業管理、工商管理、經營管理">企管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="經濟學類" data-category-event="economics" aria-pressed="false" title="經濟學系，含政治經濟、農業經濟">經濟</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="醫學學類" data-category-event="medicine" aria-pressed="false" title="醫學系（西醫）">醫學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="物理治療學類" data-category-event="physical-therapy" aria-pressed="false" title="物理治療">物理治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="機械工程學類" data-category-event="mechanical" aria-pressed="false" title="機械工程，含機電、車輛">機械</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="心理學類" data-category-event="psychology" aria-pressed="false" title="心理、輔導與諮商">心理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="APCS" data-category-event="apcs" aria-pressed="false" title="APCS 組，或篩選、檢定有採計 APCS 的校系">APCS</button>
+    </div>
+  </template>
+  <!-- 精準篩選「學類」：一次顯示一個分頁。按鈕的比對規則見 app.js 的 quickButtonRule。 -->
+  <template id="categoryTabsTemplate">
     <div class="placement-popular-categories hot-tab-row" role="tablist" aria-label="學類分類">
       <span class="placement-popular-label placement-hot-label">熱門</span>
       <button type="button" class="hot-tab" role="tab" data-hot-tab="electrical-cs" aria-selected="true">電資</button>
@@ -674,7 +690,7 @@
   <script src="./admission-catalog.js?v=20261105-school-merge"></script>
   <script src="./explorer-link.js?v=20261023-intros"></script>
   <script src="./group-introductions.js?v=20261023-intros"></script>
-  <script src="./app.js?v=20261211-hot-after-dept"></script>
+  <script src="./app.js?v=20261211-trend-adjusted"></script>
   <script src="./back-to-top.js?v=20261030-2"></script>
 </body>
 </html>

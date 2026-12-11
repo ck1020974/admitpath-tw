@@ -528,7 +528,7 @@ body.back-to-top-visible .compare-tray { right: 84px; }
 .query-shortcuts .school-detail-toggle[aria-expanded="true"]::after { content: " ▴"; }
 .query-shortcuts .school-detail-toggle:focus-visible { outline: 3px solid #176b88; outline-offset: 2px; }
 .query-shortcuts .hot-tab-row { gap: 4px; }
-.query-shortcuts .hot-tab {
+.query-shortcuts .hot-tab, .advanced-category-tabs .hot-tab {
   position: relative;
   min-height: 30px;
   padding: 0 12px;
@@ -540,9 +540,9 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   font-weight: 700;
   cursor: pointer;
 }
-.query-shortcuts .hot-tab:hover { background: #f1f5f8; color: #29485a; }
-.query-shortcuts .hot-tab.is-current { background: #fdeceb; color: #c2352d; }
-.query-shortcuts .hot-tab.has-selection::after {
+.query-shortcuts .hot-tab:hover, .advanced-category-tabs .hot-tab:hover { background: #f1f5f8; color: #29485a; }
+.query-shortcuts .hot-tab.is-current, .advanced-category-tabs .hot-tab.is-current { background: #fdeceb; color: #c2352d; }
+.query-shortcuts .hot-tab.has-selection::after, .advanced-category-tabs .hot-tab.has-selection::after {
   content: "";
   position: absolute;
   top: 5px;
@@ -552,7 +552,7 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   border-radius: 50%;
   background: #0e8f91;
 }
-.query-shortcuts .hot-tab:focus-visible { outline: 3px solid #176b88; outline-offset: 2px; }
+.query-shortcuts .hot-tab:focus-visible, .advanced-category-tabs .hot-tab:focus-visible { outline: 3px solid #176b88; outline-offset: 2px; }
 .query-shortcuts .placement-chip-sep { flex: 0 0 auto; width: 1px; height: 18px; margin: 0 1px; background: #d6e0ea; }
 .query-shortcuts .placement-chip-row { gap: 7px; }
 .query-shortcuts .placement-chip { min-height: 32px; padding: 0 10px; font-weight: 600; }
@@ -666,3 +666,79 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   .explorer-breadcrumb button { min-height: 36px; }
   .explorer-list-scope { font-size: 13px; }
 }
+/* ── 學校下拉選單收進精準篩選後的篩選列 ── */
+.query-filters .wb-school[hidden] { display: none !important; }
+:is(#workbenchView, #placementView) .query-filters:has(.wb-school[hidden]) {
+  grid-template-columns: 112px minmax(140px, .8fr) minmax(0, 2fr) auto;
+  grid-template-areas: "year channel search precision";
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  :is(#workbenchView, #placementView) .query-filters:has(.wb-school[hidden]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "year channel precision" "search search search";
+  }
+}
+@media (max-width: 720px) {
+  :is(#workbenchView, #placementView) .query-filters:has(.wb-school[hidden]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "year channel" "search precision";
+  }
+}
+
+/* ── 精準篩選：學類分頁、學校搜尋 ── */
+.advanced-category-tabs .hot-tab-row,
+.advanced-category-tabs .hot-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+}
+.advanced-category-tabs .hot-panel[hidden] { display: none; }
+.advanced-category-tabs .hot-tab-row {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line, #e4e7ec);
+}
+.advanced-school-search { position: relative; margin-top: 12px; }
+.advanced-school-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #d0d5dd);
+  border-radius: 10px;
+  font: inherit;
+}
+.advanced-school-results:not(:empty) {
+  display: grid;
+  margin-top: 6px;
+  border: 1px solid var(--line, #e4e7ec);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.advanced-school-option {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line, #f2f4f7);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.advanced-school-option:last-child { border-bottom: 0; }
+.advanced-school-option:hover,
+.advanced-school-option:focus-visible { background: #eef8f6; }
+.advanced-school-option span {
+  min-width: 2.4em;
+  color: var(--subtle);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.advanced-school-results .advanced-empty { margin: 0; padding: 10px 12px; }
+.advanced-school-selection { margin-top: 10px; }
