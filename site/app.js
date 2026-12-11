@@ -2519,11 +2519,12 @@ function recordMatchesQuickFilters(record, filters) {
 }
 
 // 沒有任何篩選時，被追蹤最多的校系（全站訪客）各取最新一筆個人申請簡章排在最前面。
-const HOT_TRACKED_LIMIT = 10;
+// 前 30 名：目前第 30 名仍有 2 人以上追蹤；資料再多一些可調到 50。
+const HOT_TRACKED_LIMIT = 30;
 function loadHotTracked() {
   if (state.hotTracked !== undefined) return;
   state.hotTracked = null;
-  window.YuhsinUsage?.topTracked?.(40).then((rows) => {
+  window.YuhsinUsage?.topTracked?.(HOT_TRACKED_LIMIT * 2).then((rows) => {
     state.hotTracked = rows || [];
     if (state.records?.length && !workbenchFiltersActive()) applyFilters();
   }).catch(() => { state.hotTracked = []; });
@@ -2563,7 +2564,7 @@ function promoteHotTracked() {
 
 function hotTrackedBadgeHtml(record) {
   const rank = state.hotRankById?.get(record.id);
-  return rank ? `<span class="rec-hot" title="全站訪客加入追蹤次數排名">熱門追蹤 #${rank}</span>` : "";
+  return rank ? `<span class="rec-hot" title="全站訪客追蹤次數第 ${rank} 名">熱門</span>` : "";
 }
 
 // 篩選按鈕的使用次數：只在某個條件「新設定或改變」時記一次；關鍵字只記有沒有用，不記內容。
