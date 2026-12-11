@@ -231,6 +231,12 @@
         try{const value=await authorized('/rest/v1/rpc/owner_site_stats',{body:{}});return value&&typeof value==='object'?value:null;}
         catch(error){if([401,403,404].includes(error.status)||error.code==='42501')return null;throw error;}
       },
+      // 網站管理者專用：匿名使用計數報表（日期區間，YYYY-MM-DD；null 表示不限）。
+      async ownerUsageReport(from,to){
+        if(!teacher||!current?.canManageAccounts)return null;
+        const value=await authorized('/rest/v1/rpc/owner_usage_report',{body:{p_from:from||null,p_to:to||null}});
+        return value&&typeof value==='object'?value:null;
+      },
       // 網站管理者專用：某個時間點以前加入的追蹤（含之後已移除的），只取校系名稱，用來補計全站統計漏記的部分。
       async adminTrackingAddedBefore(iso){
         if(!teacher||!current?.canManageAccounts)return [];

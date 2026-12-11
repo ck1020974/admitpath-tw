@@ -10,7 +10,7 @@ const ctx = { state: { records, groups, filters: { advanced: {} }, placement: {}
   placementFilterOptions(select, years, label, selected) { renderedYears = { years, label, selected }; },
   getGroupNeedles: () => new Set(), getCategoryNeedles: () => new Set(),
   recordMatchesAdvancedFilters: () => true, placementChannelHasRequiredScores: () => true,
-  placementSelectedNeedles: () => new Set(), renderAdvancedFilterSummary() {}, renderTable() {}, syncUrl() {},
+  placementSelectedNeedles: () => new Set(), renderAdvancedFilterSummary() {}, renderTable() {}, syncUrl() {}, promoteHotTracked() {}, countFilterChanges() {},
   renderPlacementAnalysis() {}, hydratePlacementResultFilters() {}, renderAdvancedFilterDrawer() {},
 };
 vm.createContext(ctx);

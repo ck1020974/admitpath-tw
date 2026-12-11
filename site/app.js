@@ -1396,6 +1396,11 @@ function bindEvents() {
     const id = els.detailCompareButton.dataset.recordId;
     if (id) toggleCompare(id);
   }));
+  els.detailOfficialLink?.addEventListener("click", () => {
+    const record = state.records.find((item) => item.id === els.detailCompareButton.dataset.recordId);
+    countUsage("feature", "official-link");
+    if (record) countUsage("feature", `official-link|${programUsageKey(record)}`);
+  });
   // 上一筆／下一筆：順序取自使用者點進來的那個清單（校系查詢、落點分析、追蹤清單各自的排序）。
   document.addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-detail], [data-detail-card], [data-placement-detail]");
@@ -2396,6 +2401,83 @@ function recordMatchesQuickFilters(record, filters) {
   return queryKeywordMatches(record, filters.keyword);
 }
 
+// 沒有任何篩選時，被追蹤最多的校系（全站訪客）各取最新一筆個人申請簡章排在最前面。
+const HOT_TRACKED_LIMIT = 10;
+function loadHotTracked() {
+  if (state.hotTracked !== undefined) return;
+  state.hotTracked = null;
+  window.YuhsinUsage?.topTracked?.(40).then((rows) => {
+    state.hotTracked = rows || [];
+    if (state.records?.length && !workbenchFiltersActive()) applyFilters();
+  }).catch(() => { state.hotTracked = []; });
+}
+
+function hotTrackedRecords() {
+  if (!state.hotTracked?.length) return [];
+  if (state.hotTrackedSource !== state.records) {
+    const latest = new Map();
+    state.records.forEach((record) => {
+      if (record.channelKey !== "personal_application") return;
+      const key = programUsageKey(record);
+      const current = latest.get(key);
+      if (!current || Number(record.year) > Number(current.year)) latest.set(key, record);
+    });
+    state.hotTrackedLatest = latest;
+    state.hotTrackedSource = state.records;
+  }
+  const picked = [];
+  for (const row of state.hotTracked) {
+    const record = state.hotTrackedLatest.get(row.key);
+    if (record) picked.push(record);
+    if (picked.length >= HOT_TRACKED_LIMIT) break;
+  }
+  return picked;
+}
+
+function promoteHotTracked() {
+  state.hotRankById = new Map();
+  loadHotTracked();
+  if (workbenchFiltersActive()) return;
+  const hot = hotTrackedRecords();
+  if (!hot.length) return;
+  hot.forEach((record, index) => state.hotRankById.set(record.id, index + 1));
+  state.filtered = [...hot, ...state.filtered.filter((record) => !state.hotRankById.has(record.id))];
+}
+
+function hotTrackedBadgeHtml(record) {
+  const rank = state.hotRankById?.get(record.id);
+  return rank ? `<span class="rec-hot" title="全站訪客加入追蹤次數排名">熱門追蹤 #${rank}</span>` : "";
+}
+
+// 篩選按鈕的使用次數：只在某個條件「新設定或改變」時記一次；關鍵字只記有沒有用，不記內容。
+function filterUsageEntries(filters, advanced) {
+  const entries = new Set();
+  const add = (name, value) => { if (value !== undefined && value !== null && value !== "" && value !== "all" && value !== false) entries.add(`${name}=${value === true ? "on" : value}`); };
+  add("channel", filters.channel);
+  add("year", filters.year);
+  add("school", filters.school);
+  String(filters.schoolScope || "").split(",").filter(Boolean).forEach((value) => add("scope", value));
+  String(filters.region || "").split(",").filter(Boolean).forEach((value) => add("region", value));
+  String(filters.quickCategory || "").split(",").filter(Boolean).forEach((value) => add("category", value));
+  add("dual", filters.dualDegreeOnly);
+  if (filters.keyword) entries.add("keyword");
+  if (state.linkedGroup) add("group", state.linkedGroup);
+  if (state.linkedCategory) add("group-category", state.linkedCategory);
+  (advanced?.groups || []).forEach((value) => add("adv-group", value));
+  (advanced?.schools || []).forEach((value) => add("adv-school", value));
+  (advanced?.excludedSubjects || []).forEach((value) => add("adv-exclude", value));
+  if (advanced?.specialAdmissionMode && advanced.specialAdmissionMode !== "exclude") add("adv-special", advanced.specialAdmissionMode);
+  return entries;
+}
+
+function countFilterChanges() {
+  const now = filterUsageEntries(state.filters, state.filters.advanced);
+  const before = state.countedFilterEntries || new Set();
+  state.countedFilterEntries = now;
+  if (state.applyingRoute || !state.records?.length) return;
+  now.forEach((entry) => { if (!before.has(entry)) countUsage("filter", entry); });
+}
+
 function applyFilters() {
   refreshQueryYears(els.yearFilter, state.filters);
   renderQueryShortcuts("workbenchQuickFilters", state.filters);
@@ -2412,6 +2494,8 @@ function applyFilters() {
   });
   // 最新年度的資料排在前面；同一年度內維持原本的排序（sort 為穩定排序）。
   state.filtered.sort((a, b) => Number(b.year) - Number(a.year));
+  promoteHotTracked();
+  countFilterChanges();
   renderAdvancedFilterSummary();
   renderTable();
   if (state.placement?.stage === "results") renderPlacementAnalysis();
@@ -2731,7 +2815,16 @@ function applyRoute(route) {
 // 使用次數統計（usage.js）：只記錄用了哪些功能，不記錄成績、篩選條件或校系以外的個人資料。
 const VIEW_TITLES = { overview: "首頁", workbench: "查詢工作台", placement: "落點分析", explorer: "十八學群", compare: "追蹤清單", quality: "資料品質" };
 function trackPage(view) { try { window.YuhsinUsage?.page(`view/${view}`, VIEW_TITLES[view] || view); } catch {} }
-function trackEvent(name, title, options) { try { window.YuhsinUsage?.event(name, title, options); } catch {} }
+function trackEvent(name, title, options) {
+  try {
+    window.YuhsinUsage?.event(name, title, options);
+    // 功能點擊也記進自家後台；打開詳情、加入追蹤另有逐校系的紀錄，不重複算。
+    if (!/^(detail-|compare-)/.test(name)) countUsage("feature", name);
+  } catch {}
+}
+// 自家後台的逐項計數（usage.js → Supabase）：只記校系名稱、按鈕名稱與次數。
+function countUsage(kind, key) { try { window.YuhsinUsage?.count?.(kind, key); } catch {} }
+function programUsageKey(record) { return `${record.schoolName}|${record.departmentName}`; }
 
 // 校系屬於哪些學群（同一系可能跨學群），只用來統計各學群的熱門程度，不記錄是哪一個校系。
 // 先用學群對照表的「校系全名」精確比對，找不到才退回模糊比對，避免把資工算進生命科學學群。
@@ -2938,6 +3031,25 @@ function bindPlacementEvents() {
   });
 }
 
+// 每次看落點結果時，記下用了哪些條件（不記分數）。
+function countPlacementFilters(profile) {
+  const entries = new Set([`channel=${state.placement.channel || "all"}`]);
+  if (state.placement.channel === "personal_application" && state.placement.applyScope) entries.add(`apply-scope=${state.placement.applyScope}`);
+  const add = (name, value) => { if (value && value !== "all" && value !== "exclude") entries.add(`${name}=${value === true ? "on" : value}`); };
+  add("ownership", profile.schoolOwnership);
+  add("top", profile.topUniversityOnly);
+  add("special", profile.specialAdmissionMode);
+  String(profile.schoolScope || "").split(",").filter(Boolean).forEach((value) => add("scope", value));
+  add("school", profile.school);
+  add("dual", profile.dualDegreeOnly);
+  String(profile.region || "").split(",").filter(Boolean).forEach((value) => add("region", value));
+  String(profile.quickCategory || "").split(",").filter(Boolean).forEach((value) => add("category", value));
+  profile.groups.forEach((value) => add("group", value));
+  profile.categories.forEach((value) => add("group-category", value));
+  Object.entries(profile.scores).forEach(([subject, score]) => { if (score !== "" && score != null) entries.add(`subject=${subject}`); });
+  entries.forEach((entry) => countUsage("placement-filter", entry));
+}
+
 function showPlacementResults() {
   const profile = placementProfile();
   if (!placementHasAnyInput(profile)) return;
@@ -2946,6 +3058,7 @@ function showPlacementResults() {
   if (invalid) { invalid.reportValidity(); return; }
   state.placement.stage = "results";
   trackEvent("placement-run", "查看落點分析結果", { total: true });
+  countPlacementFilters(profile);
   state.placement.resultTab = "match";
   renderPlacementStage();
   renderPlacementAnalysis();
@@ -3797,7 +3910,7 @@ function renderTable() {
     els.recordTableBody.innerHTML = `<tr><td colspan="3"><div class="empty-state">目前沒有符合條件的校系，可清除關鍵字或放寬篩選。</div></td></tr>`;
     return;
   }
-  els.recordTableBody.innerHTML = rows.map(record => workbenchRecordRowHtml(record)).join("");
+  els.recordTableBody.innerHTML = rows.map(record => workbenchRecordRowHtml(record, false, true)).join("");
 
   els.recordTableBody.querySelectorAll("[data-detail]").forEach((button) => {
     button.addEventListener("click", () => openDetail(button.dataset.detail));
@@ -3855,7 +3968,7 @@ function compareToggleHtml(record) {
 
 // 工作臺與追蹤清單共用同一列，確保管道、標準與軍校等備註一致。
 // 繁星一階、二階使用同樣的條件列；其他管道依主要條件呈現。
-function workbenchRecordRowHtml(record, comparing = false) {
+function workbenchRecordRowHtml(record, comparing = false, showHot = false) {
   const summary = recordSummary(record);
   const keyPart = (key) => `<span class="rec-label">${escapeHtml(key.label)}</span><span class="rec-key-value">${key.html}</span>`;
   const keys = [summary.key, summary.secondKey].filter(Boolean);
@@ -3871,6 +3984,7 @@ function workbenchRecordRowHtml(record, comparing = false) {
         <td class="rec-channel">
           <span class="year-number">${record.year}年度</span>
           ${channelBadge(record)}
+          ${showHot ? hotTrackedBadgeHtml(record) : ""}
         </td>
         <td class="rec-main">
           <button class="rec-open" type="button" data-detail="${escapeAttr(record.id)}">
@@ -6036,6 +6150,7 @@ function openDetail(id) {
   const record = state.records.find((item) => item.id === id);
   if (!record) return;
   trackRecordGroups("detail-group", "打開校系詳情（學群）", record);
+  countUsage("detail-open", `${programUsageKey(record)}|${record.channelKey}`);
   const result = record.channelKey === "exam_distribution" ? distributionResult(record) : null;
   els.detailMeta.textContent = `${record.year} ${record.channel}`;
   els.detailTitle.textContent = `${record.schoolName} ${record.departmentName}`;
@@ -7698,6 +7813,7 @@ async function restoreCompare() {
 }
 
 function clearCompare() {
+  state.compare.forEach((record) => countUsage("track-remove", programUsageKey(record)));
   if(accountRecords?.student)return changeCloudCompare(compareCloudRows.filter(r=>!r.removed_at).map(r=>({recordId:r.record_id,removed:true})));
   state.compare = [];
   saveCompare();
@@ -7713,7 +7829,8 @@ function toggleCompare(id) {
     if (record) window.alert("追蹤清單最多可選取 100 個校系，請先移除部分校系再加入。");
     return;
   }
-  if (record) { trackEvent("compare-add", "加入追蹤清單", { total: true }); trackRecordGroups("compare-group", "加入追蹤（學群）", record); }
+  if (record) { trackEvent("compare-add", "加入追蹤清單", { total: true }); trackRecordGroups("compare-group", "加入追蹤（學群）", record); countUsage("track-add", programUsageKey(record)); }
+  else { const removed = state.compare.find((item) => item.id === id); if (removed) countUsage("track-remove", programUsageKey(removed)); }
   if (accountRecords?.student) {
     changeCloudCompare([{ recordId: id, removed: exists }]);
     updateDetailCompareButton(id);

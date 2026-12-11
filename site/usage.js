@@ -56,13 +56,63 @@
     root.document.head.appendChild(script);
   }
 
+  // 校系、篩選按鈕的匿名計數：送到自家 Supabase 的 record_usage()，只存「哪天、哪類、哪一項、幾次」。
+  // 先排隊，4 秒送一批；關閉分頁時用 keepalive 把剩下的送出。本機預覽不送。
+  const auth = root.YUHSIN_STUDENT_AUTH_CONFIG || {};
+  const rpcBase = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(auth.supabaseUrl || "") && auth.publishableKey ? `${auth.supabaseUrl}/rest/v1/rpc/` : "";
+  const countsEnabled = Boolean(rpcBase) && !local;
+  const KINDS = new Set(["view", "detail-open", "track-add", "track-remove", "filter", "placement-filter", "feature"]);
+  const pending = [];
+  let flushTimer = null;
+  function rpc(name, body, keepalive = false) {
+    return root.fetch(rpcBase + name, {
+      method: "POST", keepalive, credentials: "omit",
+      headers: { apikey: auth.publishableKey, Authorization: "Bearer " + auth.publishableKey, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+  function flush(keepalive = false) {
+    if (flushTimer) { root.clearTimeout?.(flushTimer); flushTimer = null; }
+    if (!pending.length || !countsEnabled) { pending.length = 0; return; }
+    const batch = pending.splice(0, 40);
+    rpc("record_usage", { p_events: batch }, keepalive).catch(() => {});
+    if (pending.length) flush(keepalive);
+  }
+  function count(kind, key) {
+    const value = String(key ?? "").replace(/[<>"\\\u0000-\u001f]/g, "").trim().slice(0, 120);
+    if (!KINDS.has(kind) || !value) return false;
+    if (config.debug) console.info("[usage-count]", kind, value);
+    if (!countsEnabled) return false;
+    pending.push([kind, value]);
+    if (pending.length >= 40) flush();
+    else if (!flushTimer) flushTimer = root.setTimeout?.(() => flush(), 4000);
+    return true;
+  }
+  if (countsEnabled) {
+    root.addEventListener?.("pagehide", () => flush(true));
+    root.document?.addEventListener?.("visibilitychange", () => { if (root.document.visibilityState === "hidden") flush(true); });
+  }
+  // 公開的熱門追蹤排名（學校|學系 與次數）；本機預覽也可讀，只讀不寫。
+  async function topTracked(limit = 20) {
+    if (!rpcBase) return [];
+    try {
+      const response = await rpc("top_tracked", { p_limit: limit });
+      if (!response.ok) return [];
+      const rows = await response.json();
+      return Array.isArray(rows) ? rows.filter((row) => typeof row?.key === "string" && Number.isFinite(row?.n)) : [];
+    } catch { return []; }
+  }
+
   const api = {
     enabled,
+    count,
+    topTracked,
     // 頁面瀏覽：同一次開啟同一頁只算一次（切回來不重算）。
     page(name, title = "") {
       if (!NAME.test(name) || sent.has("page:" + name)) return false;
       sent.add("page:" + name);
       record({ path: "/" + name, title });
+      count("view", name);
       return true;
     },
     // 事件：once 為 true 時，同一次開啟只算一次（例如重複按「複製連結」）。
@@ -80,6 +130,7 @@
     sent.add("page:site-visit");
     record({ path: VISITOR_PATH, title: "網站造訪" });
   }
+  count("view", "site-visit");
   load();
   refreshVisitorCount();
   root.YuhsinUsage = api;

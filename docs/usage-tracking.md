@@ -10,6 +10,25 @@
 公開計數 API 會快取，數字不一定即時更新；新站尚未收到資料或讀取失敗時顯示「統計更新中」，不以假造的 0 取代。
 官方說明：https://www.goatcounter.com/help/visitor-counter
 
+## 逐校系、逐按鈕的使用紀錄（2026-12-11 起，Supabase）
+
+GoatCounter 只適合看總數；逐校系、逐按鈕的次數改存在自家 Supabase 的 `usage_counters`（migration `20261211120000_usage_counters.sql`）。
+每列只有「日期（台北時間）、類別、項目、次數」，不存 IP、帳號、分數或搜尋文字。
+
+| 類別 | 項目格式 | 何時記一次 |
+| --- | --- | --- |
+| `view` | `site-visit`、`view/workbench` 等 | 每次開網站；同一次開啟每頁只算一次 |
+| `detail-open` | `學校\|學系\|管道代碼` | 打開校系詳情 |
+| `track-add`／`track-remove` | `學校\|學系` | 加入／移除追蹤（含登入學生） |
+| `filter` | `channel=personal_application`、`scope=public`、`category=電機工程學類`、`keyword`… | 校系查詢的某個條件新設定或改變時 |
+| `placement-filter` | 同上，另有 `subject=數A`（只記有輸入哪科，不記分數） | 每次按「查看落點分析結果」 |
+| `feature` | `placement-run`、`official-link`、`home-entry/…` 等 | 功能按鈕點擊 |
+
+- 網站用 `record_usage()` 每 4 秒送一批；同一網路每天最多 800 筆、追蹤加減最多 60 筆，防止灌票。限流用「IP＋日期＋私密鹽」的雜湊，只保留兩天。本機預覽不送。
+- 校系查詢沒有任何篩選時，`top_tracked()`（加入減移除）前 10 名校系，各取最新一筆個人申請簡章排在最前面，卡片標「熱門追蹤 #n」。
+- 教師後台「網站數據」→「詳細使用紀錄」可選今天／7 天／30 天／全部，並下載 CSV。資料來自 `owner_usage_report()`，只有網站管理者能讀。
+- 啟用時已把登入學生既有的追蹤清單（加入、移除日期）回補進 `track-add`／`track-remove`。
+
 ## 學群探索施測次數（2026-10-28 起）
 
 在 [GoatCounter 後台](https://yuhsin.goatcounter.com/) 選擇相同日期區間，查看以下事件：

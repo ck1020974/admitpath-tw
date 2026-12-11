@@ -11,7 +11,7 @@ const ctx = { state: { records, groups, results: {}, view: 'workbench', linkedGr
     classList: { add() { open = true; }, remove() { open = false; } }, setAttribute() {},
   } }, document: { getElementById: () => null },
   getGroupNeedles: () => new Set(), getCategoryNeedles: () => new Set(),
-  placementFilterOptions() {}, renderAdvancedFilterSummary() {}, renderTable() {}, syncUrl() {},
+  placementFilterOptions() {}, renderAdvancedFilterSummary() {}, renderTable() {}, syncUrl() {}, promoteHotTracked() {}, countFilterChanges() {},
   hydratePlacementResultFilters() {}, renderAdvancedFilterDrawer() {},
   placementSelectedNeedles: () => new Set(), placementChannelHasRequiredScores: () => true,
   specialAdmissionInfo: () => ({ special: false }),

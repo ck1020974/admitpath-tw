@@ -190,6 +190,18 @@
 
 .rec-channel .channel-mini { flex-shrink: 0; }
 
+/* 沒有篩選時排在最前面的熱門追蹤校系。 */
+.rec-hot {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff1e0;
+  color: #9a4a10;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
 /* 校系名稱是整列的開啟按鈕：點列上任何地方都會開詳情。 */
 .rec-open {
   display: flex;

@@ -241,7 +241,19 @@ button.danger:hover{background:#9c2f26}
 .os-groups{margin-top:18px}
 .os-groups summary{font-weight:700;color:var(--ink);font-size:15px}
 .os-cards-4{grid-template-columns:repeat(4,1fr)}
-@media (max-width:560px){.os-cards-4{grid-template-columns:repeat(2,1fr)}.os-cards-3{grid-template-columns:1fr}.os-bars li{grid-template-columns:6em 1fr 3em}.os-bars small{display:none}}
+.os-cards-6{grid-template-columns:repeat(3,1fr)}
+.os-range{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.os-range button{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:13px;cursor:pointer}
+.os-range button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
+.os-range .os-csv{margin-left:auto;border-color:var(--accent);color:var(--accent);font-weight:700}
+.os-range .os-csv:disabled{opacity:.45;cursor:default}
+.os-usage{margin:0;padding:0;list-style:none;font-size:14px}
+.os-usage li{display:grid;grid-template-columns:22px minmax(0,1.6fr) minmax(60px,1fr) 3.5em;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.os-usage li small{grid-column:2/-1;margin-top:-4px;color:var(--muted);font-size:12px}
+.os-usage-name{overflow-wrap:anywhere}
+.os-usage b{text-align:right;font-variant-numeric:tabular-nums}
+.os-scroll{overflow-x:auto}
+@media (max-width:560px){.os-cards-6{grid-template-columns:repeat(2,1fr)}.os-usage li{grid-template-columns:22px 1fr 3em}.os-usage .os-bar-track{display:none}.os-cards-4{grid-template-columns:repeat(2,1fr)}.os-cards-3{grid-template-columns:1fr}.os-bars li{grid-template-columns:6em 1fr 3em}.os-bars small{display:none}}
 
 /* Teacher-only exploration categories. */
 .chip-priority{background:#e5f3e9;color:#246339}
