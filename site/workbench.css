@@ -190,7 +190,7 @@
 
 .rec-channel .channel-mini { flex-shrink: 0; }
 
-/* 沒有篩選時排在最前面的熱門追蹤校系：小標籤跟在校名後面，不增加列高。 */
+/* 沒有篩選時排在最前面的熱門追蹤校系：小標籤跟在系名後面，不增加列高。 */
 .rec-hot {
   display: inline-block;
   margin-left: 6px;

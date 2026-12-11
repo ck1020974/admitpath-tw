@@ -2610,9 +2610,9 @@ function applyFilters() {
     if (!recordMatchesAdvancedFilters(record)) return false;
     return recordMatchesQuickFilters(record, state.filters);
   });
-  // 最新年度的資料排在前面；同一年度內四技申請排在個人申請前面（熱門校系的正下方），
-  // 其餘維持原本的排序（sort 為穩定排序）。
-  const channelOrder = (record) => record.channelKey === "tech_application" ? 0 : record.channelKey === "personal_application" ? 1 : 2;
+  // 最新年度的資料排在前面；同一年度內依序為個人申請、四技申請、其他管道，
+  // 同管道維持原本的排序（sort 為穩定排序）。
+  const channelOrder = (record) => record.channelKey === "personal_application" ? 0 : record.channelKey === "tech_application" ? 1 : 2;
   state.filtered.sort((a, b) => (Number(b.year) - Number(a.year)) || (channelOrder(a) - channelOrder(b)));
   promoteHotTracked();
   countFilterChanges();
@@ -4129,8 +4129,8 @@ function workbenchRecordRowHtml(record, comparing = false, showHot = false) {
         </td>
         <td class="rec-main">
           <button class="rec-open" type="button" data-detail="${escapeAttr(record.id)}">
-            <span class="rec-school">${escapeHtml(record.schoolName)}${showHot ? hotTrackedBadgeHtml(record) : ""}</span>
-            <span class="rec-dept program-name">${escapeHtml(record.departmentName)}${specialAdmissionBadgeHtml(record)}</span>
+            <span class="rec-school">${escapeHtml(record.schoolName)}</span>
+            <span class="rec-dept program-name">${escapeHtml(record.departmentName)}${specialAdmissionBadgeHtml(record)}${showHot ? hotTrackedBadgeHtml(record) : ""}</span>
             ${specialRegistrationBadgeHtml(record)}
           </button>
           ${summary.sub?.label === "申請門檻" ? subHtml + keyHtml : keyHtml + subHtml}
