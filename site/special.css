@@ -1,0 +1,229 @@
+/* Special-selection highlights within the shared workbench. */
+.sp-exam-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.sp-exam-tag {
+  display: inline-flex;
+  padding: 3px 8px;
+  border: 1px solid #dce8ee;
+  border-radius: 6px;
+  background: #f2f7fa;
+  color: #315665;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sp-exam-context {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* 特殊選才報名門檻 */
+.sp-req-row { align-items: center; }
+.sp-req-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.sp-req-chip {
+  display: inline-flex; padding: 1px 8px; border: 1px solid #dce8ee; border-radius: 6px;
+  background: #f6f9fb; color: #315665; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.sp-req-chip.is-num { border-color: #b9ddd4; background: #e9f6f2; color: #0f6b5c; }
+.sp-req-chip.is-open { border-style: dashed; background: transparent; color: var(--muted); }
+.sp-req-chip.is-warn { border-color: #f0d7a8; background: #fff6e5; color: #8a5a00; }
+.sp-req-logic { color: var(--subtle); font-size: 12px; font-weight: 700; }
+.sp-req-logic.is-strict { color: #b4442f; }
+.sp-req-lead { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #0f6b5c; }
+.sp-req-lead.is-strict { color: #b4442f; }
+.sp-req-alert { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fff6e5; color: #8a5a00; font-size: 13px; font-weight: 700; }
+.sp-req-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.sp-req-note a { color: inherit; text-decoration: underline; }
+.sp-req-detail .kv span:first-child { font-weight: 700; }
+/* 報名狀態標籤（接在校系名稱後） */
+.sp-reg-badge {
+  display: inline-flex; align-items: center; align-self: center; padding: 1px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; line-height: 1.5; white-space: nowrap;
+}
+.sp-reg-badge i { font-style: normal; margin-left: 1px; opacity: .7; }
+.sp-reg-badge.is-open { background: #fff4d6; color: #8a5a00; box-shadow: inset 0 0 0 1px #f2d48a; }
+.sp-reg-badge.is-closing { background: #d92d20; color: #fff; }
+.sp-reg-badge.is-upcoming { background: #e8f0fe; color: #2753b5; box-shadow: inset 0 0 0 1px #c6d6f7; }
+.sp-reg-badge.is-closed { background: #fdeceb; color: #b42318; box-shadow: inset 0 0 0 1px #f6c9c4; }
+.sp-reg-date { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sp-req-group { margin: 16px 0 6px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14px; font-weight: 800; color: var(--ink); }
+.sp-req-detail h3 + .sp-req-group { margin-top: 4px; padding-top: 0; border-top: 0; }
+.sp-req-alt { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.sp-req-open { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink); }
+
+/* 特殊選才詳情頁：摘要列、日程、聯絡、底部註記 */
+.sp-summary-row { display: flex; flex-wrap: wrap; gap: 10px 40px; align-items: flex-start; }
+.sp-summary-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sp-summary-row span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.sp-summary-row b { font-size: 16px; font-weight: 800; line-height: 1.5; }
+.sp-summary-row b .sp-reg-badge { font-style: normal; vertical-align: 2px; margin-right: 2px; }
+.sp-summary-row small { margin-left: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.sp-summary-plan { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: #0f6b5c; }
+.sp-raw { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.sp-raw summary { cursor: pointer; font-weight: 700; }
+.sp-raw p { margin: 8px 0 0; white-space: pre-line; line-height: 1.7; color: var(--ink); }
+.sp-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.sp-contact p { margin: 0; font-size: 13px; }
+.sp-contact p span { margin-right: 10px; color: var(--muted); font-weight: 700; }
+.sp-brochure { text-decoration: none; }
+.sp-footnote { margin: 4px 4px 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.sp-footnote a { color: inherit; text-decoration: underline; }
+.sp-req-note.is-top { margin: 0 0 8px; }
+
+/* 個人申請／繁星詳情：門檻表 */
+.stage-table { width: 100%; min-width: 0; border-collapse: collapse; table-layout: fixed; font-size: 13px; font-variant-numeric: tabular-nums; }
+.stage-table th { position: static; background: transparent; letter-spacing: 0; }
+.stage-table tr:hover td { background: transparent; }
+.stage-table td { font-size: 13px; }
+.stage-table .c-subject { width: 32%; } .stage-table .c-std { width: 16%; } .stage-table .c-num { width: 13%; } .stage-table .c-mul { width: 17%; }
+.stage-table .c-rank { width: 12%; } .stage-table .c-res { width: 22%; }
+.stage-table th { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; text-align: left; white-space: nowrap; }
+.stage-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.stage-table td.num { white-space: nowrap; }
+.stage-table td.strong { font-weight: 800; }
+.stage-table .col-split { border-left: 1px solid var(--line); }
+.stage-table.is-narrow { width: 70%; }
+.stage-table tr.is-unused td { color: var(--muted); font-weight: 400; }
+.stage-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.stage-note.is-body { white-space: pre-line; font-size: 13px; color: var(--ink); }
+.sp-summary .detail-status-row { margin-top: 10px; }
+
+/* 個人申請詳情：一階表雙層表頭 */
+.stage-table thead tr.stage-group th { padding-bottom: 2px; border-bottom: 0; color: var(--ink); font-size: 12px; }
+.stage-table thead tr.stage-group th[colspan] { text-align: left; }
+
+/* 第二階段：比例條＋圖例 */
+.share-bar { display: flex; gap: 3px; height: 14px; margin: 2px 0 12px; border-radius: 7px; overflow: hidden; }
+.share-seg { min-width: 6px; }
+.share-c0 { background: #0b6f71; } .share-c1 { background: #0e8f91; } .share-c2 { background: #46b3ab; }
+.share-c3 { background: #86d0c7; } .share-c4 { background: #b9e3dd; } .share-c5 { background: #c7d3df; }
+.share-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 0; padding: 0; list-style: none; }
+.share-legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; font-size: 13px; }
+.share-legend b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.share-legend small { grid-column: 2 / -1; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.share-dot { width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
+.share-name { min-width: 0; }
+.share-bar + .share-legend + .detail-list,
+.share-legend + .detail-list { margin-top: 12px; }
+
+/* 同分參酌：編號步驟 */
+.same-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 13px; }
+.same-score > span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.same-score ol { display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.same-score li { counter-increment: step; }
+.same-score li::before { content: counter(step); display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%; background: #e3f1ef; color: #0b6f71; font-size: 11px; font-weight: 800; }
+.same-score li + li::before { margin-left: 0; }
+.same-score li:not(:last-child)::after { content: "›"; margin: 0 4px 0 8px; color: var(--subtle); }
+
+/* 重要時程 */
+.apply-timeline { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px dashed var(--line); list-style: none; }
+.apply-timeline li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px 4px 0 0; font-size: 12px; }
+.apply-timeline li::before { content: ""; position: absolute; top: 0; left: 0; width: 9px; height: 9px; border: 2px solid var(--teal); border-radius: 50%; background: var(--paper); z-index: 1; }
+.apply-timeline li::after { content: ""; position: absolute; top: 5px; left: 9px; right: 0; height: 1px; background: var(--line); }
+.apply-timeline li:last-child::after { display: none; }
+.apply-timeline .tl-date { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.apply-timeline .tl-label { color: var(--muted); line-height: 1.4; }
+.apply-timeline li.is-past::before { border-color: var(--line); background: var(--line); }
+.apply-timeline li.is-past .tl-date { color: var(--subtle); font-weight: 600; }
+.apply-timeline li.is-next::before { background: var(--teal); box-shadow: 0 0 0 3px rgba(14, 143, 145, .18); }
+.apply-timeline li.is-next .tl-date { color: #0b6f71; }
+
+@media (max-width: 720px) {
+  .share-legend { grid-template-columns: 1fr; gap: 8px; }
+  .apply-timeline { grid-auto-flow: row; grid-auto-columns: auto; gap: 0; }
+  .apply-timeline li { flex-direction: row; align-items: baseline; gap: 10px; padding: 0 0 10px 20px; }
+  .apply-timeline li::before { top: 4px; }
+  .apply-timeline li::after { top: 15px; bottom: -4px; left: 5px; right: auto; width: 1px; height: auto; }
+  .apply-timeline .tl-date { min-width: 44px; }
+}
+
+/* 審查準備清單：四大類 × 代碼標籤 */
+.review-prep h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.rv-legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.rv-legend .rv-chip { padding: 0 8px; font-style: normal; font-size: 11px; }
+.rv-groups { display: grid; }
+.rv-group { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rv-group:first-child { padding-top: 2px; }
+.rv-group-name { padding-top: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.rv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rv-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; line-height: 1.45; }
+.rv-chip b { color: var(--teal); font-weight: 800; }
+.rv-chip small { padding-left: 6px; border-left: 1px solid var(--line); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.rv-chip.is-req { border-color: #a8d8cf; background: #e7f5f1; color: #0f5c4f; }
+.rv-chip.is-req b { color: #0b6f71; }
+.rv-chip.is-req small { border-left-color: #a8d8cf; color: #2f7466; }
+.rv-desc { margin-top: 14px; }
+.rv-desc h4 { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+details.rv-desc summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 700; }
+details.rv-desc[open] summary { margin-bottom: 6px; }
+
+/* 軍校：學測門檻逐條列出，單科附級分 */
+.mil-rules { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.8; }
+.mil-score { margin-left: 4px; color: #c0392b; font-weight: 800; }
+
+/* 第一階段：各科實際最低門檻（檢定級分與最低通過取較高者） */
+.stage-table td.is-key { color: #c0392b; font-weight: 800; }
+.rv-desc ol, .rv-desc p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--ink); }
+.rv-desc ol { padding-left: 1.4em; }
+.rv-desc li + li { margin-top: 4px; }
+.rv-desc li::marker { color: var(--subtle); font-weight: 700; }
+
+@media (max-width: 720px) {
+  .stage-table .c-subject { width: 22%; }
+  .rv-group { grid-template-columns: 1fr; gap: 6px; }
+  .rv-group-name { padding-top: 0; }
+}
+
+/* 近三年名額與一階篩選 */
+.trend-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; }
+.trend-head h3 { margin: 0; }
+.trend-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.trend-tag { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid #ecd2a8; border-radius: 999px; background: #fbf3e5; color: #8a5410; font-size: 12px; font-weight: 700; }
+.trend-scroll { overflow-x: auto; }
+.trend-table { width: 100%; min-width: 0; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.trend-table th { position: static; background: transparent; letter-spacing: 0; }
+.trend-table tr:hover td { background: transparent; }
+.trend-table .trend-label-col { width: 34%; }
+.trend-table th, .trend-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-size: 14px; white-space: nowrap; }
+.trend-table thead th { padding-top: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.trend-table thead th.is-current { color: #0b6f71; }
+.trend-table tbody th { color: var(--ink); font-size: 13px; font-weight: 600; text-align: left; white-space: normal; }
+.trend-table tbody th small { margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.trend-table td:last-child, .trend-table thead th:last-child { background: rgba(14, 143, 145, .06); }
+.trend-table tbody tr:last-child th, .trend-table tbody tr:last-child td { border-bottom: 0; }
+.trend-val { font-size: 15px; font-weight: 800; color: var(--ink); }
+.trend-na { color: var(--subtle); }
+.trend-mul { display: block; color: var(--muted); font-size: 11px; font-weight: 600; }
+.trend-cell .trend-mul { grid-column: 1; text-align: center; line-height: 1.3; }
+.trend-mul.is-changed { color: #c0392b; }
+/* 數字靠右對齊；增減固定放在右側 38px 的欄位，有無箭頭都不影響數字位置 */
+/* 年份表頭和數字共用同一種格子：固定寬度的數字框（置中）＋右側箭頭欄，中心線一致 */
+.trend-cell { display: inline-grid; grid-template-columns: 52px 38px; column-gap: 3px; align-items: baseline; }
+.trend-cell .trend-val { text-align: center; white-space: nowrap; }
+.trend-table thead .trend-val { font-size: 12px; font-weight: 700; color: inherit; }
+.trend-slot { text-align: left; white-space: nowrap; }
+.trend-delta { color: var(--muted); font-size: 11px; font-weight: 700; }
+/* ▲ 紅、▼ 綠（只看方向，名額和分數一致） */
+.trend-delta.is-up { color: #c0392b; }
+.trend-delta.is-down { color: #2e8b57; }
+/* 年份表頭和數字對齊：留出右側增減欄位的寬度 */
+.trend-table tr.trend-divider th { padding: 14px 10px 4px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; background: transparent; }
+.trend-table tr.trend-divider th { text-align: left; }
+
+@media (max-width: 720px) {
+  .trend-table .trend-label-col { width: 30%; }
+  .trend-table th, .trend-table td { padding: 8px 6px; font-size: 13px; }
+  .trend-val { font-size: 14px; }
+  .trend-cell { grid-template-columns: 42px 30px; column-gap: 2px; }
+}
+
+/* 繁星學群標籤、分發檢定 */
+.trend-tag.is-neutral { border-color: #cfe0ea; background: #eef5f9; color: #2c5f80; }
+.dist-threshold { margin-top: 12px; }

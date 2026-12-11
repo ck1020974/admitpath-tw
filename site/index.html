@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YUHSIN 祐馨升學網｜校系查詢・落點分析・十八學群</title>
+  <meta name="description" content="整合個人申請、繁星推薦、分發入學與特殊選才的大學校系查詢，依學測成績做落點分析，並從十八學群認識科系方向。由中學公民科教師整理，資料以官方公告為準。">
+  <meta name="theme-color" content="#102033">
+  <link rel="canonical" href="https://ck1020974.github.io/admitpath-tw/">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="YUHSIN 祐馨升學網">
+  <meta property="og:title" content="YUHSIN 祐馨升學網｜把下一步，查清楚。">
+  <meta property="og:description" content="大學校系查詢、落點分析、十八學群探索與追蹤清單，一次整理五種入學管道。">
+  <meta property="og:url" content="https://ck1020974.github.io/admitpath-tw/">
+  <meta property="og:image" content="https://ck1020974.github.io/admitpath-tw/media/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="YUHSIN 祐馨升學網：校系查詢、落點分析、十八學群、追蹤清單">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="./styles.css?v=20261204-explorer-cta2">
+  <link rel="stylesheet" href="./special.css?v=20261211-mul-change">
+  <link rel="stylesheet" href="./support.css?v=20261106-buttons">
+  <link rel="stylesheet" href="./workbench.css?v=20261204-row-click">
+  <link rel="stylesheet" href="./layout.css?v=20261106-buttons">
+  <link rel="stylesheet" href="./student-account.css?v=20261123-menu">
+  <link rel="stylesheet" href="./mobile.css?v=20261203-explorer-list">
+</head>
+<body data-active-view="overview">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="brand" type="button" data-view="overview" aria-label="回到首頁">
+          <div class="brand-mark">Y</div>
+          <div>
+            <strong>YUHSIN</strong>
+            <span>祐馨升學網</span>
+          </div>
+        </button>
+        <button class="topbar-menu" id="topbarMenu" type="button" aria-expanded="false" aria-controls="primaryNav">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>選單</span>
+        </button>
+        <nav class="top-nav primary-nav" id="primaryNav" aria-label="主選單">
+          <div class="nav-group">
+          <button class="nav-item" type="button" data-view="workbench">校系查詢</button>
+          <button class="nav-item" type="button" data-view="placement">落點分析</button>
+          <button class="nav-item" type="button" data-view="compare">追蹤清單</button>
+          <button class="nav-item" type="button" data-view="explorer">十八學群</button>
+          <a class="nav-item nav-primary" data-curiosity-entry href="./explore/curiosity/">學群探索</a>
+          </div>
+          <a class="student-account-entry" data-student-account href="./login/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="6" r="3"/><path d="M4 17v-2a6 6 0 0 1 12 0v2"/></svg><span data-student-account-label>登入</span></a>
+          <button class="nav-support support-entry" id="supportAuthorButton" type="button" aria-haspopup="dialog" aria-controls="supportDialog" aria-label="錯誤回報與贊助" title="錯誤回報與贊助" hidden>
+            <span class="support-entry-heart" aria-hidden="true">♡</span>
+            <span class="nav-support-label">聯絡作者</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="load-banner" id="loadBanner" role="alert" hidden>
+        <p>招生資料載入失敗，可能是網路不穩。請稍後再試。</p>
+        <button class="solid-button" type="button" data-reload-page>重新載入</button>
+      </div>
+      <section class="view-panel active" id="overviewView">
+        <div class="home-b">
+          <section class="home-top" aria-label="主要入口">
+            <article class="home-spot">
+              <picture>
+                <source type="image/webp" srcset="./media/home-hero-800.webp 800w, ./media/home-hero.webp 1600w" sizes="(max-width: 720px) 100vw, 760px">
+                <img src="./media/home-hero.jpg" srcset="./media/home-hero-800.jpg 800w, ./media/home-hero.jpg 1600w" sizes="(max-width: 720px) 100vw, 760px" alt="李祐馨帶學生進行探索活動" width="1600" height="1069" fetchpriority="high">
+              </picture>
+              <div class="home-spot-shade" aria-hidden="true"></div>
+              <div class="home-spot-copy">
+                <span class="home-label">還不確定方向</span>
+                <h1>從 18 個問題<br>開始探索</h1>
+                <p>找出值得先探索的學群。</p>
+                <div class="home-spot-actions">
+                  <a class="home-cta" href="./explore/curiosity/" data-curiosity-entry>開始探索<span class="home-cta-arrow"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+                  <span class="home-spot-time">約 5 分鐘</span>
+                </div>
+              </div>
+            </article>
+            <div class="home-side">
+              <button class="home-card is-blue" type="button" data-home-entry="group-explorer">
+                <span class="home-card-head"><span class="home-label">想多認識</span><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                <strong>十八學群</strong>
+                <span class="home-card-text">131 個學類的課程與校系</span>
+                <span class="home-card-link">看學群介紹<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              </button>
+              <div class="home-card is-orange">
+                <span class="home-card-head"><span class="home-label">準備選校系</span><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span>
+                <strong>找適合的校系</strong>
+                <span class="home-card-text">查校系、算落點</span>
+                <div class="home-channels" role="group" aria-label="入學管道">
+                  <button type="button" data-home-entry="special-entry" aria-label="特殊選才" title="特殊選才">特選</button>
+                  <button type="button" data-home-entry="star-entry" aria-label="繁星推薦" title="繁星推薦">繁星</button>
+                  <button type="button" data-home-entry="personal-apply" aria-label="個人申請" title="個人申請">個申</button>
+                  <button type="button" data-home-entry="tech-entry" aria-label="四技申請（科大）" title="四技申請（科大）">四技</button>
+                  <button type="button" data-home-entry="distribution-entry" aria-label="分發入學" title="分發入學">分發</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="home-about" id="about" aria-labelledby="aboutTitle">
+            <div class="home-about-photo">
+              <picture>
+                <source type="image/webp" srcset="./media/home-about.webp">
+                <img src="./media/home-about.jpg" alt="李祐馨與學生討論" width="1000" height="668" loading="lazy">
+              </picture>
+              <span class="home-about-mark" aria-hidden="true">Y</span>
+            </div>
+            <div class="home-about-copy">
+              <span class="home-label">關於作者・李祐馨</span>
+              <h2 id="aboutTitle">讓學生成為<br>自己未來的主人</h2>
+              <p>身為教育工作者，我希望每位學生都能走出自己的精彩人生，把時間花在自己感興趣、值得努力的事情上。</p>
+              <div class="home-about-actions" id="aboutActions" hidden>
+                <a class="home-about-primary" id="contactBooking" data-contact-link href="#">錯誤回報</a>
+                <a class="home-about-secondary" id="contactInvite" href="#">合作邀請</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view-panel workspace-view" id="workbenchView">
+        <section class="workbench-panel">
+          <div class="workbench-head workspace-page-head">
+            <div class="workbench-copy workspace-page-copy">
+              <h2>校系查詢</h2>
+           </div>
+            <div class="workbench-actions">
+              <div class="result-meta"><strong id="resultCount">—</strong><span>筆符合</span></div>
+              <button class="text-link-button" id="resetFiltersButton" type="button" hidden>重設篩選</button>
+            </div>
+          </div>
+          <div class="query-filter-panel">
+            <section class="filter-band workbench-filters query-filters" aria-label="查詢篩選">
+              <label class="wb-select wb-year">
+                <span>年度</span>
+                <select id="yearFilter">
+                  <option value="all">全部年度</option>
+                  <option value="116">116</option>
+                  <option value="115">115</option>
+                  <option value="114">114</option>
+                </select>
+              </label>
+              <label class="wb-select wb-channel">
+                <span>入學管道</span>
+                <select id="channelFilter">
+                  <option value="all">全部管道</option>
+                  <option value="personal_application">個人申請</option>
+                  <option value="tech_application">四技申請（科大）</option>
+                  <option value="star_recommendation">繁星推薦</option>
+                  <option value="exam_distribution">分發入學</option>
+                  <option value="special_selection">特殊選才</option>
+                </select>
+              </label>
+              <label class="wb-select wb-school">
+                <span>學校</span>
+                <select id="schoolFilter">
+                  <option value="all">全部學校</option>
+                </select>
+              </label>
+              <label class="search-field">
+                <span>關鍵字</span>
+                <input id="keywordInput" type="search" placeholder="學校、學系、科目">
+              </label>
+              <button class="ghost-button precision-button" id="openAdvancedFiltersButton" type="button">精準篩選</button>
+            </section>
+            <div class="query-shortcuts" id="workbenchQuickFilters"></div>
+          </div>
+          <div class="advanced-filter-summary" id="advancedFilterSummary"></div>
+        </section>
+
+        <div class="table-shell rec-list">
+          <table aria-label="校系查詢結果">
+            <thead class="sr-only">
+              <tr>
+                <th scope="col">管道</th>
+                <th scope="col">學校 / 校系與條件</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordTableBody"><tr><td colspan="3"><div class="empty-state data-loading" role="status"><span class="loading-dot" aria-hidden="true"></span>招生資料載入中，第一次開啟約需數秒…</div></td></tr></tbody>
+          </table>
+        </div>
+        <button class="compare-tray" id="compareTray" type="button" data-view-jump="compare" hidden>
+          查看清單
+        </button>
+      </section>
+
+      <section class="view-panel workspace-view" id="placementView">
+        <section class="placement-shell">
+          <div class="placement-head placement-head-compact workspace-page-head">
+            <div class="workspace-page-copy">
+              <h2>落點分析</h2>
+           </div>
+            <div class="workbench-actions placement-result-actions" id="placementResultActions" hidden>
+              <div class="result-meta"><strong id="placementResultCount">0</strong><span id="placementResultCountLabel">筆符合</span></div>
+              <button class="text-link-button" id="placementResetFiltersButton" type="button" hidden>重設篩選</button>
+            </div>
+          </div>
+
+          <section class="placement-setup-stage" id="placementSetupStage">
+            <div class="placement-workbench">
+              <section class="placement-score-band" id="placementScoreFields" aria-label="入學管道與成績" hidden>
+                <div class="placement-band-head">
+                  <div class="placement-channel-options" role="group" aria-label="選擇入學管道">
+                    <button type="button" data-placement-channel="star_recommendation" aria-pressed="false">繁星</button>
+                    <button type="button" class="active" data-placement-channel="personal_application" aria-pressed="true">申請</button>
+                    <button type="button" data-placement-channel="exam_distribution" aria-pressed="false">分發</button>
+                  </div>
+                  <span id="placementScoreHint">未填以 0 計算</span>
+                </div>
+                <div class="placement-score-grid">
+                  <label><span>國文</span><input data-placement-score="國文" type="number" inputmode="numeric" min="0" max="15" placeholder="級分"></label>
+                  <label><span>英文</span><input data-placement-score="英文" type="number" inputmode="numeric" min="0" max="15" placeholder="級分"></label>
+                  <label><span>數A</span><input data-placement-score="數A" type="number" inputmode="numeric" min="0" max="15" placeholder="級分"></label>
+                  <label><span>數B</span><input data-placement-score="數B" type="number" inputmode="numeric" min="0" max="15" placeholder="級分"></label>
+                  <label><span>社會</span><input data-placement-score="社會" type="number" inputmode="numeric" min="0" max="15" placeholder="級分"></label>
+                  <label><span>自然</span><input data-placement-score="自然" type="number" inputmode="numeric" min="0" max="15" placeholder="級分"></label>
+                  <label><span>英聽</span><input data-placement-score="英聽" type="text" autocapitalize="characters" autocomplete="off" maxlength="1" pattern="[ABCFabcf]" placeholder="等級"></label>
+                  <label><span>在校%</span><input data-placement-score="在校" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="%"></label>
+                  <label><span>數甲</span><input data-placement-score="數甲" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <label><span>數乙</span><input data-placement-score="數乙" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <label><span>歷史</span><input data-placement-score="歷史" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <label><span>地理</span><input data-placement-score="地理" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <label><span>公民</span><input data-placement-score="公民" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <label><span>物理</span><input data-placement-score="物理" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <label><span>化學</span><input data-placement-score="化學" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <label><span>生物</span><input data-placement-score="生物" type="number" inputmode="numeric" min="0" max="60" placeholder="分科"></label>
+                  <div class="placement-run-slot">
+                    <span aria-hidden="true">分析</span>
+                    <button class="solid-button" id="runPlacementAnalysis" type="button" aria-label="查看分析結果" title="查看分析結果" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
+                  </div>
+                </div>
+              </section>
+
+            </div>
+          </section>
+
+          <section class="placement-result-stage" id="placementResultStage" hidden>
+            <div class="placement-result-criteria">
+              <div class="placement-score-summary-line">
+                <div class="placement-criteria-summary" id="placementCriteriaSummary"></div>
+                <button class="placement-edit-button" id="editPlacementCriteria">修改成績</button>
+              </div>
+            </div>
+            <div class="query-filter-panel">
+              <section class="filter-band placement-result-filters query-filters" aria-label="落點結果篩選">
+                <label class="wb-select wb-year"><span>年度</span><select id="placementYearFilter"></select></label>
+                <label class="wb-select wb-channel"><span>入學管道</span><select id="placementChannelFilter" aria-describedby="placementChannelHint"></select></label>
+                <label class="wb-select wb-school"><span>學校</span><select id="placementSchoolFilter"><option value="all">全部學校</option></select></label>
+                <label class="search-field"><span>關鍵字</span><input id="placementKeywordInput" type="search" placeholder="學校、學系、科目"></label>
+                <button class="ghost-button precision-button" id="placementOpenAdvancedFiltersButton" type="button">精準篩選</button>
+              </section>
+              <span id="placementChannelHint" class="sr-only">切換入學管道後，將回到成績輸入。</span>
+              <div class="query-shortcuts" id="placementQuickFilters"></div>
+            </div>
+            <div class="advanced-filter-summary" id="placementAdvancedFilterSummary"></div>
+            <div class="action-group placement-result-tabs" aria-label="結果狀態">
+              <button class="ghost-button placement-result-tab safe" data-placement-result-tab="safe" title="每個篩選門檻都超過 2 分以上">保底<span class="placement-tab-count" data-placement-tab-count="safe"></span></button>
+              <button class="ghost-button placement-result-tab match" data-placement-result-tab="match" title="剛好達標或只超過 1 分">符合<span class="placement-tab-count" data-placement-tab-count="match"></span></button>
+              <button class="ghost-button placement-result-tab near" data-placement-result-tab="near">接近<span class="placement-tab-count" data-placement-tab-count="near"></span></button>
+              <button class="ghost-button placement-result-tab miss" data-placement-result-tab="miss">未達<span class="placement-tab-count" data-placement-tab-count="miss"></span></button>
+              <button class="ghost-button placement-result-tab missing" data-placement-result-tab="missing">資料不足<span class="placement-tab-count" data-placement-tab-count="missing"></span></button>
+            </div>
+            <section class="placement-results-panel">
+              <div class="placement-results" id="placementResults"></div>
+            </section>
+          </section>
+        </section>
+      </section>
+
+      <section class="view-panel" id="explorerView">
+        <div class="section-head workspace-page-head">
+          <div class="workspace-page-copy">
+            <h2>十八學群</h2>
+         </div>
+          <div class="explorer-head-links">
+            <a class="secondary-button explorer-assessment-entry" id="curiosityBackLink" href="./explore/curiosity/#results" hidden>← 探索結果</a>
+            <a class="secondary-button explorer-assessment-entry" data-curiosity-entry href="./explore/curiosity/">學群探索 →</a>
+          </div>
+        </div>
+        <nav class="explorer-breadcrumb" id="explorerBreadcrumb" aria-label="十八學群路徑" hidden></nav>
+        <div class="explorer-root" id="explorerRoot"></div>
+        <!-- 學類的校系清單：篩選區固定在頁面上，輸入關鍵字時只重畫結果，游標不會跳掉。 -->
+        <div class="explorer-department-stage" id="explorerDepartmentStage" hidden>
+          <div class="explorer-detail-head workspace-page-head">
+            <div class="explorer-detail-copy">
+              <h3 id="explorerListTitle"></h3>
+              <!-- 學類頁的「N 個校系」是學群資料整理的校系數；這裡說明目前管道、年度實際有幾筆招生資料。 -->
+              <p class="explorer-list-scope" id="explorerListScope"></p>
+            </div>
+            <div class="workbench-actions explorer-list-actions">
+              <div class="result-meta"><strong id="explorerResultCount">0</strong><span>筆符合</span></div>
+              <button class="text-link-button" id="explorerResetFiltersButton" type="button" hidden>重設篩選</button>
+              <button class="ghost-button" id="applyGroupToSearchButton" type="button">到校系查詢</button>
+            </div>
+          </div>
+          <div class="query-filter-panel">
+            <section class="filter-band query-filters explorer-query-filters" aria-label="學類校系篩選">
+              <label class="wb-select wb-year"><span>年度</span><select id="explorerYearFilter"></select></label>
+              <label class="wb-select wb-channel"><span>入學管道</span><select id="explorerChannelFilter"></select></label>
+              <label class="wb-select wb-school"><span>學校</span><select id="explorerSchoolFilter"><option value="all">全部學校</option></select></label>
+              <label class="search-field"><span>關鍵字</span><input id="explorerKeywordInput" type="search" placeholder="學校、學系、科目"></label>
+              <button class="ghost-button precision-button explorer-open-only" id="explorerOpenOnlyButton" type="button" aria-pressed="false" hidden>只看報名中</button>
+            </section>
+            <div class="query-shortcuts" id="explorerQuickFilters"></div>
+          </div>
+          <div id="explorerResults"></div>
+        </div>
+      </section>
+
+      <section class="view-panel workspace-view" id="compareView">
+        <div class="section-head workspace-page-head">
+          <div class="workspace-page-copy">
+            <h2>追蹤清單</h2>
+         </div>
+          <div class="workbench-actions" id="compareHeadActions" hidden>
+            <div class="result-meta"><strong id="compareCount">0</strong><span>筆追蹤</span></div>
+          </div>
+        </div>
+        <div class="query-filter-panel compare-filter-panel" id="compareTools" hidden>
+          <section class="compare-filters filter-band" aria-label="追蹤清單篩選">
+            <label><span>年度</span><select id="compareYearFilter"><option value="all">全部年度</option></select></label>
+            <label><span>入學管道</span><select id="compareChannelFilter">
+              <option value="all">全部管道</option>
+              <option value="personal_application">個人申請</option>
+              <option value="tech_application">四技申請</option>
+              <option value="star_recommendation">繁星推薦</option>
+              <option value="exam_distribution">分發入學</option>
+              <option value="special_selection">特殊選才</option>
+            </select></label>
+            <button class="ghost-button compare-clear-button" id="clearCompareButton" type="button">清空清單</button>
+          </section>
+        </div>
+        <div class="compare-grid" id="compareGrid"></div>
+        <p id="compareStorageStatus" class="compare-storage-status" role="status"></p>
+      </section>
+
+      <section class="view-panel" id="sourcesView">
+        <div class="section-head">
+          <div>
+            <h2>資料來源與狀態</h2>
+          </div>
+        </div>
+        <div class="source-list" id="sourceList"></div>
+      </section>
+    </main>
+  <template id="queryShortcutsTemplate">
+    <div class="placement-school-scope" aria-label="學校快速篩選">
+      <div class="placement-chip-row">
+        <span class="placement-popular-label">學校</span>
+        <button type="button" class="placement-chip" data-placement-school-scope="public">公立</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="private">私立</button>
+        <button type="button" class="placement-chip top-school" data-placement-school-scope="top">頂大</button>
+        <button type="button" class="school-detail-toggle" data-school-detail-toggle aria-expanded="false">細項</button>
+        <span class="placement-popular-label region-inline-label">地區</span>
+        <button type="button" class="placement-chip" data-placement-region="taipei">雙北</button>
+        <button type="button" class="placement-chip" data-placement-region="taoyuan">桃竹苗</button>
+        <button type="button" class="placement-chip" data-placement-region="taichung">中彰投</button>
+        <button type="button" class="placement-chip" data-placement-region="chiayi">雲嘉南</button>
+        <button type="button" class="placement-chip" data-placement-region="east">宜花東</button>
+        <button type="button" class="placement-chip" data-placement-region="kaoping">高屏</button>
+        <button type="button" class="placement-chip" data-placement-region="islands">離島</button>
+      </div>
+      <!-- 細項：個別學校與學校類型，平常收起；有選取時自動展開。 -->
+      <div class="placement-chip-row school-detail-row" data-school-detail hidden>
+        <span class="placement-popular-label" aria-hidden="true"></span>
+        <button type="button" class="placement-chip" data-placement-school-scope="ntu">台大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="nthu">清大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="nycu">交大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="ncku">成大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="nccu">政大</button>
+        <span class="placement-chip-sep" aria-hidden="true"></span>
+        <button type="button" class="placement-chip" data-placement-school-scope="ntnu" title="國立臺灣師範大學">師大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="ntpu">北大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="central" title="中央、中興、中山、中正">中字輩</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="scu">東吳</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="fju" title="輔仁大學">輔大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="ntust" title="國立臺灣科技大學">台科</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="ntut" title="國立臺北科技大學">北科</button>
+        <span class="placement-chip-sep" aria-hidden="true"></span>
+        <button type="button" class="placement-chip" data-placement-school-scope="medical" title="北醫、中山醫、中國醫、高醫、馬偕醫、國防醫">醫大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="teacher" title="彰師、高師與教育大學（不含臺師大）">師範</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="tech" title="四技申請的科技大學與技術學院">科大</button>
+        <button type="button" class="placement-chip" data-placement-school-scope="military" title="國防大學、國防醫學大學">軍校</button>
+        <button type="button" class="placement-chip query-dual-degree" data-query-dual-degree aria-pressed="false" title="海外雙聯／雙學士招生學程">雙聯</button>
+      </div>
+    </div>
+    <!-- 學類分頁一次只顯示一排；分頁上的小點表示該分頁有已選的學類。按鈕的比對規則見 app.js 的 quickButtonRule。 -->
+    <div class="placement-popular-categories hot-tab-row" role="tablist" aria-label="學類分類">
+      <span class="placement-popular-label placement-hot-label">熱門</span>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="electrical-cs" aria-selected="true">電資</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="engineering" aria-selected="false">工程</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="science" aria-selected="false">數理</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="medicine" aria-selected="false">醫藥</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="medical-tech" aria-selected="false">醫技</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="life-science" aria-selected="false">生科</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="business" aria-selected="false">商管</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="law-politics" aria-selected="false">法政</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="social" aria-selected="false">社會心理</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="education" aria-selected="false">教育</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="humanities" aria-selected="false">文史哲</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="communication" aria-selected="false">傳播</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="arts" aria-selected="false">藝術設計</button>
+      <button type="button" class="hot-tab" role="tab" data-hot-tab="undeclared" aria-selected="false">不分系</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="electrical-cs" aria-label="電資">
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="電機工程學類" data-category-event="electrical" aria-pressed="false" title="電機工程，含通訊、電信">電機</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="電子工程學類" data-category-event="electronics" aria-pressed="false" title="電子工程，含半導體、晶片設計">電子</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="光電工程學類" data-category-event="photonics" aria-pressed="false" title="光電工程，含物理系、材料系的光電組">光電</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊工程學類" data-category-event="computer-science" aria-pressed="false" title="資訊工程、資訊科學，含人工智慧（AI）">資工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理（商管分頁也有這顆）">資管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="APCS" data-category-event="apcs" aria-pressed="false" title="APCS 組，或篩選、檢定有採計 APCS 的校系">APCS</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="engineering" aria-label="工程" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="機械工程學類" data-category-event="mechanical" aria-pressed="false" title="機械工程，含機電、車輛">機械</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="化學工程學類" data-category-event="chemical-engineering" aria-pressed="false" title="化學工程（化工、化材）">化工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="材料工程學類" data-category-event="materials" aria-pressed="false" title="材料科學與工程">材料</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="土木工程學類" data-category-event="civil" aria-pressed="false" title="土木工程，含營建">土木</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="航空工程學類" data-category-event="aerospace" aria-pressed="false" title="航空太空工程">航太</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="航運造船" data-category-event="marine-engineering" aria-pressed="false" title="造船、船舶、航海、輪機、海洋工程">航運</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="水利工程學類" data-category-event="hydraulic" aria-pressed="false" title="水利工程，含水土保持、水資源">水利</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="能源" data-category-event="energy" aria-pressed="false" title="能源、綠能、冷凍空調，含核工（工程與系統科學、原子科學）與資源工程">能源</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="環境工程學類" data-category-event="environmental-engineering" aria-pressed="false" title="環境工程">環境工程</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="工業管理學類" data-category-event="industrial-engineering" aria-pressed="false" title="工業工程與管理">工業工程</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="science" aria-label="數理" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="數學學類" data-category-event="mathematics" aria-pressed="false" title="數學、應用數學">數學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="物理學類" data-category-event="physics" aria-pressed="false" title="物理、應用物理">物理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="化學" data-category-event="chemistry" aria-pressed="false" title="化學、應用化學（不含化學工程）">化學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="統計" data-category-event="statistics" aria-pressed="false" title="統計、資料科學、數據科學">統計</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="地球科學學類" data-category-event="earth-science" aria-pressed="false" title="地球科學、大氣、海洋、地質，加上地理">地科地理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="財經理組" data-category-event="quant-finance" aria-pressed="false" title="財金、經濟、精算、管理科學中，採計數A或數甲、不採計社會的招生組別">財經（理組）</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="medicine" aria-label="醫藥" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="醫學學類" data-category-event="medicine" aria-pressed="false" title="醫學系（西醫）">醫學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="中醫" data-category-event="chinese-medicine" aria-pressed="false" title="中醫學系">中醫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="牙醫學類" data-category-event="dentistry" aria-pressed="false" title="牙醫學系">牙醫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="藥學學類" data-category-event="pharmacy" aria-pressed="false" title="藥學系">藥學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="獸醫學類" data-category-event="veterinary" aria-pressed="false" title="獸醫學系">獸醫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="護理學類" data-category-event="nursing" aria-pressed="false" title="護理，含長期照護、高齡健康照護">護理長照</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="medical-tech" aria-label="醫技" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="物理治療學類" data-category-event="physical-therapy" aria-pressed="false" title="物理治療">物理治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="職能治療學類" data-category-event="occupational-therapy" aria-pressed="false" title="職能治療">職能治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="語療聽力學類" data-category-event="speech-hearing" aria-pressed="false" title="語言治療，含聽力">語言治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="呼吸治療" data-category-event="respiratory-therapy" aria-pressed="false" title="呼吸治療">呼吸治療</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="醫學檢驗學類" data-category-event="medical-technology" aria-pressed="false" title="醫學檢驗（醫技）">醫檢</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="影像放射學類" data-category-event="radiology" aria-pressed="false" title="醫學影像暨放射科學">放射</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="視光" data-category-event="optometry" aria-pressed="false" title="視光學系">視光</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="食品營養學類" data-category-event="nutrition" aria-pressed="false" title="營養、保健營養">營養</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="公共衛生" data-category-event="public-health" aria-pressed="false" title="公共衛生，含職業安全衛生、消防、衛生福利">公衛職安</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="醫務管理學類" data-category-event="health-administration" aria-pressed="false" title="醫務管理、健康產業管理（商管分頁也有這顆）">醫務管理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="化妝品" data-category-event="cosmetics" aria-pressed="false" title="化妝品、化粧品科學、美容美髮">化妝品</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="生醫工程學類" data-category-event="biomedical-engineering" aria-pressed="false" title="生物醫學工程、醫學工程">醫學工程</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="life-science" aria-label="生科" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="生命科學學類" data-category-event="life-science" aria-pressed="false" title="生命科學、生物科學">生命科學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="生物科技學類" data-category-event="biotech" aria-pressed="false" title="生物科技">生物科技</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="食品生技學類" data-category-event="food-science" aria-pressed="false" title="食品科學，含水產養殖、漁業">食品</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="動物科學學類" data-category-event="animal-science" aria-pressed="false" title="動物科學、昆蟲">動物昆蟲</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="農藝學類" data-category-event="agronomy" aria-pressed="false" title="農藝、園藝">農藝園藝</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="植物病理" data-category-event="plant-pathology" aria-pressed="false" title="植物病理、植物醫學">植物病理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="森林學類" data-category-event="forestry" aria-pressed="false" title="森林、景觀、生態、自然與環境資源">森林生態</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="business" aria-label="商管" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="企業管理學類" data-category-event="business" aria-pressed="false" title="企業管理、工商管理、經營管理">企管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理（電資分頁也有這顆）">資管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="財務金融學類" data-category-event="finance" aria-pressed="false" title="財務金融、經濟">財經</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="會計學類" data-category-event="accounting" aria-pressed="false" title="會計">會計</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="國際企業學類" data-category-event="international-business" aria-pressed="false" title="國際企業、國際經營與貿易">國企</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="行銷經營學類" data-category-event="marketing" aria-pressed="false" title="行銷">行銷</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="觀光事業學類" data-category-event="hospitality" aria-pressed="false" title="觀光、餐旅、休閒、遊憩、運動管理">觀光休閒</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="醫務管理學類" data-category-event="health-administration" aria-pressed="false" title="醫務管理、健康產業管理（醫技分頁也有這顆）">醫務管理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="運輸物流學類" data-category-event="logistics" aria-pressed="false" title="運輸、物流、交通管理、航運管理">運輸物流</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="保險財稅" data-category-event="insurance-tax" aria-pressed="false" title="風險管理與保險、財政、財稅、稅務">保險財稅</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="law-politics" aria-label="法政" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="法律學類" data-category-event="law" aria-pressed="false" title="法律、財經法律">法律</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="政治學類" data-category-event="politics" aria-pressed="false" title="政治，含東亞學系">政治</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="外交" data-category-event="diplomacy" aria-pressed="false" title="外交、國際事務">外交</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="公共行政" data-category-event="public-administration" aria-pressed="false" title="公共行政、行政管理、公共事務">公行</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="地政" data-category-event="land-economics" aria-pressed="false" title="地政、土地管理、不動產">地政</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="犯罪防治" data-category-event="criminology" aria-pressed="false" title="犯罪防治">犯罪防治</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="social" aria-label="社會心理" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="心理學類" data-category-event="psychology" aria-pressed="false" title="心理、輔導與諮商">心理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="社會工作學類" data-category-event="social-work" aria-pressed="false" title="社會工作">社工</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="社會學" data-category-event="sociology" aria-pressed="false" title="社會學系">社會</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="兒家" data-category-event="child-family" aria-pressed="false" title="兒童與家庭、兒少福利">兒家</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="宗教" data-category-event="religion" aria-pressed="false" title="宗教學、佛教、天主教，含生死學">宗教</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="民族" data-category-event="ethnology" aria-pressed="false" title="民族學、人類學、原住民族">民族</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="education" aria-label="教育" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="教育學類" data-category-event="education" aria-pressed="false" title="系名含「教育」的校系，含社會教育、成人教育、數位學習、各學科教育">教育</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="特殊教育" data-category-event="special-education" aria-pressed="false" title="特殊教育">特教</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="幼兒教育" data-category-event="early-childhood" aria-pressed="false" title="幼兒教育、幼教">幼教</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="體育學類" data-category-event="physical-education" aria-pressed="false" title="體育、運動科學、運動健康、運動保健、運動醫學">體育運動</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="華語" data-category-event="chinese-teaching" aria-pressed="false" title="華語文教學、應用華語">華語教學</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="humanities" aria-label="文史哲" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="中文" data-category-event="chinese" aria-pressed="false" title="中國文學、中國語文">中文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="英語文學類" data-category-event="english" aria-pressed="false" title="英文、英語、外國語文、應用外語、翻譯">英文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="日語文學類" data-category-event="japanese" aria-pressed="false" title="日文、日語">日文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="韓文" data-category-event="korean" aria-pressed="false" title="韓國語文">韓文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="歐語" data-category-event="european-languages" aria-pressed="false" title="法、德、西班牙、義大利、俄、斯拉夫語文">歐語</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="東南亞" data-category-event="southeast-asian" aria-pressed="false" title="東南亞語文（越南、泰國、印尼）">東南亞</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="歷史學類" data-category-event="history" aria-pressed="false" title="歷史">歷史</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="哲學學類" data-category-event="philosophy" aria-pressed="false" title="哲學">哲學</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="台文" data-category-event="taiwanese" aria-pressed="false" title="台灣語文、台灣文學，含客家">台文</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="圖資" data-category-event="library-science" aria-pressed="false" title="圖書資訊">圖資</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="communication" aria-label="傳播" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="新聞學類" data-category-event="journalism" aria-pressed="false" title="新聞">新聞</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="廣告公關學類" data-category-event="advertising" aria-pressed="false" title="廣告、公共關係">廣告</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="廣電電影學類" data-category-event="film" aria-pressed="false" title="電影、廣播電視、影音">電影</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="數位媒體" data-category-event="digital-media" aria-pressed="false" title="數位媒體、新媒體、資訊傳播、數位內容">數位媒體</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="大眾傳播學類" data-category-event="communication" aria-pressed="false" title="大眾傳播、傳播學系">大眾傳播</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="文創" data-category-event="cultural-creative" aria-pressed="false" title="文化創意產業">文創</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="arts" aria-label="藝術設計" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="美術學類" data-category-event="fine-arts" aria-pressed="false" title="美術、繪畫、書畫">美術</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="音樂學類" data-category-event="music" aria-pressed="false" title="音樂，含國樂">音樂</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="表演藝術學類" data-category-event="drama" aria-pressed="false" title="戲劇、劇場、表演藝術，含舞蹈">戲劇</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="建築學類" data-category-event="architecture" aria-pressed="false" title="建築">建築</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="都市計畫學類" data-category-event="urban-planning" aria-pressed="false" title="都市計畫、都市設計">都市計畫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="空間設計學類" data-category-event="interior-design" aria-pressed="false" title="室內設計、空間設計">室內設計</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="工業設計學類" data-category-event="industrial-design" aria-pressed="false" title="工業設計、產品設計、工藝">工設工藝</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="商業設計學類" data-category-event="visual-communication" aria-pressed="false" title="視覺傳達、商業設計、圖文傳播、藝術與設計">視覺傳達</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="動畫" data-category-event="animation" aria-pressed="false" title="動畫、遊戲美術、視覺特效">動畫</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="服裝設計學類" data-category-event="fashion" aria-pressed="false" title="服裝、服飾、時尚、織品">服裝</button>
+    </div>
+    <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="undeclared" aria-label="不分系" hidden>
+      <span class="placement-popular-label" aria-hidden="true"></span>
+      <button type="button" class="placement-chip" data-placement-popular-category="全校不分系" data-category-event="undeclared-school" aria-pressed="false" title="全校不分系、大一大二不分系、書院、博雅等：入學後可在全校選系">全校</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="學院不分系" data-category-event="undeclared-college" aria-pressed="false" title="理學院學士班、工學院學士班、學院大一不分系等：入學後在該學院內選系">學院</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="跨系招生組" data-category-event="undeclared-cross" aria-pressed="false" title="臺大希望組、成大成星、中央向日葵等跨系招生組：入學後在組內幾個系中選系">希望</button>
+    </div>
+  </template>
+    <footer class="site-foot">
+      <div class="site-foot-inner">
+        <div>
+          <strong>YUHSIN 祐馨升學網</strong>
+          <span>內容與題庫 © 2026 李祐馨，版權所有</span>
+        </div>
+        <div id="footContact" hidden>
+          <a id="footEmail" hidden></a>
+          <a id="footLine" target="_blank" rel="noopener noreferrer" hidden>LINE 官方帳號</a>
+        </div>
+        <div>
+          <span>資料狀態：<span id="sideRecordCount">載入中</span></span>
+          <span title="累計造訪數，同一人不同時段造訪可能重複計入。">瀏覽人數：<span id="siteVisitorCount" aria-live="polite">尚未啟用</span></span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <aside class="detail-drawer" id="detailDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-title">
+        <p class="eyebrow" id="detailMeta">校系詳情</p>
+        <h2 id="detailTitle">--</h2>
+      </div>
+      <div class="detail-nav" id="detailNav" hidden>
+        <button class="icon-button" type="button" id="detailPrevButton" aria-label="上一筆" title="上一筆（←）">‹</button>
+        <span class="detail-nav-pos" id="detailNavPos" aria-live="polite"></span>
+        <button class="icon-button" type="button" id="detailNextButton" aria-label="下一筆" title="下一筆（→）">›</button>
+      </div>
+      <button class="solid-button detail-compare-button" id="detailCompareButton" data-drawer-compare>加入追蹤</button>
+      <button class="icon-button detail-close" id="closeDrawerButton" aria-label="關閉">×</button>
+    </div>
+    <div class="drawer-body" id="detailBody"></div>
+    <div class="drawer-foot" id="detailFoot">
+      <a class="ghost-button detail-foot-link" id="detailOfficialLink" href="#" target="_blank" rel="noopener" hidden>官方簡章</a>
+      <button class="solid-button detail-compare-button" type="button" data-drawer-compare>加入追蹤</button>
+    </div>
+  </aside>
+
+  <aside class="advanced-filter-drawer" id="advancedFilterDrawer" aria-hidden="true">
+    <div class="drawer-head advanced-drawer-head">
+      <div>
+        <p class="eyebrow">Precision Filter</p>
+        <h2>精準篩選</h2>
+      </div>
+      <button class="icon-button" id="closeAdvancedFiltersButton" aria-label="關閉">×</button>
+    </div>
+    <div class="advanced-filter-body" id="advancedFilterBody"></div>
+  </aside>
+
+  <dialog class="support-dialog" id="supportDialog" aria-labelledby="supportTitle" aria-describedby="supportIntro">
+    <div class="support-dialog-top">
+      <span class="support-eyebrow">YUHSIN · 祐馨升學網</span>
+      <form method="dialog"><button class="support-close" type="submit" aria-label="關閉支持作者視窗" autofocus>×</button></form>
+    </div>
+    <div class="support-content">
+      <div class="support-heading">
+        <span class="support-heart" aria-hidden="true">♡</span>
+        <h2 id="supportTitle">讓升學路上少一點迷惘</h2>
+      </div>
+      <p class="support-intro" id="supportIntro">我是一位中學公民科教師，自學程式設計，希望透過這個網站，陪學生把升學的選擇看得更清楚。你的支持，讓這份課堂外的陪伴持續下去。</p>
+      <div class="support-purpose">
+        <p><strong>每一份支持，都用在這裡</strong></p>
+        <ul><li>招生資料整理與更新</li><li>查詢工具改善與網站維護</li></ul>
+      </div>
+      <div class="support-payment">
+        <div class="support-actions">
+          <a class="support-pay-button support-booking-button" id="supportBookingLink" hidden>錯誤回報</a>
+          <button class="support-pay-button support-booking-button" id="supportBookingPending" type="button" disabled>錯誤回報</button>
+        <button class="support-pay-button" id="supportPaymentPending" type="button" disabled title="尚未開放贊助">贊助</button>
+        <a class="support-pay-button" id="supportPaymentLink" target="_blank" rel="noopener noreferrer" hidden>贊助 <span aria-hidden="true">↗</span><span class="support-sr-only">（在新分頁開啟付款平台）</span></a>
+        </div>
+        <p class="support-payment-note" id="supportPendingNote">贊助功能尚未開放。</p>
+        <p class="support-payment-note" id="supportPaymentNote" hidden>單次自由贊助，金額於付款平台填寫。付款、交易紀錄及相關聯絡方式請於平台確認。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./student-auth-config.js?v=20261029-auth1"></script>
+  <script src="./student-supabase.js?v=20261123-school"></script>
+<script src="./student-auth.js?v=20261125-fullname"></script>
+<script src="./student-records.js?v=20261029-records1"></script>
+  <script src="./contact-config.js?v=20261023-tweak"></script>
+  <script src="./usage-config.js?v=usage-20261027-counter-v2"></script>
+  <script src="./usage.js?v=usage-20261027-counter-v2"></script>
+  <script src="./support-config.js?v=20261015"></script>
+  <script src="./support.js?v=20261029-contact"></script>
+  <script src="./admission-rules.js?v=20261211-116-rules"></script>
+  <script src="./admission-catalog.js?v=20261105-school-merge"></script>
+  <script src="./explorer-link.js?v=20261023-intros"></script>
+  <script src="./group-introductions.js?v=20261023-intros"></script>
+  <script src="./app.js?v=20261211-116-rules"></script>
+  <script src="./back-to-top.js?v=20261030-2"></script>
+</body>
+</html>

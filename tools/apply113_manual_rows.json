@@ -1,0 +1,438 @@
+[
+  {
+    "programCode": "001012",
+    "schoolName": "國立臺灣大學",
+    "departmentName": "中國文學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "社會"
+        ],
+        "score": "12"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "10"
+      },
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "15"
+      }
+    ],
+    "note": "核對 113 年官方篩選表的學校轉載。"
+  },
+  {
+    "programCode": "001022",
+    "schoolName": "國立臺灣大學",
+    "departmentName": "外國語文學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "15"
+      }
+    ],
+    "note": "核對 113 年官方篩選表的學校轉載。"
+  },
+  {
+    "programCode": "001032",
+    "schoolName": "國立臺灣大學",
+    "departmentName": "歷史學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "13"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "13"
+      },
+      {
+        "subjects": [
+          "社會"
+        ],
+        "score": "15"
+      }
+    ],
+    "note": "核對 113 年官方篩選表的學校轉載。"
+  },
+  {
+    "programCode": "001042",
+    "schoolName": "國立臺灣大學",
+    "departmentName": "哲學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "12"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "14"
+      }
+    ],
+    "note": "核對 113 年官方篩選表的學校轉載。"
+  },
+  {
+    "programCode": "001052",
+    "schoolName": "國立臺灣大學",
+    "departmentName": "人類學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "14"
+      },
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B",
+          "社會"
+        ],
+        "score": "53"
+      }
+    ],
+    "note": "核對 113 年官方篩選表的學校轉載。"
+  },
+  {
+    "programCode": "001062",
+    "schoolName": "國立臺灣大學",
+    "departmentName": "圖書資訊學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "40"
+      },
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "14"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "14"
+      }
+    ],
+    "note": "核對 113 年官方篩選表的學校轉載。"
+  },
+  {
+    "programCode": "001072",
+    "schoolName": "國立臺灣大學",
+    "departmentName": "日本語文學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B",
+          "社會"
+        ],
+        "score": "51"
+      },
+      {
+        "subjects": [
+          "社會"
+        ],
+        "score": "14"
+      },
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "27"
+      }
+    ],
+    "note": "核對 113 年官方篩選表的學校轉載。"
+  },
+  {
+    "programCode": "020102",
+    "schoolName": "輔仁大學",
+    "departmentName": "圖書資訊學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "20"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "020462",
+    "schoolName": "輔仁大學",
+    "departmentName": "餐旅管理學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "6"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "020502",
+    "schoolName": "輔仁大學",
+    "departmentName": "營養科學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "7"
+      },
+      {
+        "subjects": [
+          "自然"
+        ],
+        "score": "11"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "020642",
+    "schoolName": "輔仁大學",
+    "departmentName": "心理學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B"
+        ],
+        "score": "32"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "034442",
+    "schoolName": "國立東華大學",
+    "departmentName": "族群關係與文化學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "24"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "050082",
+    "schoolName": "實踐大學",
+    "departmentName": "餐飲管理學系餐旅組(臺北校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "17"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "050142",
+    "schoolName": "實踐大學",
+    "departmentName": "媒體傳達設計學系創意媒體設計組(臺北校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "數B"
+        ],
+        "score": "25"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "050162",
+    "schoolName": "實踐大學",
+    "departmentName": "建築設計學系人文藝術組(臺北校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文",
+          "社會"
+        ],
+        "score": "28"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "050492",
+    "schoolName": "實踐大學",
+    "departmentName": "國際企業管理學系德國商務與投資組(高雄校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "3"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "050762",
+    "schoolName": "實踐大學",
+    "departmentName": "應用日文學系實習組(高雄校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "8"
+      }
+    ],
+    "note": "核對跨年資料的 113 年欄，按當年篩選順序填寫。"
+  },
+  {
+    "programCode": "002312",
+    "schoolName": "國立臺灣師範大學",
+    "departmentName": "資訊工程學系(APCS組)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "10"
+      },
+      {
+        "subjects": [
+          "數A"
+        ],
+        "score": "11"
+      },
+      {
+        "subjects": [
+          "APCS識讀",
+          "APCS實作"
+        ],
+        "score": "7"
+      }
+    ],
+    "note": "圖檔「檢定、倍率篩選APCS校系」區塊（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "020092",
+    "schoolName": "輔仁大學",
+    "departmentName": "廣告傳播學系",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "數B"
+        ],
+        "score": "21"
+      },
+      {
+        "subjects": [
+          "英文"
+        ],
+        "score": "9"
+      }
+    ],
+    "note": "（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "020682",
+    "schoolName": "輔仁大學",
+    "departmentName": "音樂學系爵士音樂組",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文",
+          "英文"
+        ],
+        "score": "14"
+      }
+    ],
+    "note": "（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "050782",
+    "schoolName": "實踐大學",
+    "departmentName": "服飾設計與經營學系藝術創作設計組(高雄校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "2"
+      }
+    ],
+    "note": "圖檔「美術校系」區塊（Claude 看 113 官方篩選結果圖檔判讀）"
+  },
+  {
+    "programCode": "050792",
+    "schoolName": "實踐大學",
+    "departmentName": "時尚設計學系視覺影像設計組(高雄校區)",
+    "officialBlank": false,
+    "sieveItems": [
+      {
+        "subjects": [
+          "國文"
+        ],
+        "score": "3"
+      }
+    ],
+    "note": "圖檔「美術校系」區塊（Claude 看 113 官方篩選結果圖檔判讀）"
+  }
+]
