@@ -11,7 +11,7 @@ const tools = {};
 const state = { records, compare: [], compareFilters: { year: 'all', channel: 'all' } };
 let alerts = 0;
 let tableRenders = 0;
-const context = { REGISTRATION_CLOSING_DAYS: 3, specialRegistrationBadgeHtml: () => '', trackEvent() {}, trackRecordGroups() {}, countUsage() {}, programUsageKey: (r) => `${r.schoolName}|${r.departmentName}`, state, els: { compareGrid: grid, compareYearFilter: {}, compareChannelFilter: {} }, fmt: new Intl.NumberFormat('zh-Hant-TW'),
+const context = { REGISTRATION_CLOSING_DAYS: 3, specialRegistrationBadgeHtml: () => '', trackEvent() {}, trackRecordGroups() {}, countUsage() {}, olderYearsPending: () => false, passLoginGate: () => true, programUsageKey: (r) => `${r.schoolName}|${r.departmentName}`, state, els: { compareGrid: grid, compareYearFilter: {}, compareChannelFilter: {} }, fmt: new Intl.NumberFormat('zh-Hant-TW'),
   accountRecords:null,renderCompareImport(){},
   COMPARE_STORAGE_KEY: 'admitpath-tw:compare:v1',
   document: { getElementById: id => id === 'compareTools' ? tools : id === 'clearCompareButton' ? clear : null }, window: { alert: () => alerts++, localStorage: { setItem() {} } },

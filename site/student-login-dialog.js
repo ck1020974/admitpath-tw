@@ -22,6 +22,7 @@
           <button class="student-dialog-alt" type="button" data-view="register">註冊</button>
         </div>
         <button class="student-dialog-guest" type="button" hidden>訪客使用</button>
+        <p class="student-dialog-hint student-dialog-guest-hint" hidden>登入後追蹤清單會存在帳號裡，換電腦也看得到；訪客的清單只存在這個瀏覽器。</p>
       </form>
     </section>
     <section class="student-dialog-register" hidden>
@@ -281,6 +282,7 @@
     register.hidden = Boolean(student || teacher) || view !== "register";
     account.hidden = !(student || teacher);
     guest.hidden = !auth.entryPending;
+    query(".student-dialog-guest-hint").hidden = !auth.entryPending;
     const teacherLink = query(".student-dialog-teacher");
     teacherLink.hidden = !teacher;
     teacherLink.href = teacherUrl.href;

@@ -90,21 +90,31 @@ async function main() {
   toggle(s, 2);
   assert.match(s.status(), /已自動儲存/);
 
-  // Exercise the real init ordering: restore after data loads, before table rendering.
+  // Exercise the real init ordering: the list is restored only after the older years finish loading,
+  // so saved 114 programs are not dropped; clicks made before that are queued, not lost.
   s = session();
   s.run(`
     state.records = [];
     bindElements = () => {};
     mountQueryShortcuts = () => {};
     bindEvents = () => {};
-    loadData = async () => { state.records = __records; };
+    let releaseOlder;
+    loadData = async () => { state.records = __records.slice(0, 2); state.loadedYears = new Set(); };
+    loadOlderYears = () => new Promise(resolve => { releaseOlder = () => { state.records = __records; state.olderYears = 'ready'; resolve(); }; });
+    globalThis.__releaseOlder = () => releaseOlder();
     hydrateSchoolFilter = () => {};
     hydratePlacementFilters = () => {};
-    applyFilters = () => { if (state.compare[0] !== __records[2]) throw new Error('Selection not restored before rendering'); };
-    renderPlacementAnalysis = renderExplorer = renderQualityReport = renderSources = () => {};
+    applyFilters = () => {};
+    refreshAfterOlderYears = () => {};
+    renderPlacementAnalysis = renderExplorer = renderQualityReport = () => {};
   `);
   await s.run('init()');
-  assert.deepEqual(s.ids(), [records[2].id]);
+  assert.deepEqual(s.ids(), [], 'not restored before the older years arrive');
+  s.run(`toggleCompare(__records[1].id)`);
+  assert.deepEqual(s.ids(), [], 'early click is queued, saved list untouched');
+  s.run('__releaseOlder()');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(s.ids(), [records[2].id, records[1].id]);
   console.log('Compare storage: fresh-session restore, order, current records, remove, clear, missing IDs, deduplication, 100-limit, invalid data, storage failures, recovery and init ordering passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

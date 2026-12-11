@@ -1204,9 +1204,11 @@ async function init() {
     return;
   }
   state.dataStatus = "ready";
-  await accountRecords?.ready;
-  await restoreCompare();
-  renderCompare();
+  // 追蹤清單要等全部年度到齊才還原，否則較舊年度的校系會被當成「已不存在」而從清單移除。
+  state.compareReady = false;
+  const olderYears = loadOlderYears().catch(error => console.error(error));
+  const route = parseRoute(window.location?.hash);
+  if (routeNeedsOlderYears(route)) await olderYears;
   hydrateSchoolFilter();
   hydratePlacementFilters();
   if (state.pendingHomeEntry) {
@@ -1217,13 +1219,26 @@ async function init() {
     try { activateHomeEntry(entry); } finally { state.applyingRoute = false; }
     syncUrl();
   } else {
-    applyRoute(parseRoute(window.location?.hash));
+    applyRoute(route);
   }
   applyFilters();
   renderPlacementAnalysis();
   renderExplorer();
   renderQualityReport();
-  renderSources();
+  olderYears.then(async () => {
+    // 網路不穩時再試兩次，盡量讓追蹤清單在資料完整時才還原。
+    for (let attempt = 0; state.olderYears !== "ready" && attempt < 2; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      await loadOlderYears().catch(error => console.error(error));
+    }
+    await accountRecords?.ready;
+    await restoreCompare();
+    state.compareReady = true;
+    renderCompare();
+    syncCompareButtons();
+    if (state.olderYears === "ready") refreshAfterOlderYears();
+    state.pendingCompareToggles?.splice(0).forEach(id => toggleCompare(id));
+  });
   const explorerLink = window.ExplorerLink?.parse(window.location.search, [...new Set(state.groups.map(row => row.groupName))]);
   if (explorerLink) {
     const categoryInGroup = explorerLink.category && state.groups.some((row) => row.groupName === explorerLink.group && row.categoryName === explorerLink.category);
@@ -1241,7 +1256,7 @@ async function init() {
 
 // 首次載入資料期間或載入失敗時，列表與落點結果顯示狀態，而不是「0 筆符合」。
 function dataPending() {
-  return state.dataStatus === "loading" || state.dataStatus === "error";
+  return state.dataStatus === "loading" || state.dataStatus === "error" || olderYearsPending();
 }
 
 function loadStatusHtml() {
@@ -1278,7 +1293,6 @@ function bindElements() {
     "compareGrid",
     "compareYearFilter",
     "compareChannelFilter",
-    "sourceList",
     "qualityReportRoot",
     "detailDrawer",
     "detailMeta",
@@ -1332,8 +1346,6 @@ function bindEvents() {
   document.querySelectorAll("[data-curiosity-entry]").forEach((link) => {
     link.addEventListener("click", (event) => {
       trackEvent("home-entry/curiosity", "前往學群探索");
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      if (!passLoginGate(() => { window.YuhsinStudentAuth.carryGuestEntry(); window.location.href = link.href; })) event.preventDefault();
     });
   });
   setupContactLinks();
@@ -1475,10 +1487,6 @@ function activateHomeEntry(entry) {
     setView("compare");
     return;
   }
-  if (entry === "sources-view") {
-    setView("sources");
-    return;
-  }
   if (entry === "quality-review") {
     setView("quality");
     return;
@@ -1524,37 +1532,108 @@ function activateHomeEntry(entry) {
   applyFilters();
 }
 
+// 首頁先載入最近兩個年度（目前 115、116），較舊的年度（114）在背景接著載入，讓第一次開啟更快。
+const SPECIAL_ADMISSION_YEARS = [116, 115, 114];
+
 async function loadData() {
-  const [records, results, groups, manifest, gsatStandards, categoryInsights, categoryRepresentatives, qualityReport] = await Promise.all([
-    fetchRecords(),
+  const [records, results, groups, gsatStandards, categoryInsights, categoryRepresentatives] = await Promise.all([
+    fetchRecords("recent"),
     fetchJson("./data/distribution_results.json"),
     fetchJson(`./data/group_departments.json?g=${GROUP_VERSION}`),
-    fetchJson("./data/site_manifest.json"),
     fetchJson("./data/ceec_gsat_five_standard_scores.json"),
     fetchJson("./data/category_insights.json"),
     fetchJson("./data/category_representatives.json"),
-    fetchJson("./data/apply114_quality_report.json"),
   ]);
   applySieveCorrections(records);
-  const specialData = await Promise.all([116, 115, 114].map(year => fetchJson(`./data/special_admissions_${year}.json`)));
+  state.baseRecords = records;
+  state.loadedYears = new Set(records.map(record => Number(record.year)));
   // 特殊選才報名門檻（依簡章人工整理）；檔案缺漏時不影響其他資料。
-  const specialRequirements = await fetchJson("./data/special_requirements_116.json").catch(() => null);
-  if (specialRequirements) {
-    specialData.flatMap(dataset => dataset.records).forEach((item) => {
-      const requirement = item.year === specialRequirements.year && specialRequirements.records[`${item.school}|${item.department}|${item.plan}`];
-      if (requirement) item.requirements = { ...requirement, verifiedAt: specialRequirements.verifiedAt };
-    });
-  }
-  state.records = [...records, ...AdmissionCatalog.initialize(records, specialData.flatMap(dataset => dataset.records))];
+  state.specialRequirements = await fetchJson("./data/special_requirements_116.json").catch(() => null);
+  state.specialItems = await fetchSpecialAdmissions(SPECIAL_ADMISSION_YEARS.filter(year => state.loadedYears.has(year)));
   state.results = results;
   state.groups = groups;
-  state.manifest = manifest;
   state.gsatStandards = gsatStandards;
   state.categoryInsights = categoryInsights;
   state.categoryRepresentatives = categoryRepresentatives;
-  state.qualityReport = qualityReport;
+  rebuildRecords();
+}
+
+async function fetchSpecialAdmissions(years) {
+  const data = await Promise.all(years.map(year => fetchJson(`./data/special_admissions_${year}.json`)));
+  const items = data.flatMap(dataset => dataset.records);
+  const requirements = state.specialRequirements;
+  if (requirements) items.forEach((item) => {
+    const requirement = item.year === requirements.year && requirements.records[`${item.school}|${item.department}|${item.plan}`];
+    if (requirement) item.requirements = { ...requirement, verifiedAt: requirements.verifiedAt };
+  });
+  return items;
+}
+
+// 一般校系＋特殊選才合成 state.records；已存在的特殊選才物件沿用，避免追蹤清單裡的物件失效。
+function rebuildRecords() {
+  const previous = new Map((state.records || []).map(record => [record.id, record]));
+  const special = AdmissionCatalog.initialize(state.baseRecords, state.specialItems).map(record => previous.get(record.id) || record);
+  state.records = [...state.baseRecords, ...special];
   buildRecordIndexes();
-  els.sideRecordCount.textContent = `${fmt.format(state.records.length)} 筆資料`;
+  // 頁尾筆數與校系查詢預設（未篩選）的筆數一致：預設不含公費生、原住民等特殊招生組。
+  if (els.sideRecordCount) els.sideRecordCount.textContent = `${fmt.format(state.records.filter(record => specialAdmissionModeAllows(record, "exclude")).length)} 筆資料`;
+}
+
+// 背景載入較舊的年度；失敗時下次需要再重試。
+function loadOlderYears() {
+  if (state.olderYearsLoad) return state.olderYearsLoad;
+  state.olderYears = "loading";
+  state.olderYearsLoad = (async () => {
+    const years = SPECIAL_ADMISSION_YEARS.filter(year => !state.loadedYears.has(year));
+    const [records, special, qualityReport] = await Promise.all([
+      fetchRecords("older"),
+      fetchSpecialAdmissions(years),
+      fetchJson("./data/apply114_quality_report.json").catch(() => null),
+    ]);
+    applySieveCorrections(records);
+    state.baseRecords = [...state.baseRecords, ...records];
+    records.forEach(record => state.loadedYears.add(Number(record.year)));
+    state.specialItems = [...state.specialItems, ...special];
+    state.qualityReport = qualityReport;
+    rebuildRecords();
+    state.olderYears = "ready";
+  })().catch((error) => {
+    state.olderYears = "error";
+    state.olderYearsLoad = null;
+    throw error;
+  });
+  return state.olderYearsLoad;
+}
+
+// 篩選指定了還沒載入的年度（例如 114）時，先顯示載入中。
+function olderYearsPending() {
+  if (state.olderYears === "ready" || !state.loadedYears) return false;
+  return [state.filters?.year, state.placement?.year].some(year => year && year !== "all" && !state.loadedYears.has(Number(year)));
+}
+
+// 分享連結指到較舊年度的校系或年度時，先等舊年度載入完成再套用。
+function routeNeedsOlderYears(route) {
+  if (!state.loadedYears || state.olderYears === "ready") return false;
+  const year = route?.filters?.year;
+  if (year && year !== "all" && !state.loadedYears.has(Number(year))) return true;
+  return Boolean(route?.record) && !state.records.some(record => record.id === route.record);
+}
+
+// 舊年度到了之後，重畫用到全部資料的畫面，並保留使用者目前的選擇。
+function refreshAfterOlderYears() {
+  hydrateSchoolFilter();
+  hydratePlacementFilters();
+  applyFilters();
+  renderPlacementAnalysis();
+  renderExplorer();
+  renderQualityReport();
+  // 詳情已打開：重畫內容，讓近三年表格補上舊年度（不重新計次、保留捲動位置）。
+  const record = state.openDetailId && state.records.find(item => item.id === state.openDetailId);
+  if (record && (record.detailChunk === undefined || record.detailLoaded)) {
+    const top = els.detailBody.scrollTop;
+    els.detailBody.innerHTML = detailHtml(record, record.channelKey === "exam_distribution" ? distributionResult(record) : null);
+    els.detailBody.scrollTop = top;
+  }
 }
 
 function resetExplorerState(stage = "overview") {
@@ -1606,14 +1685,22 @@ async function fetchJson(path) {
   return response.json();
 }
 
-// 部署時由 tools/build_site_data.js 產生精簡版 records_core.json；
-// 本機預覽若尚未產生，就改讀完整的 admissions_records.json。
-async function fetchRecords() {
+// 部署時由 tools/build_site_data.js 產生精簡版資料，依年度拆成
+// records_core_recent.json（最近兩年）與 records_core_older.json（更早）。
+// 本機預覽若尚未拆分，就讀完整檔，再依同樣規則切開。
+let allRecordsRequest;
+async function fetchRecords(part = "recent") {
   try {
-    return await fetchJson("./data/records_core.json");
+    return await fetchJson(`./data/records_core_${part}.json`);
   } catch (error) {
     if (error.status !== 404) throw error;
-    return fetchJson("./data/admissions_records.json");
+    allRecordsRequest ||= fetchJson("./data/records_core.json").catch((failure) => {
+      if (failure.status !== 404) throw failure;
+      return fetchJson("./data/admissions_records.json");
+    });
+    const all = await allRecordsRequest;
+    const latest = Math.max(...all.map(record => Number(record.year) || 0));
+    return all.filter(record => (Number(record.year) >= latest - 1) === (part === "recent"));
   }
 }
 
@@ -2535,8 +2622,11 @@ function applyFilters() {
 function hydrateSchoolFilter() {
   for (const select of [els.schoolFilter, els.placementSchoolFilter]) {
     if (!select) continue;
+    const current = select.value;
     select.replaceChildren(new Option('全部學校', 'all'));
     AdmissionCatalog.schoolOptions().forEach(school => select.add(new Option(`${school.code ? school.code + ' ' : ''}${school.name}`, school.name)));
+    // 舊年度載入後重建選單時，保留已選的學校。
+    if (current && [...select.options].some(option => option.value === current)) select.value = current;
   }
 }
 
@@ -2881,19 +2971,32 @@ function trackRecordGroups(prefix, title, record) {
   recordGroupNamesForUsage(record).forEach(name => trackEvent(`${prefix}/${name}`, title, { total: true }));
 }
 
-// 未登入時先跳出登入視窗；登入或選擇訪客後才繼續，取消則留在原本的頁面。
-const LOGIN_GATED_VIEWS = new Set(["placement", "compare"]);
+// 加入追蹤前，未登入且還沒選過訪客時先跳出登入視窗；登入或選擇訪客後才繼續，取消則不加入。
+// 各頁面（落點分析、追蹤清單、學群探索）不再擋登入，訪客可直接使用。
 function passLoginGate(onPass) {
   const auth = window.YuhsinStudentAuth;
   if (!auth?.requireEntry || auth.entryAllowed()) return true;
-  auth.requireEntry(onPass, () => { state.pendingHomeEntry = ""; syncUrl(); });
+  auth.requireEntry(onPass, () => {});
   return false;
 }
 
+// 分頁標題跟著目前頁面與打開的校系，書籤、分享與搜尋結果比較好認。
+const SITE_TITLE = "祐馨升學網";
+const DOCUMENT_TITLES = {
+  overview: "學測落點分析・大學校系查詢（個人申請、繁星、分科、四技）",
+  workbench: "大學校系查詢（個人申請、繁星、分科、四技、特殊選才）",
+  placement: "學測落點分析",
+  compare: "我的追蹤清單",
+  explorer: "十八學群與學類介紹",
+};
+function updateDocumentTitle(record = null) {
+  const page = record ? `${record.year} ${record.schoolName}${record.departmentName}｜${record.channel}` : DOCUMENT_TITLES[state.view];
+  document.title = page ? `${page}｜${SITE_TITLE}` : SITE_TITLE;
+}
+
 function setView(view) {
-  // 已在同一頁（例如資料載入完成後重新套用入口）不算再次使用，不重複詢問。
-  if (LOGIN_GATED_VIEWS.has(view) && view !== state.view && !passLoginGate(() => setView(view))) return;
   state.view = view;
+  updateDocumentTitle();
   trackPage(view);
   document.body.dataset.activeView = view;
   document.querySelectorAll(".nav-item").forEach((button) => {
@@ -3210,6 +3313,12 @@ function renderPlacementControls() {
     }
     input.required = subject === "在校" && channel === "star_recommendation";
     if (subject === "在校") input.min = "0.01";
+    // 讀螢幕軟體除了科目名稱，也唸出可填的範圍與單位；瀏覽器不自動帶入舊值。
+    input.setAttribute("aria-label", subject === "英聽" ? "英聽等級，填 A、B、C 或 F"
+      : subject === "在校" ? "在校成績百分比，例如 15 代表前 15%"
+      : `${subject}，${input.min || 0} 到 ${input.max} ${["數甲", "數乙", "歷史", "地理", "公民", "物理", "化學", "生物"].includes(subject) ? "分科級分" : "級分"}`);
+    input.setAttribute("aria-describedby", "placementScoreHint");
+    input.autocomplete = "off";
   });
   document.querySelectorAll("[data-placement-channel]").forEach((button) => {
     const selected = channel === button.dataset.placementChannel;
@@ -6183,6 +6292,7 @@ function openDetail(id) {
   countUsage("detail-open", `${programUsageKey(record)}|${record.channelKey}`);
   const result = record.channelKey === "exam_distribution" ? distributionResult(record) : null;
   els.detailMeta.textContent = `${record.year} ${record.channel}`;
+  updateDocumentTitle(record);
   els.detailTitle.textContent = `${record.schoolName} ${record.departmentName}`;
   els.detailCompareButton.dataset.recordId = record.id;
   updateDetailCompareButton(record.id);
@@ -6293,6 +6403,7 @@ function updateDetailOfficialLink(record) {
 }
 
 function closeDrawer() {
+  updateDocumentTitle();
   els.detailDrawer.classList.remove("open");
   els.detailDrawer.setAttribute("aria-hidden", "true");
   state.openDetailId = "";
@@ -7843,6 +7954,7 @@ async function restoreCompare() {
 }
 
 function clearCompare() {
+  if (state.compareReady === false) return;
   state.compare.forEach((record) => countUsage("track-remove", programUsageKey(record)));
   if(accountRecords?.student)return changeCloudCompare(compareCloudRows.filter(r=>!r.removed_at).map(r=>({recordId:r.record_id,removed:true})));
   state.compare = [];
@@ -7853,12 +7965,18 @@ function clearCompare() {
 }
 
 function toggleCompare(id) {
+  // 清單還在還原中（舊年度資料載入中）：先記下，還原後再套用，避免覆蓋已存的清單。
+  if (state.compareReady === false) {
+    (state.pendingCompareToggles ||= []).push(id);
+    return;
+  }
   const exists = state.compare.some((item) => item.id === id);
   const record = exists ? null : state.records.find((item) => item.id === id);
   if (!exists && (!record || state.compare.length >= 100)) {
     if (record) window.alert("追蹤清單最多可選取 100 個校系，請先移除部分校系再加入。");
     return;
   }
+  if (record && !passLoginGate(() => toggleCompare(id))) return;
   if (record) { trackEvent("compare-add", "加入追蹤清單", { total: true }); trackRecordGroups("compare-group", "加入追蹤（學群）", record); countUsage("track-add", programUsageKey(record)); }
   else { const removed = state.compare.find((item) => item.id === id); if (removed) countUsage("track-remove", programUsageKey(removed)); }
   if (accountRecords?.student) {
@@ -7893,11 +8011,12 @@ function syncCompareButtons() {
 function renderCompare() {
   renderCompareImport();
   const hasRecords = state.compare.length > 0;
+  const pending = dataPending() || state.compareReady === false;
   const tools = document.getElementById("compareTools");
-  if (tools) tools.hidden = !hasRecords || dataPending();
+  if (tools) tools.hidden = !hasRecords || pending;
   const headActions = document.getElementById("compareHeadActions");
-  if (headActions) headActions.hidden = !hasRecords || dataPending();
-  if (dataPending()) {
+  if (headActions) headActions.hidden = !hasRecords || pending;
+  if (pending) {
     if (els.compareGrid) els.compareGrid.innerHTML = loadStatusHtml();
     return;
   }
@@ -8203,22 +8322,6 @@ function qualityMixedPublicFundSchoolHtml(item) {
   `;
 }
 
-function renderSources() {
-  const datasets = state.manifest?.datasets || [];
-  els.sourceList.innerHTML = datasets.map((item) => `
-    <article class="source-card">
-      <h3>${item.year} ${escapeHtml(item.channel)}</h3>
-      <div class="kv"><span>筆數</span><span>${fmt.format(item.count)}</span></div>
-      <div class="kv"><span>資料層級</span><span>招生規則與校系索引</span></div>
-    </article>
-  `).join("") + `
-    <article class="source-card">
-      <h3>114、115 分發結果</h3>
-      <div class="kv"><span>筆數</span><span>${fmt.format(Object.keys(state.results).length)}</span></div>
-      <div class="kv"><span>資料層級</span><span>最低錄取標準與錄取人數</span></div>
-    </article>
-  `;
-}
 
 function recordSearchText(record) {
   return normalize([

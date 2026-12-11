@@ -118,7 +118,7 @@
   const FILTER_NAMES = { channel: '入學管道', year: '年度', school: '學校', scope: '學校範圍', region: '地區', category: '學類捷徑', dual: '雙聯學位', keyword: '關鍵字搜尋', group: '學群', 'group-category': '學類', 'adv-group': '精準篩選・學群', 'adv-school': '精準篩選・學校', 'adv-exclude': '精準篩選・排除科目', 'adv-special': '精準篩選・特殊招生', 'apply-scope': '申請範圍', ownership: '公私立', top: '只看頂大', special: '特殊招生', subject: '有輸入的科目' };
   const VALUE_LABELS = { ...CHANNELS, on: '開啟', university: '一般大學', tech: '科大', public: '公立', private: '私立', top: '頂大', include: '包含', only: '只看', taipei: '雙北', taoyuan: '桃竹苗', taichung: '中彰投', chiayi: '雲嘉南', east: '宜花東', kaoping: '高屏', islands: '離島', 'area-north': '北部', 'area-central': '中部', 'area-south': '南部', 'area-east': '東部' };
   const VIEW_LABELS = { 'site-visit': '網站造訪（每次開啟）', 'view/overview': '首頁', 'view/workbench': '校系查詢', 'view/placement': '落點分析', 'view/explorer': '十八學群', 'view/compare': '追蹤清單', 'view/quality': '資料品質', curiosity: '學群探索' };
-  const FEATURE_LABELS = { 'placement-run': '查看落點分析結果', 'official-link': '點官方簡章', 'contact-click': '錯誤回報與贊助', 'from-curiosity': '從學群探索結果進入', 'explorer-to-workbench': '十八學群帶條件到校系查詢' };
+  const FEATURE_LABELS = { 'placement-run': '查看落點分析結果', 'official-link': '點官方簡章', 'contact-click': '回報錯誤', 'from-curiosity': '從學群探索結果進入', 'explorer-to-workbench': '十八學群帶條件到校系查詢' };
   const FEATURE_PREFIXES = [['official-link|', '官方簡章・'], ['home-entry/', '首頁入口・'], ['explorer-group/', '打開學群・'], ['explorer-category/', '打開學類・'], ['placement-category-', '落點學類捷徑・']];
 
   function usageLabel(kind, key) {

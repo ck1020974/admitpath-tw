@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YUHSIN 祐馨升學網｜校系查詢・落點分析・十八學群</title>
-  <meta name="description" content="整合個人申請、繁星推薦、分發入學與特殊選才的大學校系查詢，依學測成績做落點分析，並從十八學群認識科系方向。由中學公民科教師整理，資料以官方公告為準。">
+  <title>學測落點分析・大學校系查詢（個人申請、繁星、分科、四技）｜祐馨升學網</title>
+  <meta name="description" content="免費查詢 116 個人申請簡章、繁星推薦、分科測驗分發、四技申請與特殊選才，輸入學測級分即可做落點分析，看近三年篩選倍率、最低級分與名額變化，並從十八學群認識科系。由中學公民科教師整理，資料以官方公告為準。">
   <meta name="theme-color" content="#102033">
   <link rel="canonical" href="https://ck1020974.github.io/admitpath-tw/">
   <link rel="icon" href="./favicon.ico" sizes="any">
@@ -21,6 +21,41 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="YUHSIN 祐馨升學網：校系查詢、落點分析、十八學群、追蹤清單">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="sitemap" type="application/xml" href="./sitemap.xml">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://ck1020974.github.io/admitpath-tw/#website",
+        "url": "https://ck1020974.github.io/admitpath-tw/",
+        "name": "YUHSIN 祐馨升學網",
+        "alternateName": ["祐馨升學網", "YUHSIN"],
+        "inLanguage": "zh-Hant-TW",
+        "description": "學測落點分析與大學校系查詢：個人申請、繁星推薦、分科測驗分發、四技申請、特殊選才。",
+        "author": { "@id": "https://ck1020974.github.io/admitpath-tw/#author" }
+      },
+      {
+        "@type": "WebApplication",
+        "name": "祐馨升學網・學測落點分析",
+        "url": "https://ck1020974.github.io/admitpath-tw/#placement",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "zh-Hant-TW",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TWD" },
+        "audience": { "@type": "EducationalAudience", "educationalRole": "student" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://ck1020974.github.io/admitpath-tw/#author",
+        "name": "李祐馨",
+        "jobTitle": "中學公民科教師"
+      }
+    ]
+  }
+  </script>
   <link rel="stylesheet" href="./styles.css?v=20261204-explorer-cta2">
   <link rel="stylesheet" href="./special.css?v=20261211-mul-change">
   <link rel="stylesheet" href="./support.css?v=20261106-buttons">
@@ -53,9 +88,9 @@
           <a class="nav-item nav-primary" data-curiosity-entry href="./explore/curiosity/">學群探索</a>
           </div>
           <a class="student-account-entry" data-student-account href="./login/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="6" r="3"/><path d="M4 17v-2a6 6 0 0 1 12 0v2"/></svg><span data-student-account-label>登入</span></a>
-          <button class="nav-support support-entry" id="supportAuthorButton" type="button" aria-haspopup="dialog" aria-controls="supportDialog" aria-label="錯誤回報與贊助" title="錯誤回報與贊助" hidden>
+          <button class="nav-support support-entry" id="supportAuthorButton" type="button" aria-haspopup="dialog" aria-controls="supportDialog" aria-label="回報錯誤" title="回報錯誤" hidden>
             <span class="support-entry-heart" aria-hidden="true">♡</span>
-            <span class="nav-support-label">聯絡作者</span>
+            <span class="nav-support-label">回報錯誤</span>
           </button>
         </nav>
       </div>
@@ -345,14 +380,6 @@
         <p id="compareStorageStatus" class="compare-storage-status" role="status"></p>
       </section>
 
-      <section class="view-panel" id="sourcesView">
-        <div class="section-head">
-          <div>
-            <h2>資料來源與狀態</h2>
-          </div>
-        </div>
-        <div class="source-list" id="sourceList"></div>
-      </section>
     </main>
   <template id="queryShortcutsTemplate">
     <div class="placement-school-scope" aria-label="學校快速篩選">
@@ -636,7 +663,7 @@
 
   <script src="./student-auth-config.js?v=20261029-auth1"></script>
   <script src="./student-supabase.js?v=20261211-usage-report"></script>
-<script src="./student-auth.js?v=20261125-fullname"></script>
+<script src="./student-auth.js?v=20261211-guest-session"></script>
 <script src="./student-records.js?v=20261029-records1"></script>
   <script src="./contact-config.js?v=20261023-tweak"></script>
   <script src="./usage-config.js?v=usage-20261027-counter-v2"></script>
@@ -647,7 +674,7 @@
   <script src="./admission-catalog.js?v=20261105-school-merge"></script>
   <script src="./explorer-link.js?v=20261023-intros"></script>
   <script src="./group-introductions.js?v=20261023-intros"></script>
-  <script src="./app.js?v=20261211-vet-pet"></script>
+  <script src="./app.js?v=20261211-fast-load"></script>
   <script src="./back-to-top.js?v=20261030-2"></script>
 </body>
 </html>

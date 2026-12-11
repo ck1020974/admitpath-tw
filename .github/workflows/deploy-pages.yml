@@ -34,6 +34,16 @@ jobs:
         run: node tools/build_student_sync_catalog.js
       - name: Run tests
         run: node tools/run_tests.js
+      # 內部覆核頁與只供工具腳本用的大檔，留在 repo 但不放上網站。
+      - name: Remove internal review pages and build-only data
+        run: |
+          rm -rf site/review.html site/review.js site/review.css \
+            site/ranked-review.html site/ranked-review.js \
+            site/public-fund-review.html site/public-fund-review.js \
+            site/review_crops \
+            site/data/review_pending_115_apply.json site/data/review_ranked_sieve_missing.json \
+            site/data/gender_split_audit.json site/data/application_audit.json site/data/apply115_detail_refresh.json \
+            site/data/admissions_records.json site/data/records_core.json site/data/site_manifest.json
       - name: Upload website
         uses: actions/upload-pages-artifact@v5
         with:

@@ -80,27 +80,24 @@
     try { teacherClient = root.YuhsinSupabaseAuth.createClient({ config: { ...root.YUHSIN_STUDENT_AUTH_CONFIG, accountType: "teacher" }, fetcher: root.fetch.bind(root), storage: sessionStorage }); } catch {}
   }
   const teacherReady = teacherClient ? teacherClient.session().catch(() => null) : Promise.resolve(null);
-  // 學群探索、落點分析與追蹤清單的入口：未登入時先跳出登入視窗。
-  // 選擇訪客只放行當次操作，下次使用時會再詢問。
+  // 需要保存資料的動作（加入追蹤）：未登入時先跳出登入視窗。
+  // 選擇訪客後，同一個瀏覽器分頁在關閉前都不再詢問（存在 sessionStorage）。
   const GUEST_ENTRY_KEY = "yuhsin-guest-entry";
-  let guestEntry = false;
-  function setGuestEntry(value) { guestEntry = value; }
-  // 從首頁前往學群探索時換頁，把這次的訪客選擇帶過去，避免連問兩次。
-  function carryGuestEntry() { try { if (guestEntry) sessionStorage?.setItem(GUEST_ENTRY_KEY, "1"); } catch {} }
-  function takeCarriedGuestEntry() {
-    try {
-      const carried = sessionStorage?.getItem(GUEST_ENTRY_KEY) === "1";
-      sessionStorage?.removeItem(GUEST_ENTRY_KEY);
-      return carried;
-    } catch { return false; }
+  const readGuest = () => { try { return sessionStorage?.getItem(GUEST_ENTRY_KEY) === "1"; } catch { return false; } };
+  let guestEntry = readGuest();
+  function setGuestEntry(value) {
+    guestEntry = Boolean(value);
+    try { if (guestEntry) sessionStorage?.setItem(GUEST_ENTRY_KEY, "1"); else sessionStorage?.removeItem(GUEST_ENTRY_KEY); } catch {}
   }
+  // 舊介面：換頁前帶走訪客選擇。現在選擇已存在 sessionStorage，換頁也會記得。
+  function carryGuestEntry() { setGuestEntry(guestEntry); }
+  const takeCarriedGuestEntry = readGuest;
   const entryAllowed = () => !client.enabled || guestEntry || Boolean(client.current || teacherClient?.current);
   let entryGate = null;
   function settleEntry() {
     const gate = entryGate;
     entryGate = null;
-    try { if (gate) (entryAllowed() ? gate.onPass : gate.onCancel)?.(); }
-    finally { guestEntry = false; }
+    if (gate) (entryAllowed() ? gate.onPass : gate.onCancel)?.();
   }
   // 同時有多個請求時只保留最新一個，頁面載入時重複套用路由也只會開一次視窗。
   function requireEntry(onPass, onCancel) {
@@ -147,7 +144,7 @@
   function openDialog() {
     if (!dialogLoading) dialogLoading = new Promise((resolve, reject) => {
       const entry = root.document.createElement("script");
-      entry.src = new URL("student-login-dialog.js?v=20261125-fullname", base).href;
+      entry.src = new URL("student-login-dialog.js?v=20261211-guest-session", base).href;
       entry.onload = resolve;
       entry.onerror = () => { entry.remove(); dialogLoading = null; reject(new Error("無法載入登入視窗，請稍後再試。")); };
       root.document.body.append(entry);

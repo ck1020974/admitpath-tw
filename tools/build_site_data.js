@@ -12,6 +12,8 @@ const root = path.resolve(__dirname, '..');
 const dataDir = path.join(root, 'site/data');
 const sourcePath = path.join(dataDir, 'admissions_records.json');
 const corePath = path.join(dataDir, 'records_core.json');
+const recentPath = path.join(dataDir, 'records_core_recent.json');
+const olderPath = path.join(dataDir, 'records_core_older.json');
 const detailDir = path.join(dataDir, 'records_detail');
 const BUCKETS = 64;
 
@@ -94,6 +96,11 @@ function build({ check = false } = {}) {
   });
   if (check) return { records: records.length };
   fs.writeFileSync(corePath, JSON.stringify(cores));
+  // 首頁先載入最近兩個年度，較舊年度在背景載入（對應 site/app.js 的 fetchRecords）。
+  const latest = Math.max(...cores.map(core => Number(core.year) || 0));
+  const isRecent = core => Number(core.year) >= latest - 1;
+  fs.writeFileSync(recentPath, JSON.stringify(cores.filter(isRecent)));
+  fs.writeFileSync(olderPath, JSON.stringify(cores.filter(core => !isRecent(core))));
   fs.rmSync(detailDir, { recursive: true, force: true });
   fs.mkdirSync(detailDir, { recursive: true });
   chunks.forEach((chunk, index) => fs.writeFileSync(path.join(detailDir, `${index}.json`), JSON.stringify(chunk)));
