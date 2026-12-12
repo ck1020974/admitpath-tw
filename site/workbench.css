@@ -831,3 +831,16 @@ body.back-to-top-visible .compare-tray { right: 84px; }
 }
 .advanced-condition-grid .advanced-chip { min-width: 0; min-height: 34px; padding: 0 2px; font-size: 13px; white-space: nowrap; }
 .advanced-chip:disabled { color: #b0bac5; border-color: #e7ecf1; background: #f6f8fa; cursor: not-allowed; }
+
+/* 精準篩選：入學管道一排六顆等寬按鈕 */
+.advanced-chip-row.advanced-channel-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.advanced-channel-row .advanced-chip {
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  min-width: 0;
+}

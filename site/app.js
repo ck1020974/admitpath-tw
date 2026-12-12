@@ -1805,6 +1805,8 @@ function openAdvancedFilters() {
     quickCategory: target.quickCategory || "",
     dualDegreeOnly: Boolean(target.dualDegreeOnly),
     tab: state.quickDraft?.tab || "",
+    // 入學管道以精準篩選裡選的為主（落點分析用自己的管道，不在這裡選）。
+    channel: state.view === "placement" ? "" : (state.filters.channel || "all"),
   };
   // 舊版精準篩選選的學校，改成學校清單裡的一項。
   for (const name of advancedFilterDraft.schools || []) {
@@ -1829,10 +1831,29 @@ function quickFilterTarget() {
   return state.view === "placement" ? state.placement : state.filters;
 }
 
+// 已套用的管道：落點分析看自己的管道，查詢校系看外面下拉（和精準篩選同步）。
+function appliedChannel() {
+  return state.view === "placement" ? state.placement?.channel : state.filters?.channel;
+}
+
+// 精準篩選裡正在選的管道（還沒按套用）。
+function draftChannel() {
+  if (state.view === "placement") return state.placement?.channel;
+  return state.quickDraft?.channel || state.filters?.channel || "all";
+}
+
+const ADVANCED_CHANNEL_OPTIONS = [
+  ["all", "全部"],
+  ["personal_application", "個申"],
+  ["star_recommendation", "繁星"],
+  ["exam_distribution", "分發"],
+  ["special_selection", "特選"],
+  ["tech_application", "四技"],
+];
+
 // 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
 // 身分只看個申：外面選了繁星、分發、四技、特選時，身分按鈕變灰，已選的身分也先不套用。
-function identityApplies() {
-  const channel = state.view === "placement" ? state.placement?.channel : state.filters?.channel;
+function identityApplies(channel = appliedChannel()) {
   return !channel || channel === "all" || channel === "personal_application";
 }
 
@@ -1982,7 +2003,9 @@ function renderAdvancedFilterSummary() {
 function advancedFilterSummaryText() {
   const advanced = currentAdvancedFilters();
   const parts = [];
-  if (advanced.excludedSubjects.length) parts.push(`不採計 ${advanced.excludedSubjects.map((value) => value.replace(":", "")).join("、")}`);
+  // 只列出目前管道會用到的不採計設定；其他管道的設定保留但不顯示。
+  const active = activeExcludedSubjects(advanced.excludedSubjects, appliedChannel());
+  if (active.length) parts.push(`不採計 ${active.map((value) => value.replace(":", "")).join("、")}`);
   if (advanced.specialAdmissionMode === "include") parts.push("含特殊組");
   if (advanced.specialAdmissionMode === "only") parts.push("特殊身分組");
   if (advanced.identities?.length && identityApplies()) parts.push(...advanced.identities);
@@ -1990,6 +2013,13 @@ function advancedFilterSummaryText() {
   if (advanced.schools.length) parts.push(...advanced.schools);
   parts.push(...quickFilterSummaryParts(quickFilterTarget()));
   return parts.join("｜");
+}
+
+function activeExcludedSubjects(values = [], channel = "all") {
+  const tab = ADVANCED_EXCLUDE_TABS.find((item) => item.channel === channel);
+  if (!channel || channel === "all") return values;
+  if (!tab) return [];
+  return values.filter((value) => !/^(個申|繁星|分發|特選):/.test(value) || value.startsWith(`${tab.key}:`));
 }
 
 function renderAdvancedFilterDrawer() {
@@ -2000,7 +2030,17 @@ function renderAdvancedFilterDrawer() {
   const pickedSchools = scopes.filter((scope) => scope.startsWith("school:")).map((scope) => scope.slice(7));
   const chip = (attr, value, label, on, title = "") => `<button type="button" class="advanced-chip ${on ? "active" : ""}" ${attr}="${escapeAttr(value)}" aria-pressed="${on}"${title ? ` title="${escapeAttr(title)}"` : ""}>${escapeHtml(label)}</button>`;
   const scrollTop = els.advancedFilterBody.scrollTop;
+  const channel = draftChannel();
+  const subjectHtml = advancedSubjectGroupsHtml(advanced, channel);
   els.advancedFilterBody.innerHTML = `
+    ${state.view === "placement" ? "" : `<section class="advanced-section">
+      <div class="advanced-section-head">
+        <h3>入學管道</h3>
+      </div>
+      <div class="advanced-chip-row advanced-channel-row">
+        ${ADVANCED_CHANNEL_OPTIONS.map(([value, label]) => chip("data-advanced-channel", value, label, channel === value)).join("")}
+      </div>
+    </section>`}
     <section class="advanced-section">
       <div class="advanced-section-head">
         <h3>學類</h3>
@@ -2024,12 +2064,12 @@ function renderAdvancedFilterDrawer() {
       </div>
       ${pickedSchools.length ? `<div class="advanced-current advanced-school-selection">${pickedSchools.map((name) => `<button type="button" class="advanced-current-chip" data-remove-advanced-school="${escapeAttr(name)}" aria-label="移除 ${escapeAttr(name)}">${escapeHtml(name)} ×</button>`).join("")}</div>` : ""}
     </section>
-    <section class="advanced-section">
+    ${subjectHtml ? `<section class="advanced-section">
       <div class="advanced-section-head">
         <h3>不採計項目</h3>
       </div>
-      ${advancedSubjectGroupsHtml(advanced)}
-    </section>
+      ${subjectHtml}
+    </section>` : ""}
     <section class="advanced-section">
       <div class="advanced-section-head">
         <h3>其他條件</h3>
@@ -2043,7 +2083,7 @@ function renderAdvancedFilterDrawer() {
         </div>
         <div class="advanced-condition-grid">
           <span class="advanced-row-label">身分</span>
-          ${IDENTITY_OPTIONS.map(([value, title]) => identityApplies()
+          ${IDENTITY_OPTIONS.map(([value, title]) => identityApplies(channel)
             ? chip("data-special-identity", value, value, (advanced.identities || []).includes(value), title)
             : `<button type="button" class="advanced-chip" disabled title="只適用個人申請">${escapeHtml(value)}</button>`).join("")}
         </div>
@@ -2126,6 +2166,13 @@ function renderSchoolSearchResults() {
 
 function bindAdvancedFilterEvents() {
   const body = els.advancedFilterBody;
+  body.querySelectorAll("[data-advanced-channel]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.quickDraft.channel = button.dataset.advancedChannel;
+      advancedSubjectTab = "";
+      renderAdvancedFilterDrawer();
+    });
+  });
   body.querySelectorAll("[data-advanced-subject-tab]").forEach((button) => {
     button.addEventListener("click", () => {
       advancedSubjectTab = button.dataset.advancedSubjectTab;
@@ -2195,15 +2242,25 @@ function bindAdvancedFilterEvents() {
     advancedFilterDraft = defaultAdvancedFilters();
     // 只清精準篩選裡的條件；外面的公立、私立、地區照樣保留（頂大在精準篩選裡也有，一起清掉）。
     const outer = shortcutList(state.quickDraft?.schoolScope).filter((scope) => ["public", "private"].includes(scope));
-    state.quickDraft = { schoolScope: outer.join(",") || "all", quickCategory: "", dualDegreeOnly: false, tab: state.quickDraft?.tab || "" };
+    // 管道不算篩選條件，清除時保留目前選的管道。
+    state.quickDraft = { schoolScope: outer.join(",") || "all", quickCategory: "", dualDegreeOnly: false, tab: state.quickDraft?.tab || "", channel: state.quickDraft?.channel || "" };
     renderAdvancedFilterDrawer();
   });
   body.querySelector("#applyAdvancedFiltersButton")?.addEventListener("click", () => {
     state.filters.advanced = cloneAdvancedFilters(advancedFilterDraft || currentAdvancedFilters());
     clearOuterSchoolFilters(state.filters.advanced);
     if (state.quickDraft) {
-      const { schoolScope, quickCategory, dualDegreeOnly } = state.quickDraft;
+      const { schoolScope, quickCategory, dualDegreeOnly, channel } = state.quickDraft;
       Object.assign(quickFilterTarget(), { schoolScope, quickCategory, dualDegreeOnly, school: "all" });
+      // 精準篩選裡選的管道寫回外面的下拉選單（走和外面改下拉一樣的流程，例如特選切到最新年度）。
+      if (state.view !== "placement" && channel && channel !== state.filters.channel && els.channelFilter) {
+        state.filters.channel = channel;
+        els.channelFilter.value = channel;
+        if (channel === "special_selection") {
+          state.filters.year = latestYearForChannel("special_selection");
+          if (els.yearFilter) els.yearFilter.value = state.filters.year;
+        }
+      }
     }
     closeAdvancedFilters();
     applyFilters();
@@ -2214,14 +2271,16 @@ function bindAdvancedFilterEvents() {
 // 依目前管道列出可選科目；全部管道時合併成一排。按鈕只寫科目名稱。
 // 不採計項目預設開在外面選的管道；全部管道（或四技）時開在個申。
 let advancedSubjectTab = "";
-function currentAdvancedSubjectTab() {
-  const channel = state.view === "placement" ? state.placement?.channel : state.filters?.channel;
+function currentAdvancedSubjectTab(channel = draftChannel()) {
   if (ADVANCED_EXCLUDE_TABS.some((tab) => tab.key === advancedSubjectTab)) return advancedSubjectTab;
   return (ADVANCED_EXCLUDE_TABS.find((tab) => tab.channel === channel) || ADVANCED_EXCLUDE_TABS[0]).key;
 }
 
-function advancedSubjectGroupsHtml(advanced) {
-  const current = currentAdvancedSubjectTab();
+// 管道選「全部」才有四個分頁；選了某個管道就只顯示那個管道；四技沒有可選項目，整區不顯示。
+function advancedSubjectGroupsHtml(advanced, channel = draftChannel()) {
+  const single = ADVANCED_EXCLUDE_TABS.find((item) => item.channel === channel);
+  if (channel && channel !== "all" && !single) return "";
+  const current = single ? single.key : currentAdvancedSubjectTab(channel);
   const tab = ADVANCED_EXCLUDE_TABS.find((item) => item.key === current);
   const chosen = advanced.excludedSubjects || [];
   const tabs = ADVANCED_EXCLUDE_TABS.map((item) => {
@@ -2238,7 +2297,7 @@ function advancedSubjectGroupsHtml(advanced) {
         return `<button type="button" class="advanced-chip ${on ? "active" : ""}" data-advanced-subject="${escapeAttr(value)}" aria-pressed="${on}">${escapeHtml(item)}</button>`;
       }).join("")}
     </div>`).join("");
-  return `<div class="advanced-domain-row" role="tablist" aria-label="入學管道">${tabs}</div><div class="advanced-subject-table">${rows}</div>`;
+  return `${single ? "" : `<div class="advanced-domain-row" role="tablist" aria-label="入學管道">${tabs}</div>`}<div class="advanced-subject-table">${rows}</div>`;
 }
 
 function advancedSchoolOptions() {
