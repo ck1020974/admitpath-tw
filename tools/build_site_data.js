@@ -62,8 +62,25 @@ function split(record) {
   if (method) core.applySieveResult.verification = { method };
   // 關鍵字搜尋會用到 rawFields 的內容，保留為單一字串。
   if (record.rawFields) core.rawText = Object.values(record.rawFields).join(' ');
+  // 精準篩選「身分」用到的名額欄位在 rawFields／詳情裡，先算好放在核心資料（對應 site/app.js 的 identityFlagsOf）。
+  const flags = identityFlagsOf(record);
+  if (flags.length) core.identityFlags = flags;
   if (Object.keys(detail).length) core.detailChunk = bucketOf(record.id);
   return { core, detail };
+}
+
+// 個申的原住民、離島、願景計畫外加名額、扶弱措施；簡章提到新住民（新移民）子女。
+function identityFlagsOf(record) {
+  if (record.channelKey !== 'personal_application') return [];
+  const raw = record.rawFields || {};
+  const has = key => !['', '無', '--', '0', '否'].includes(String(raw[key] ?? '').trim());
+  const flags = [];
+  if (has('原住民外加名額')) flags.push('原住民');
+  if (has('離島生外加名額')) flags.push('離島');
+  if (has('願景計畫外加名額')) flags.push('願景');
+  if (raw['是否有扶弱措施'] === '是') flags.push('扶弱');
+  if (/新住民|新移民/.test(JSON.stringify([record.selectionNotes, record.cacDetail]))) flags.push('新住民');
+  return flags;
 }
 
 // 與 site/app.js 的 mergeRecordDetail 相同：把詳情欄位併回核心資料。
@@ -76,6 +93,7 @@ function merge(core, detail) {
   }
   delete merged.detailChunk;
   delete merged.rawText;
+  delete merged.identityFlags;
   return merged;
 }
 

@@ -1767,6 +1767,7 @@ function defaultAdvancedFilters() {
     excludedSubjects: [],
     subjectGroupsOpen: {},
     specialAdmissionMode: "exclude",
+    identities: [],
     groups: [],
     schools: [],
   };
@@ -1777,6 +1778,7 @@ function cloneAdvancedFilters(filters = defaultAdvancedFilters()) {
     excludedSubjects: [...(filters.excludedSubjects || [])],
     subjectGroupsOpen: { ...(filters.subjectGroupsOpen || {}) },
     specialAdmissionMode: filters.specialAdmissionMode || "exclude",
+    identities: [...(filters.identities || [])],
     groups: [...(filters.groups || [])],
     schools: [...(filters.schools || [])],
   };
@@ -1787,6 +1789,7 @@ function currentAdvancedFilters() {
   state.filters.advanced.excludedSubjects ||= [];
   state.filters.advanced.subjectGroupsOpen ||= {};
   state.filters.advanced.specialAdmissionMode ||= "exclude";
+  state.filters.advanced.identities ||= [];
   state.filters.advanced.groups ||= [];
   state.filters.advanced.schools ||= [];
   return state.filters.advanced;
@@ -1827,14 +1830,22 @@ function quickFilterTarget() {
 }
 
 // 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
+// 其他條件「身分」：選自己的身分，列出這個身分可用的個人申請機會（只看個申：只有個申資料寫明名額種類）。多選是「或」。
+const IDENTITY_OPTIONS = [
+  ["經濟弱勢", "低收入戶、中低收入戶、特殊境遇家庭：弱勢專屬組（希望組、成星等）、願景計畫外加名額、扶弱措施（只看個人申請）"],
+  ["原住民", "有原住民外加名額的校系（只看個人申請）"],
+  ["離島", "有離島生外加名額的校系（只看個人申請）"],
+  ["新住民", "有收新住民子女的弱勢專屬組（例如臺師大晨光、中央向日葵、北教大芝山；只看個人申請）"],
+];
+
 // 精準篩選「學校」分兩區：學校類型（一群學校）放上面，其餘是個別學校。
 const SCHOOL_GROUP_SCOPES = ["top", "central", "medical", "teacher", "tech", "military"];
 
 // 不是學類、而是招生方式的按鈕：放在精準篩選「其他條件」（雙聯另由 dualDegreeOnly 判斷），和學類是「且」的關係（見 quickCategoriesMatch）。
 // 唯一例外是「不分系」：本身就代表入學後再選系，單獨篩選，和學類是「或」。
 const SPECIAL_PROGRAM_CATEGORIES = [
-  ["APCS", "採計APCS", "APCS 組，或篩選、檢定有採計 APCS 的校系"],
-  ["全英語授課", "全英語授課", "全英語學士班、英語專班、國際學士學位學程"],
+  ["APCS", "APCS", "APCS 組，或篩選、檢定有採計 APCS 的校系"],
+  ["全英語授課", "全英語", "全英語學士班、英語專班、國際學士學位學程"],
   ["公費生", "公費生", "公費生招生組別：醫學系公費、師資培育公費、連江公費等"],
   ["不分系", "不分系", "全校不分系、學院不分系，以及臺大希望組、成大成星等跨系招生組：入學後再選系。這顆單獨篩選，不和學類同時成立"],
 ];
@@ -1967,6 +1978,7 @@ function advancedFilterSummaryText() {
   if (advanced.excludedSubjects.length) parts.push(`不採計 ${advanced.excludedSubjects.map((value) => value.replace(":", "")).join("、")}`);
   if (advanced.specialAdmissionMode === "include") parts.push("含特殊組");
   if (advanced.specialAdmissionMode === "only") parts.push("特殊身分組");
+  if (advanced.identities?.length) parts.push(...advanced.identities);
   if (advanced.groups.length) parts.push(...advanced.groups);
   if (advanced.schools.length) parts.push(...advanced.schools);
   parts.push(...quickFilterSummaryParts(quickFilterTarget()));
@@ -2015,12 +2027,17 @@ function renderAdvancedFilterDrawer() {
       <div class="advanced-section-head">
         <h3>其他條件</h3>
       </div>
-      <div class="advanced-condition-grid">
-        ${SPECIAL_PROGRAM_CATEGORIES.slice(0, 2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
-        ${chip("data-advanced-dual", "1", "雙聯學制", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
-        ${SPECIAL_PROGRAM_CATEGORIES.slice(2, 3).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
-        ${chip("data-special-identity", "special", "特殊身分組", advanced.specialAdmissionMode === "only", "只看希望、旭日、成星等經濟或文化不利學生組別；沒選時排除這些組別")}
-        ${SPECIAL_PROGRAM_CATEGORIES.slice(3).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
+      <div class="advanced-subject-table">
+        <div class="advanced-condition-grid">
+          <span class="advanced-row-label">特色</span>
+          ${SPECIAL_PROGRAM_CATEGORIES.slice(0, 2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
+          ${chip("data-advanced-dual", "1", "雙聯", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
+          ${SPECIAL_PROGRAM_CATEGORIES.slice(2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
+        </div>
+        <div class="advanced-condition-grid">
+          <span class="advanced-row-label">身分</span>
+          ${IDENTITY_OPTIONS.map(([value, title]) => chip("data-special-identity", value, value, (advanced.identities || []).includes(value), title)).join("")}
+        </div>
       </div>
     </section>
     <div class="advanced-drawer-actions">
@@ -2153,11 +2170,12 @@ function bindAdvancedFilterEvents() {
       renderAdvancedFilterDrawer();
     });
   });
-  // 特殊身分組：按下只看特殊身分組，放開排除（預設）。
+  // 身分：可複選。
   body.querySelectorAll("[data-special-identity]").forEach((button) => {
     button.addEventListener("click", () => {
       const draft = advancedDraft();
-      draft.specialAdmissionMode = draft.specialAdmissionMode === "only" ? "exclude" : "only";
+      const value = button.dataset.specialIdentity;
+      draft.identities = (draft.identities || []).includes(value) ? draft.identities.filter((item) => item !== value) : [...(draft.identities || []), value];
       renderAdvancedFilterDrawer();
     });
   });
@@ -2244,7 +2262,10 @@ function recordMatchesAdvancedFilters(record) {
   const wantsCrossRecruitment = [state.filters?.quickCategory, state.placement?.quickCategory]
     .some((value) => String(value || "").split(",").some((item) => item === "跨系招生組" || item === "不分系"));
   const specialMode = advanced.specialAdmissionMode || "exclude";
-  if (!specialAdmissionModeAllows(record, wantsCrossRecruitment && specialMode === "exclude" ? "include" : specialMode)) return false;
+  // 選了身分：只看個申裡這個身分可用的機會；弱勢專屬組由身分決定要不要列出。
+  if (advanced.identities?.length) {
+    if (!identityOpportunityMatches(record, advanced.identities)) return false;
+  } else if (!specialAdmissionModeAllows(record, wantsCrossRecruitment && specialMode === "exclude" ? "include" : specialMode)) return false;
   // 排除科目＝這科不拿來篩選／比序／採計；只有檢定門檻（例如均標）或二階採計的校系仍保留。
   // 術科、英聽、在校排名本身就是條件，選了就排除有這項要求的校系。
   // 設定存成「管道:項目」，只套用在該管道的校系；沒有前綴的舊設定套用全部管道。特選看甄選方式。
@@ -2400,10 +2421,8 @@ function specialAdmissionInfo(record) {
     { pattern: /薪火招生|薪火組/, label: "薪火" },
     { pattern: /政星招生|政星/, label: "政星" },
     { pattern: /飛鳶/, label: "飛鳶" },
-    { pattern: /紫荊/, label: "紫荊" },
     { pattern: /屯蒙/, label: "屯蒙" },
     { pattern: /柳川招生組/, label: "柳川" },
-    { pattern: /青年儲蓄帳戶組|青年儲蓄/, label: "青年儲蓄" },
     { pattern: /芝山組|芝山/, label: "芝山" },
     { pattern: /展翅/, label: "展翅" },
     { pattern: /揚鷹/, label: "揚鷹" },
@@ -2411,6 +2430,31 @@ function specialAdmissionInfo(record) {
   ];
   const match = patterns.find((item) => item.pattern.test(text));
   return match ? { special: true, label: match.label } : { special: false, label: "" };
+}
+
+// 身分可用的個人申請機會。名額旗標由 tools/build_site_data.js 的 identityFlagsOf 先算好放在 identityFlags；
+// 完整資料（測試、詳情已載入）沒有這個欄位時，直接從 rawFields 判斷，規則相同。
+function identityOpportunityMatches(record, identities) {
+  if (record.channelKey !== "personal_application") return false;
+  let flags = record.identityFlags;
+  if (!flags) {
+    const raw = record.rawFields || {};
+    const has = (key) => !["", "無", "--", "0", "否"].includes(String(raw[key] ?? "").trim());
+    flags = [];
+    if (has("原住民外加名額")) flags.push("原住民");
+    if (has("離島生外加名額")) flags.push("離島");
+    if (has("願景計畫外加名額")) flags.push("願景");
+    if (raw["是否有扶弱措施"] === "是") flags.push("扶弱");
+    if (/新住民|新移民/.test(JSON.stringify([record.selectionNotes, record.cacDetail]))) flags.push("新住民");
+  }
+  const special = specialAdmissionInfo(record).special;
+  return identities.some((identity) => {
+    if (identity === "經濟弱勢") return special || flags.includes("願景") || flags.includes("扶弱");
+    if (identity === "原住民") return flags.includes("原住民");
+    if (identity === "離島") return flags.includes("離島");
+    if (identity === "新住民") return special && flags.includes("新住民");
+    return false;
+  });
 }
 
 function specialAdmissionModeAllows(record, mode = "exclude") {
@@ -2689,7 +2733,7 @@ function undeclaredKind(departmentName) {
     return singleDepartment ? "" : "cross";
   }
   // 全校層級：全校不分系、大一大二不分系（不在某學院下）、書院、博雅、清華學院、紫荊、不分系學士班。
-  if (/全校不分系|^學士班大一大二不分系|紫荊不分系|清華學院|書院|博雅|^不分系學士班|高瞻科技不分系|^跨領域全英語學士學位學程|人文暨科技跨領域/.test(name)) return "school";
+  if (/全校不分系|^學士班大一大二不分系|紫荊不分系|紫荊科際整合|清華學院|書院|博雅|^不分系學士班|高瞻科技不分系|^跨領域全英語學士學位學程|人文暨科技跨領域/.test(name)) return "school";
   // 學院層級：某學院學士班、學院大一（大二）不分系；科大的工程／管理／電資學士班。
   // 有明確專業的國際學士班、大數據學士班，以及入學時已分好主修的（元智管理學院學士班(主修：會計)）不算。
   if ((/學院.*(?:學士班|不分系|科學學士學位學程)/.test(name) || /^(?:工程|管理|電資|機電|工程科技)學士班/.test(name))
@@ -2808,6 +2852,7 @@ function filterUsageEntries(filters, advanced) {
   (advanced?.schools || []).forEach((value) => add("adv-school", value));
   (advanced?.excludedSubjects || []).forEach((value) => add("adv-exclude", value));
   if (advanced?.specialAdmissionMode && advanced.specialAdmissionMode !== "exclude") add("adv-special", advanced.specialAdmissionMode);
+  (advanced?.identities || []).forEach((value) => add("adv-identity", value));
   return entries;
 }
 

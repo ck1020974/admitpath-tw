@@ -157,9 +157,12 @@ if (!sandbox.recordMatchesAdvancedFilters(ntuCs)) {
 }
 
 sandbox.state.filters.advanced.groups = [];
-const addedSpecialGroups = records.filter(record => /飛鳶|紫荊/.test(`${record.departmentName || ""} ${record.category || ""}`));
+const addedSpecialGroups = records.filter(record => /飛鳶/.test(`${record.departmentName || ""} ${record.category || ""}`));
 if (!addedSpecialGroups.some(record => record.departmentName.includes("飛鳶"))) fail("Missing 飛鳶 fixture.");
-if (!addedSpecialGroups.some(record => record.departmentName.includes("紫荊"))) fail("Missing 紫荊 fixture.");
+// 中正紫荊是不分系學程、臺師大青年儲蓄帳戶組不限弱勢：兩者都是一般校系。
+for (const record of records.filter(record => /紫荊|青年儲蓄/.test(record.departmentName || ""))) {
+  if (sandbox.specialAdmissionInfo(record).special) fail(`Should be a general program: ${record.departmentName}`);
+}
 for (const record of addedSpecialGroups) {
   if (!sandbox.specialAdmissionInfo(record).special) fail(`Not classified as special: ${record.departmentName}`);
   if (record.channelKey === "special_selection") continue;
@@ -170,4 +173,4 @@ for (const record of addedSpecialGroups) {
     if (!sandbox.recordMatchesAdvancedFilters(record)) fail(`Special group missing in ${mode}: ${record.departmentName}`);
   }
 }
-console.log(`Advanced filter contract check passed, including ${addedSpecialGroups.length} 飛鳶／紫荊 records.`);
+console.log(`Advanced filter contract check passed, including ${addedSpecialGroups.length} 飛鳶 records.`);

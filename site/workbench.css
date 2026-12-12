@@ -822,10 +822,11 @@ body.back-to-top-visible .compare-tray { right: 84px; }
 .advanced-subject-grid .advanced-chip { min-width: 0; min-height: 34px; padding: 0 2px; font-size: 13px; }
 .advanced-row-label { color: var(--muted, #667085); font-size: 12px; font-weight: 800; }
 
-/* 其他條件：3 欄等寬，固定兩排。 */
+/* 其他條件：列名＋5 欄等寬，特色、身分各一排。 */
 .advanced-condition-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: 30px repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 5px;
 }
-.advanced-condition-grid .advanced-chip { min-width: 0; padding: 0 4px; white-space: nowrap; }
+.advanced-condition-grid .advanced-chip { min-width: 0; min-height: 34px; padding: 0 2px; font-size: 13px; white-space: nowrap; }
