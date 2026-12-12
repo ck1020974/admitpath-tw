@@ -1833,7 +1833,7 @@ function quickFilterTarget() {
 
 // 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
 // 精準篩選「學校」分兩區：學校類型（一群學校）放上面，其餘是個別學校。
-const SCHOOL_GROUP_SCOPES = ["tcj", "tcjcp", "central", "medical", "teacher", "tech", "military"];
+const SCHOOL_GROUP_SCOPES = ["top", "central", "medical", "teacher", "tech", "military"];
 
 // 不是學類、而是招生方式的按鈕：放在精準篩選「特殊條件」（雙聯另由 dualDegreeOnly 判斷），和學類是「且」的關係（見 quickCategoriesMatch）。
 const SPECIAL_PROGRAM_CATEGORIES = [
@@ -1853,7 +1853,7 @@ const CATEGORY_DOMAINS = [
 
 function schoolDetailScopes() {
   return [
-    ["tcj", "台清交", "台大、清大、交大"], ["tcjcp", "台清交成政", "台大、清大、交大、成大、政大"],
+    ["top", "頂大", "台大、清大、交大、成大、政大（和外面的頂大是同一個條件）"],
     ["ntu", "台大"], ["nthu", "清大"], ["nycu", "交大"], ["ncku", "成大"], ["nccu", "政大"],
     ["ntnu", "師大"], ["ntpu", "北大"], ["ncu", "中央"], ["nchu", "中興"], ["nsysu", "中山"], ["ccu", "中正"],
     ["ntust", "台科"], ["ntut", "北科"], ["scu", "東吳"], ["fju", "輔大"], ["tku", "淡江"], ["fcu", "逢甲"], ["thu", "東海"],
@@ -1879,7 +1879,7 @@ function quickFilterSummaryParts(filters) {
   const parts = shortcutList(filters.quickCategory).filter((value) => !hot.includes(value)).map(quickCategoryLabel);
   shortcutList(filters.schoolScope).forEach((scope) => {
     if (scope.startsWith("school:")) parts.push(scope.slice(7));
-    else if (labels.has(scope)) parts.push(labels.get(scope));
+    else if (labels.has(scope) && scope !== "top") parts.push(labels.get(scope)); // 頂大外面就看得到
   });
   if (filters.dualDegreeOnly) parts.push("雙聯");
   return parts;
@@ -1988,7 +1988,7 @@ function renderAdvancedFilterDrawer() {
     <section class="advanced-section">
       <div class="advanced-section-head">
         <h3>學類</h3>
-        <span>先選領域，再選學類，可複選</span>
+        <span>可複選</span>
       </div>
       <div class="advanced-category-tabs" id="advancedCategoryTabs"></div>
     </section>
@@ -2174,8 +2174,8 @@ function bindAdvancedFilterEvents() {
   });
   body.querySelector("#clearAdvancedFiltersButton")?.addEventListener("click", () => {
     advancedFilterDraft = defaultAdvancedFilters();
-    // 只清精準篩選裡的條件；外面的公立、私立、頂大、地區照樣保留。
-    const outer = shortcutList(state.quickDraft?.schoolScope).filter((scope) => ["public", "private", "top"].includes(scope));
+    // 只清精準篩選裡的條件；外面的公立、私立、地區照樣保留（頂大在精準篩選裡也有，一起清掉）。
+    const outer = shortcutList(state.quickDraft?.schoolScope).filter((scope) => ["public", "private"].includes(scope));
     state.quickDraft = { schoolScope: outer.join(",") || "all", quickCategory: "", dualDegreeOnly: false, tab: state.quickDraft?.tab || "" };
     renderAdvancedFilterDrawer();
   });
@@ -4248,9 +4248,6 @@ function placementSchoolScopeAllows(record, scope = "all") {
     fcu: ["逢甲大學"],
     thu: ["東海大學"],
   };
-  // 台清交、台清交成政：由個別學校組成。
-  const combos = { tcj: ["ntu", "nthu", "nycu"], tcjcp: ["ntu", "nthu", "nycu", "ncku", "nccu"] };
-  if (combos[scope]) return combos[scope].some((key) => schoolScopes[key].some((name) => normalize(name) === normalize(record.schoolName)));
   if (schoolScopes[scope]) return schoolScopes[scope].some((name) => normalize(name) === normalize(record.schoolName));
   return true;
 }
