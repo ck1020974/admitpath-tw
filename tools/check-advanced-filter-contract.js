@@ -125,6 +125,13 @@ const chineseScreened = applyRecords.find((record) => screens(record, "國文"))
 if (!chineseScreened || sandbox.recordMatchesAdvancedFilters(chineseScreened)) fail("國文不篩選 should exclude programs that screen on 國文.");
 const distribution = records.find((record) => record.channelKey === "exam_distribution" && (record.weightedSubjects || []).some((item) => /國\s*文/.test(item.subject || "")));
 if (distribution && sandbox.recordMatchesAdvancedFilters(distribution)) fail("國文不採計 should exclude distribution programs weighting 國文.");
+// 「管道:科目」只套用在該管道：分發不採計國文，不影響個申。
+sandbox.state.filters.advanced.excludedSubjects = ["分發:國文"];
+if (!sandbox.recordMatchesAdvancedFilters(chineseScreened)) fail("分發:國文 should not affect personal application programs.");
+if (distribution && sandbox.recordMatchesAdvancedFilters(distribution)) fail("分發:國文 should exclude distribution programs weighting 國文.");
+sandbox.state.filters.advanced.excludedSubjects = ["個申:國文"];
+if (sandbox.recordMatchesAdvancedFilters(chineseScreened)) fail("個申:國文 should exclude personal application programs screening on 國文.");
+if (distribution && !sandbox.recordMatchesAdvancedFilters(distribution)) fail("個申:國文 should not affect distribution programs.");
 
 sandbox.state.filters.advanced.excludedSubjects = [];
 sandbox.state.filters.advanced.schools = ["國立臺灣大學"];

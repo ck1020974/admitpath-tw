@@ -1169,20 +1169,14 @@ const APPLY_SIEVE_SCORE_OVERRIDES = {
 
 const CATEGORY_NAME_ALIASES = window.GroupIntroductions.aliases;
 
-const ADVANCED_SUBJECT_GROUPS = {
-  personal_application: {
-    label: "個申",
-    subjects: ["國文", "英文", "數A", "數B", "社會", "自然", "英聽", "術科"],
-  },
-  star_recommendation: {
-    label: "繁星",
-    subjects: ["國文", "英文", "數A", "數B", "社會", "自然", "英聽", "術科", "在校"],
-  },
-  exam_distribution: {
-    label: "分發",
-    subjects: ["國文", "英文", "數甲", "數乙", "歷史", "地理", "公民", "物理", "化學", "生物", "術科"],
-  },
-};
+// 精準篩選「不採計項目」：先選管道，每個管道各自設定，只套用在該管道的校系。
+// 存成「管道:項目」（例如 個申:數A、分發:數甲、特選:面試）；沒有前綴的舊設定套用全部管道。
+const ADVANCED_EXCLUDE_TABS = [
+  { key: "個申", channel: "personal_application", hint: "排除用這科篩選或加權的校系", rows: [["", ["國文", "英文", "數A", "數B", "社會", "自然", "英聽", "術科"]]] },
+  { key: "繁星", channel: "star_recommendation", hint: "排除用這科比序或檢定的校系", rows: [["", ["國文", "英文", "數A", "數B", "社會", "自然", "術科"]]] },
+  { key: "分發", channel: "exam_distribution", hint: "排除採計這科的校系", rows: [["學測", ["國文", "英文", "數A", "數B", "社會", "自然"]], ["分科", ["數甲", "物理", "化學", "生物", "歷史", "地理", "公民"]], ["其他", ["術科"]]] },
+  { key: "特選", channel: "special_selection", hint: "排除需要這項的校系", rows: [["", ["面試", "筆試", "實作"]]] },
+];
 
 
 document.addEventListener("DOMContentLoaded", init);
@@ -1800,6 +1794,7 @@ function currentAdvancedFilters() {
 
 function openAdvancedFilters() {
   advancedFilterDraft = cloneAdvancedFilters(currentAdvancedFilters());
+  advancedSubjectTab = ""; // 每次打開都從外面選的管道開始
   // 學類、學校細項與雙聯存在外面的快速篩選欄位（網址也帶得到），精準篩選先拿一份草稿來改，按套用才寫回。
   const target = quickFilterTarget();
   state.quickDraft = {
@@ -1968,7 +1963,7 @@ function renderAdvancedFilterSummary() {
 function advancedFilterSummaryText() {
   const advanced = currentAdvancedFilters();
   const parts = [];
-  if (advanced.excludedSubjects.length) parts.push(`不採計 ${advanced.excludedSubjects.join("、")}`);
+  if (advanced.excludedSubjects.length) parts.push(`不採計 ${advanced.excludedSubjects.map((value) => value.replace(":", "")).join("、")}`);
   if (advanced.specialAdmissionMode === "include") parts.push("含特殊組");
   if (advanced.specialAdmissionMode === "only") parts.push("只看特殊組");
   if (advanced.groups.length) parts.push(...advanced.groups);
@@ -2011,8 +2006,7 @@ function renderAdvancedFilterDrawer() {
     </section>
     <section class="advanced-section">
       <div class="advanced-section-head">
-        <h3>不採計科目</h3>
-        <span>排除篩選或加權的校系，但仍可能要求五標</span>
+        <h3>不採計項目</h3>
       </div>
       ${advancedSubjectGroupsHtml(advanced)}
     </section>
@@ -2110,6 +2104,12 @@ function renderSchoolSearchResults() {
 
 function bindAdvancedFilterEvents() {
   const body = els.advancedFilterBody;
+  body.querySelectorAll("[data-advanced-subject-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+      advancedSubjectTab = button.dataset.advancedSubjectTab;
+      renderAdvancedFilterDrawer();
+    });
+  });
   body.querySelectorAll("[data-advanced-subject]").forEach((button) => {
     button.addEventListener("click", () => {
       const advanced = advancedDraft();
@@ -2194,23 +2194,32 @@ function bindAdvancedFilterEvents() {
 }
 
 // 依目前管道列出可選科目；全部管道時合併成一排。按鈕只寫科目名稱。
-function advancedSubjectList() {
+// 不採計項目預設開在外面選的管道；全部管道（或四技）時開在個申。
+let advancedSubjectTab = "";
+function currentAdvancedSubjectTab() {
   const channel = state.view === "placement" ? state.placement?.channel : state.filters?.channel;
-  const key = channel === "tech_application" ? "personal_application" : channel;
-  if (ADVANCED_SUBJECT_GROUPS[key]) return ADVANCED_SUBJECT_GROUPS[key].subjects;
-  return [...new Set(Object.values(ADVANCED_SUBJECT_GROUPS).flatMap((group) => group.subjects))]
-    .sort((a, b) => ["術科", "英聽", "在校"].includes(a) - ["術科", "英聽", "在校"].includes(b));
+  if (ADVANCED_EXCLUDE_TABS.some((tab) => tab.key === advancedSubjectTab)) return advancedSubjectTab;
+  return (ADVANCED_EXCLUDE_TABS.find((tab) => tab.channel === channel) || ADVANCED_EXCLUDE_TABS[0]).key;
 }
 
 function advancedSubjectGroupsHtml(advanced) {
-  return `
+  const current = currentAdvancedSubjectTab();
+  const tab = ADVANCED_EXCLUDE_TABS.find((item) => item.key === current);
+  const chosen = advanced.excludedSubjects || [];
+  const tabs = ADVANCED_EXCLUDE_TABS.map((item) => {
+    const count = chosen.filter((value) => value.startsWith(`${item.key}:`)).length;
+    return `<button type="button" class="advanced-domain ${item.key === current ? "is-current" : ""}" role="tab" aria-selected="${item.key === current}" data-advanced-subject-tab="${item.key}">${item.key}${count ? `<b class="advanced-count">${count}</b>` : ""}</button>`;
+  }).join("");
+  const rows = tab.rows.map(([label, items]) => `
     <div class="advanced-chip-row">
-      ${advancedSubjectList().map((subject) => {
-        const on = advanced.excludedSubjects.includes(subject);
-        return `<button class="advanced-chip ${on ? "active" : ""}" data-advanced-subject="${escapeAttr(subject)}" aria-pressed="${on}">${escapeHtml(subject)}</button>`;
+      ${label ? `<span class="advanced-row-label">${escapeHtml(label)}</span>` : ""}
+      ${items.map((item) => {
+        const value = `${tab.key}:${item}`;
+        const on = chosen.includes(value);
+        return `<button type="button" class="advanced-chip ${on ? "active" : ""}" data-advanced-subject="${escapeAttr(value)}" aria-pressed="${on}">${escapeHtml(item)}</button>`;
       }).join("")}
-    </div>
-  `;
+    </div>`).join("");
+  return `<div class="advanced-domain-row" role="tablist" aria-label="入學管道">${tabs}</div><p class="advanced-hint">${escapeHtml(tab.hint)}</p>${rows}`;
 }
 
 function advancedSchoolOptions() {
@@ -2249,7 +2258,20 @@ function recordMatchesAdvancedFilters(record) {
   if (!specialAdmissionModeAllows(record, wantsCrossRecruitment && specialMode === "exclude" ? "include" : specialMode)) return false;
   // 排除科目＝這科不拿來篩選／比序／採計；只有檢定門檻（例如均標）或二階採計的校系仍保留。
   // 術科、英聽、在校排名本身就是條件，選了就排除有這項要求的校系。
-  const excluded = new Set((advanced.excludedSubjects || []).map(advancedSubjectKey).filter(Boolean));
+  // 設定存成「管道:項目」，只套用在該管道的校系；沒有前綴的舊設定套用全部管道。特選看甄選方式。
+  const channelOf = { 個申: "personal_application", 繁星: "star_recommendation", 分發: "exam_distribution", 特選: "special_selection" };
+  const excluded = new Set();
+  for (const value of advanced.excludedSubjects || []) {
+    const [, prefix = "", item = value] = /^(個申|繁星|分發|特選):(.+)$/.exec(value) || [];
+    if (prefix && channelOf[prefix] !== record.channelKey) continue;
+    if (prefix === "特選") {
+      const method = { 面試: /口試|面試|面談/, 筆試: /筆試|紙筆|學科測驗|能力測驗/, 實作: /實作|術科|實際操作/ }[item];
+      if (method?.test(String(record.specialSelection?.exam || ""))) return false;
+      continue;
+    }
+    const subject = advancedSubjectKey(item);
+    if (subject) excluded.add(subject);
+  }
   if (excluded.size) {
     let ranked = null;
     let required = null;
