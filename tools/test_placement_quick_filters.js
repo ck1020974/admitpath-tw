@@ -52,11 +52,11 @@ for (const departmentName of ['財務金融學系', '財務工程與精算數學
 }
 const categories = [...html.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
 // 學類分頁每個學類只放一處（資管在商管、醫務管理在醫技）；跨系招生組移到精準篩選「招生類型」（app.js 的 SPECIAL_PROGRAM_CATEGORIES），不在 HTML 裡。
-assert.equal(new Set(categories).size, 100);
+assert.equal(new Set(categories).size, 98);
 const tabsTemplate = html.slice(html.indexOf('id="categoryTabsTemplate"'), html.indexOf('</template>', html.indexOf('id="categoryTabsTemplate"')));
 const tabCategories = [...tabsTemplate.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
 assert.equal(tabCategories.length, new Set(tabCategories).size, 'no duplicate category buttons');
-assert(!tabCategories.includes('APCS') && !tabCategories.includes('跨系招生組'), 'admission programs live in 招生類型');
+assert(!tabCategories.includes('APCS') && !tabCategories.includes('跨系招生組') && !tabCategories.includes('全校不分系'), 'admission programs live in 特殊條件');
 assert(!categories.includes('APCS'), 'APCS only in 特殊條件');
 assert(!tabCategories.includes('財經理組') && tabCategories.includes('財經採計社會') && tabCategories.includes('財經不採社會'), 'finance split by 社會');
 // 不分系依可選系範圍細分；單一系的特殊招生（晨光招生(生命科學系)）不算跨系招生組。
@@ -65,6 +65,11 @@ assert(undeclared('全校不分系').some(n => n.includes('成功大學全校不
 assert(undeclared('學院不分系').some(n => n.includes('清華大學理學院學士班')) && !undeclared('學院不分系').some(n => /主修|大數據/.test(n)), 'college undeclared');
 assert(undeclared('跨系招生組').some(n => n.includes('希望組')) && !undeclared('跨系招生組').some(n => /晨光招生\(生命科學系\)|醫學系（展翅A組）/.test(n)), 'cross-department recruitment');
 // 中文、設計、化學、半導體直接比對系名。
+function byNameUndeclaredCheck() {
+  const all = byName('不分系');
+  return ['全校不分系', '學院不分系', '跨系招生組'].every(key => byName(key).every(d => all.includes(d)))
+    && byName('不分系,電機工程學類').length === all.length + byName('電機工程學類').filter(d => !all.includes(d)).length;
+}
 const byName = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: category })).map(r => r.departmentName);
 const chinese = byName('中文');
 assert(chinese.some(d => /中國文學/.test(d)) && !chinese.some(d => /外國語文|日本語文|英/.test(d)), 'chinese');
@@ -150,6 +155,8 @@ const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管�
   'APCS', '財經理組', '財經採計社會', '財經不採社會', '中東語', '航運造船', '能源', '呼吸治療', '植物病理', '保險財稅', '地政', '犯罪防治', '兒家', '宗教', '民族', '社教', '華語',
   '韓文', '歐語', '東南亞', '台文', '圖資', '數位媒體', '動畫', '視光', '化妝品', '文創', '資訊安全', '經濟學類', '航太船舶', '土木水利', '政治外交', '農藝植醫', '社會民族', '新聞廣告', '獸醫寵物'];
 for (const category of byNameCategories) assert(byName(category).length > 0, category);
+// 不分系＝全校、學院不分系加跨系招生組，單獨篩選：和學類是「或」。
+assert(byNameUndeclaredCheck(), 'undeclared stands alone');
 // APCS 與跨系招生組是招生方式，和學類同時選時取交集。
 assert(byName('財經採計社會').length > 0 && byName('財經不採社會').length > 0, 'finance groups');
 assert(byName('資訊工程學類,APCS').length > 0 && byName('資訊工程學類,APCS').length < byName('APCS').length, 'program AND category');

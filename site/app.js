@@ -1836,19 +1836,20 @@ function quickFilterTarget() {
 const SCHOOL_GROUP_SCOPES = ["top", "central", "medical", "teacher", "tech", "military"];
 
 // 不是學類、而是招生方式的按鈕：放在精準篩選「特殊條件」（雙聯另由 dualDegreeOnly 判斷），和學類是「且」的關係（見 quickCategoriesMatch）。
+// 唯一例外是「不分系」：本身就代表入學後再選系，單獨篩選，和學類是「或」。
 const SPECIAL_PROGRAM_CATEGORIES = [
   ["APCS", "採計APCS", "APCS 組，或篩選、檢定有採計 APCS 的校系"],
   ["全英語授課", "全英語授課", "全英語學士班、英語專班、國際學士學位學程"],
-  ["跨系招生組", "跨系招生", "臺大希望組、成大成星、中央向日葵等跨系招生組：入學後在組內幾個系中選系"],
   ["公費生", "公費生", "公費生招生組別：醫學系公費、師資培育公費、連江公費等"],
+  ["不分系", "不分系", "全校不分系、學院不分系，以及臺大希望組、成大成星等跨系招生組：入學後再選系。這顆單獨篩選，不和學類同時成立"],
 ];
 
 // 精準篩選「學類」兩層：先選領域，下面依序列出領域內全部學類（不分組）；分組鍵對應 index.html 的 data-hot-tab／data-hot-panel。
 const CATEGORY_DOMAINS = [
   ["stem", "理工", ["electrical-cs", "engineering", "science"]],
   ["bio-med", "醫藥生科", ["medicine", "medical-tech", "life-science"]],
-  ["social", "文法商社", ["business", "law-politics", "social", "education", "humanities", "communication"]],
-  ["arts", "藝術其他", ["arts", "undeclared"]],
+  ["social", "文法商社", ["business", "law-politics", "social", "education", "humanities"]],
+  ["arts", "藝術傳播", ["communication", "arts"]],
 ];
 
 function schoolDetailScopes() {
@@ -2243,7 +2244,7 @@ function recordMatchesAdvancedFilters(record) {
   if (advanced.schools?.length && !advanced.schools.includes(record.schoolFilterName || record.schoolName)) return false;
   // 選了快速篩選的「跨系招生組」，就是要看這些特殊招生組：預設的「排除特殊組」改為包含。
   const wantsCrossRecruitment = [state.filters?.quickCategory, state.placement?.quickCategory]
-    .some((value) => String(value || "").split(",").includes("跨系招生組"));
+    .some((value) => String(value || "").split(",").some((item) => item === "跨系招生組" || item === "不分系"));
   const specialMode = advanced.specialAdmissionMode || "exclude";
   if (!specialAdmissionModeAllows(record, wantsCrossRecruitment && specialMode === "exclude" ? "include" : specialMode)) return false;
   // 排除科目＝這科不拿來篩選／比序／採計；只有檢定門檻（例如均標）或二階採計的校系仍保留。
@@ -2444,7 +2445,7 @@ function quickButtonRule(category) {
   const rules = {
     // —— 只看系名 ——
     // 「外國語文」「英國語文」也含「國語文」，所以國語文只認系名開頭。
-    中文: { only: /中國文學|中國語文|中文|^國文|^國語文|語文與創作|華文文學|^文學系/ },
+    中文: { only: /中國文學|中國語文|中文|^國文|^國語文|語文與創作|華文文學|^文學系|^文學與創作/ },
     // 「文化學系」也含「化學」二字，要排除。
     化學: { only: /(?<!文)化學(?!工程)/ },
     // 管理科學、科技管理、經營管理、勞工與人資也放在企管。
@@ -2455,7 +2456,7 @@ function quickButtonRule(category) {
     統計: { only: /統計|資料科學|數據科學|商業大數據學系/ },
     // 公共衛生、特教、幼教學類都混入所有教育系；社會學沒有獨立學類。
     // 公衛職安：公共衛生、職業安全衛生、消防、衛生福利、健康促進與衛生教育。
-    公共衛生: { only: /公共衛生|職業安全|安全衛生|職安|消防|衛生福利|衛生教育/ },
+    公共衛生: { only: /公共衛生|職業安全|安全衛生|職安|消防|衛生福利|衛生教育|健康福祉/ },
     特殊教育: { only: /特殊教育/ },
     // 兒童美語、兒童英語也算幼教（同時出現在英文）。
     幼兒教育: { only: /幼兒|幼教|兒童美語|兒童英語/ },
@@ -2501,7 +2502,7 @@ function quickButtonRule(category) {
     // 餐旅從觀光休閒分出來。
     餐旅管理學類: { also: /餐旅|餐飲|旅館|觀餐|烘焙|廚藝/ },
     // —— 學類＋系名補充 ——
-    電機工程學類: { also: /電機|通訊|電信/ },
+    電機工程學類: { also: /電機|通訊|電信|電能/ },
     電子工程學類: { also: /電子工程|半導體|晶片|積體電路/, exclude: /電子商務|電子競技/ },
     光電工程學類: { also: /光電/ },
     // 純 AI、資安的系組改放「AI」「資安」按鈕；系名有資工、資科的仍留在資工。
@@ -2520,7 +2521,7 @@ function quickButtonRule(category) {
     航空工程學類: { also: /航空|航太|飛機/, exclude: /服務|運務|空運|航空管理/ },
     水利工程學類: { also: /水利|水土保持|水資源|河海/ },
     環境工程學類: { also: /環境工程|生醫工程與環境科學|永續科學|永續環境/ },
-    工業管理學類: { also: /工業工程|工業管理|工業與資訊管理/ },
+    工業管理學類: { also: /工業工程|工業管理|工業與資訊管理|智慧製造/ },
     // 地科地理：地球科學、大氣、海洋、地質，加上地理。
     地球科學學類: { also: /地球科學|大氣|海洋科學|海洋環境|地質|地理|地球環境|區域發展|區域與社會/ },
     // 學科教育系同時算該學科：數學教育在數學、科學教育在物理。
@@ -2530,7 +2531,7 @@ function quickButtonRule(category) {
     // 特教、幼教各有按鈕，不再算在教育。
     教育學類: { also: /教育|學習科技|學習科學|數位學習|學習與媒材設計|人力資源發展|終身學習/, exclude: /體育|特殊教育|幼兒/ },
     // 體育運動：體育、運動科學、運動健康、運動保健、運動醫學。
-    體育學類: { also: /體育|運動科學|運動健康|運動保健|運動醫學|運動與休閒|休閒運動|競技|運動資訊與傳播/ },
+    體育學類: { also: /體育|運動科學|運動健康|運動保健|運動醫學|運動與休閒|休閒運動|競技|運動資訊與傳播|運動管理|運動事業|棒球|運動休閒|遊憩運動/ },
     // 觀光休閒：觀光、休閒、遊憩、運動管理；純餐旅、餐飲改放「餐旅」按鈕。
     觀光事業學類: {
       also: /觀光|旅遊|休閒|遊憩|運動管理|運動事業|運動產業/,
@@ -2598,7 +2599,7 @@ function quickCategoriesMatch(record, value) {
   };
   // 學類之間是「或」；APCS、跨系招生這類招生方式另成一組，和學類是「且」（例如 資工＋APCS ＝ 資工的 APCS 組）。
   const chosen = shortcutList(value);
-  const programs = chosen.filter((category) => ["APCS", "全英語授課", "跨系招生組", "公費生"].includes(category)); // 同 SPECIAL_PROGRAM_CATEGORIES
+  const programs = chosen.filter((category) => ["APCS", "全英語授課", "公費生"].includes(category)); // 同 SPECIAL_PROGRAM_CATEGORIES，不含不分系
   if (programs.length && programs.length < chosen.length) {
     const categories = chosen.filter((category) => !programs.includes(category));
     return quickCategoriesMatch(record, programs.join(",")) && quickCategoriesMatch(record, categories.join(","));
@@ -2606,6 +2607,7 @@ function quickCategoriesMatch(record, value) {
   const department = String(record.departmentName || "").replace(/\s+/g, "");
   return chosen.some((category) => {
     if (mergedButtons[category]) return mergedButtons[category].some((part) => quickCategoriesMatch(record, part));
+    if (category === "不分系") return Boolean(undeclaredKind(department));
     if (undeclaredShortcutKind(category)) return undeclaredKind(department) === undeclaredShortcutKind(category);
     if (category === "APCS") return isApcsProgram(record);
     if (category === "財經理組") return isQuantFinanceProgram(record);
