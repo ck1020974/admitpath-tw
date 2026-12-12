@@ -6801,12 +6801,22 @@ function markDetailCurrent(id) {
   (trigger?.closest(".rec-row, [data-detail-card]") || trigger)?.classList.add("is-detail-current");
 }
 
-// 個申、繁星最新年度的校系有自己的靜態網頁（tools/build_dept_pages.js 產生），可以分享、Google 也搜得到。
+// 各管道最新年度的校系有自己的靜態網頁（tools/build_dept_pages.js 產生），可以分享、Google 也搜得到。
+// 網址用校系代碼；特殊選才沒有代碼，用「學校代碼-校名系名計畫的雜湊」，同一個計畫每年網址不變。
+function deptPageKey(record) {
+  if (!record?.specialSelection) return record?.programCode || "";
+  const text = `${record.schoolFilterName || record.schoolName}|${record.departmentName}|${record.specialSelection.plan || ""}`;
+  let hash = 0;
+  for (const char of text) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+  return `${record.schoolCode || "s"}-${hash.toString(36)}`;
+}
+
 function detailPagePath(record) {
-  const slug = { personal_application: "apply", star_recommendation: "star" }[record?.channelKey];
-  if (!slug || record.militaryAdmission || !record.programCode) return "";
+  const slug = { personal_application: "apply", star_recommendation: "star", exam_distribution: "dist", tech_application: "tech", special_selection: "special" }[record?.channelKey];
+  const key = deptPageKey(record);
+  if (!slug || record.militaryAdmission || !key) return "";
   if (Number(record.year) !== newestYearByChannel().get(record.channelKey)) return "";
-  return `./dept/${slug}/${record.programCode}/`;
+  return `./dept/${slug}/${key}/`;
 }
 
 function updateDetailOfficialLink(record) {
