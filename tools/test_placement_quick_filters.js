@@ -52,12 +52,13 @@ for (const departmentName of ['財務金融學系', '財務工程與精算數學
 }
 const categories = [...html.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
 // 學類分頁每個學類只放一處（資管在商管、醫務管理在醫技）；跨系招生組移到精準篩選「招生類型」（app.js 的 SPECIAL_PROGRAM_CATEGORIES），不在 HTML 裡。
-assert.equal(new Set(categories).size, 97);
+assert.equal(new Set(categories).size, 101);
 const tabsTemplate = html.slice(html.indexOf('id="categoryTabsTemplate"'), html.indexOf('</template>', html.indexOf('id="categoryTabsTemplate"')));
 const tabCategories = [...tabsTemplate.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
 assert.equal(tabCategories.length, new Set(tabCategories).size, 'no duplicate category buttons');
 assert(!tabCategories.includes('APCS') && !tabCategories.includes('跨系招生組'), 'admission programs live in 招生類型');
 assert(categories.includes('APCS'), 'APCS still in the hot row');
+assert(!tabCategories.includes('財經理組') && tabCategories.includes('財經採計社會') && tabCategories.includes('財經不採社會'), 'finance split by 社會');
 // 不分系依可選系範圍細分；單一系的特殊招生（晨光招生(生命科學系)）不算跨系招生組。
 const undeclared = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: category })).map(r => r.schoolName + r.departmentName);
 assert(undeclared('全校不分系').some(n => n.includes('成功大學全校不分系')), 'school-wide undeclared');
@@ -146,10 +147,11 @@ for (const scope of ['ntu', 'nthu', 'nycu', 'ncku', 'nccu', 'ntnu', 'central', '
   assert(scopeSchools(scope).size > 0, scope);
 }
 const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管理學類', '統計', '公共衛生', '特殊教育', '幼兒教育', '社會學', '人工智慧', '中醫', '公共行政', '外交', '全校不分系', '學院不分系', '跨系招生組',
-  'APCS', '財經理組', '航運造船', '能源', '呼吸治療', '植物病理', '保險財稅', '地政', '犯罪防治', '兒家', '宗教', '民族', '社教', '華語',
+  'APCS', '財經理組', '財經採計社會', '財經不採社會', '中東語', '航運造船', '能源', '呼吸治療', '植物病理', '保險財稅', '地政', '犯罪防治', '兒家', '宗教', '民族', '社教', '華語',
   '韓文', '歐語', '東南亞', '台文', '圖資', '數位媒體', '動畫', '視光', '化妝品', '文創', '資訊安全', '經濟學類', '航太船舶', '土木水利', '政治外交', '農藝植醫', '社會民族', '新聞廣告', '獸醫寵物'];
 for (const category of byNameCategories) assert(byName(category).length > 0, category);
 // APCS 與跨系招生組是招生方式，和學類同時選時取交集。
+assert(byName('財經採計社會').length > 0 && byName('財經不採社會').length > 0, 'finance groups');
 assert(byName('資訊工程學類,APCS').length > 0 && byName('資訊工程學類,APCS').length < byName('APCS').length, 'program AND category');
 for (const category of categories.filter(item => !byNameCategories.includes(item))) assert(groups.some(g => g.categoryName === category), category);
 assert(!html.includes('id="changePlacementChannel"'));

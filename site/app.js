@@ -1841,12 +1841,12 @@ const SPECIAL_PROGRAM_CATEGORIES = [
   ["跨系招生組", "跨系招生（希望等）", "臺大希望組、成大成星、中央向日葵等跨系招生組：入學後在組內幾個系中選系"],
 ];
 
-// 精準篩選「學類」先選領域，再選分頁；分頁鍵對應 index.html 的 data-hot-tab。
+// 精準篩選「學類」兩層：先選領域，下面直接列出領域內各分組的學類；分組鍵對應 index.html 的 data-hot-tab／data-hot-panel。
 const CATEGORY_DOMAINS = [
   ["stem", "理工", ["electrical-cs", "engineering", "science"]],
   ["bio-med", "醫藥生科", ["medicine", "medical-tech", "life-science"]],
   ["social", "文法商社", ["business", "law-politics", "social", "education", "humanities", "communication"]],
-  ["arts", "藝術・不分系", ["arts", "undeclared"]],
+  ["arts", "藝術其他", ["arts", "undeclared"]],
 ];
 
 function schoolDetailScopes() {
@@ -1984,7 +1984,7 @@ function renderAdvancedFilterDrawer() {
     <section class="advanced-section">
       <div class="advanced-section-head">
         <h3>低要求科目</h3>
-        <span>排除用這科篩選、比序或加權的校系；只要求檢定（例如均標）的仍保留</span>
+        <span>排除篩選或加權的校系，但仍可能要求五標</span>
       </div>
       ${advancedSubjectGroupsHtml(advanced)}
     </section>
@@ -2052,35 +2052,33 @@ function mountAdvancedCategoryTabs(quick) {
     button.classList.toggle("active", on);
     button.setAttribute("aria-pressed", String(on));
   });
-  // 分頁與領域旁顯示已選幾項。
+  // 不顯示分頁列：每個分組上方改放小標題，領域旁顯示已選幾項。
   const counts = {};
   host.querySelectorAll("[data-hot-tab]").forEach((tab) => {
     const key = tab.dataset.hotTab;
-    const count = host.querySelectorAll(`[data-hot-panel="${key}"] .placement-chip.active`).length;
-    counts[key] = count;
-    tab.classList.toggle("has-selection", count > 0);
-    if (count) tab.insertAdjacentHTML("beforeend", `<b class="advanced-count">${count}</b>`);
+    counts[key] = host.querySelectorAll(`[data-hot-panel="${key}"] .placement-chip.active`).length;
+    host.querySelector(`[data-hot-panel="${key}"]`)?.insertAdjacentHTML("beforebegin", `<p class="advanced-group-label" data-group-label="${key}">${escapeHtml(tab.textContent.trim())}</p>`);
   });
-  const row = host.querySelector(".hot-tab-row");
-  row?.insertAdjacentHTML("beforebegin", `<div class="advanced-domain-row" role="tablist" aria-label="學類領域">${CATEGORY_DOMAINS.map(([key, label, tabs]) => {
+  host.querySelector(".hot-tab-row")?.remove();
+  host.insertAdjacentHTML("afterbegin", `<div class="advanced-domain-row" role="tablist" aria-label="學類領域">${CATEGORY_DOMAINS.map(([key, label, tabs]) => {
     const count = tabs.reduce((sum, tab) => sum + (counts[tab] || 0), 0);
     return `<button type="button" class="advanced-domain" role="tab" data-category-domain="${key}" aria-selected="false">${escapeHtml(label)}${count ? `<b class="advanced-count">${count}</b>` : ""}</button>`;
   }).join("")}</div>`);
-  const first = host.querySelector("[data-hot-tab].has-selection") || host.querySelector("[data-hot-tab]");
-  showAdvancedCategoryTab(host, quick.tab || first?.dataset.hotTab);
+  const picked = CATEGORY_DOMAINS.find(([, , tabs]) => tabs.some((tab) => counts[tab]));
+  showAdvancedCategoryDomain(host, CATEGORY_DOMAINS.some(([key]) => key === quick.tab) ? quick.tab : (picked || CATEGORY_DOMAINS[0])[0]);
 }
 
-// 顯示某個學類分頁，並只列出它所屬領域的分頁。
-function showAdvancedCategoryTab(host, tabKey) {
-  if (!host || !tabKey) return;
-  const domain = CATEGORY_DOMAINS.find(([, , tabs]) => tabs.includes(tabKey)) || CATEGORY_DOMAINS[0];
+// 顯示某個領域裡所有分組的學類。
+function showAdvancedCategoryDomain(host, domainKey) {
+  if (!host) return;
+  const domain = CATEGORY_DOMAINS.find(([key]) => key === domainKey) || CATEGORY_DOMAINS[0];
   host.querySelectorAll("[data-category-domain]").forEach((button) => {
     const current = button.dataset.categoryDomain === domain[0];
     button.classList.toggle("is-current", current);
     button.setAttribute("aria-selected", String(current));
   });
-  host.querySelectorAll("[data-hot-tab]").forEach((tab) => { tab.hidden = !domain[2].includes(tab.dataset.hotTab); });
-  showHotTab(host, tabKey);
+  host.querySelectorAll("[data-hot-panel]").forEach((panel) => { panel.hidden = !domain[2].includes(panel.dataset.hotPanel); });
+  host.querySelectorAll("[data-group-label]").forEach((label) => { label.hidden = !domain[2].includes(label.dataset.groupLabel); });
 }
 
 function advancedDraft() {
@@ -2118,20 +2116,10 @@ function bindAdvancedFilterEvents() {
       renderAdvancedFilterDrawer();
     });
   });
-  body.querySelectorAll("[data-hot-tab]").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      state.quickDraft.tab = tab.dataset.hotTab;
-      showAdvancedCategoryTab(body.querySelector("#advancedCategoryTabs"), tab.dataset.hotTab);
-    });
-  });
   body.querySelectorAll("[data-category-domain]").forEach((button) => {
     button.addEventListener("click", () => {
-      const host = body.querySelector("#advancedCategoryTabs");
-      const tabs = CATEGORY_DOMAINS.find(([key]) => key === button.dataset.categoryDomain)?.[2] || [];
-      // 切到領域時，先開這個領域裡有已選學類的分頁。
-      const tab = tabs.find((key) => host.querySelector(`[data-hot-tab="${key}"].has-selection`)) || tabs[0];
-      state.quickDraft.tab = tab;
-      showAdvancedCategoryTab(host, tab);
+      state.quickDraft.tab = button.dataset.categoryDomain;
+      showAdvancedCategoryDomain(body.querySelector("#advancedCategoryTabs"), button.dataset.categoryDomain);
     });
   });
   body.querySelectorAll("[data-advanced-program]").forEach((button) => {
@@ -2485,6 +2473,7 @@ function quickButtonRule(category) {
     社教: { only: /社會教育|成人教育|終身學習|成人及繼續教育/ },
     華語: { only: /華語/ },
     韓文: { only: /韓/ },
+    中東語: { only: /阿拉伯|土耳其/ },
     歐語: { only: /法國語文|法文|德國語文|德國文化|德文|德語|西班牙|歐洲語|歐語|歐美語文|義大利|俄國|俄文|斯拉夫/ },
     東南亞: { only: /東南亞|越南|越語|泰文|泰語|印尼/ },
     台文: { only: /台灣語文|臺灣語文|台灣文學|臺灣文學|台灣語言|臺灣語言|客家|閩南|台文|臺灣文化|台灣文化|台灣人文/ },
@@ -2545,7 +2534,7 @@ function quickButtonRule(category) {
     生物科技學類: { also: /生化科技|海洋生物科技|與生物科技|暨應用生物科技|生物技術與動物/ },
     歷史學類: { also: /史學組|應用歷史|歷史與地理/ },
     哲學學類: { also: /哲學組/ },
-    法律學類: { also: /財金法律|財經法律|法律與政府|暨法律|行政與法律/ },
+    法律學類: { also: /財金法律|財經法律|法律與政府|法律與政策|暨法律|行政與法律/ },
     行銷經營學類: { also: /行銷/ },
     語療聽力學類: { also: /語言治療|聽力|聽語/ },
     生醫工程學類: { also: /醫學工程|生醫工程|生物醫學工程/ },
@@ -2573,7 +2562,7 @@ function quickButtonRule(category) {
     表演藝術學類: { also: /戲劇|劇場|表演藝術|舞蹈/ },
     建築學類: { also: /建築/ },
     // 空間設計、都市計畫學類混入產品設計組、建築系、地政系，改用系名比對。
-    都市計畫學類: { only: /都市計畫|都市計劃|都市規劃|都市設計|城市發展|區域發展|區域與社會|不動產與城鄉/ },
+    都市計畫學類: { only: /都市計畫|都市計劃|都市規劃|都市設計|城市發展|區域發展|區域與社會|不動產與城鄉|城鄉規劃/ },
     空間設計學類: { only: /室內設計|空間設計/ },
     // 工設工藝：工業設計、產品設計，加上工藝、材質創作。
     工業設計學類: { also: /工業設計|產品設計|商品設計|工藝|材質創作|汽車設計|創意生活設計|產品與媒體設計|產品與室內設計學系(?!室內設計組)/ },
@@ -2610,6 +2599,8 @@ function quickCategoriesMatch(record, value) {
     if (undeclaredShortcutKind(category)) return undeclaredKind(department) === undeclaredShortcutKind(category);
     if (category === "APCS") return isApcsProgram(record);
     if (category === "財經理組") return isQuantFinanceProgram(record);
+    if (category === "財經採計社會") return isQuantFinanceProgram(record, "social");
+    if (category === "財經不採社會") return isQuantFinanceProgram(record, "no-social");
     const rule = quickButtonRule(category);
     if (rule.exclude?.test(department)) return false;
     if (rule.only) return rule.only.test(department);
@@ -2628,26 +2619,29 @@ function isApcsProgram(record) {
     || (item?.screening_multiplier && item.screening_multiplier !== "--"));
 }
 
-// 財經（理組）：財金、經濟、精算、管理科學等系中，採計數A／數甲且不採計社會（分發不採計歷史、地理、公民）的招生組別。
-// 同一系常有社會組與自然組，依每筆招生資料實際採計的科目判斷。
-function isQuantFinanceProgram(record) {
+// 財經：財金、經濟、精算、管理科學等系，依每筆招生資料實際採計的科目分組（同一系常有社會組與自然組）。
+// mode："social" 有採計社會（分發：歷史、地理、公民）；"no-social" 沒有採計社會；
+// 預設是舊網址的「財經（理組）」：採計數A／數甲且不採計社會。沒有科目資料的不列入任何一組。
+function isQuantFinanceProgram(record, mode = "quant") {
   const department = String(record.departmentName || "").replace(/\s+/g, "");
-  if (!/金融|財務|財金|經濟|精算|計量|保險|管理科學|風險/.test(department)) return false;
-  if (record.channelKey === "exam_distribution") {
-    const weights = String(record.weightedSubjectsText || "").replace(/\s+/g, "");
-    return /數學甲|數學A/.test(weights) && !/社會|歷史|地理|公民/.test(weights);
-  }
-  if (record.channelKey === "personal_application") {
-    const used = (record.cacDetail?.screeningSubjects || [])
+  if (!/金融|財務|財金|經濟|精算|計量|保險|管理科學|風險/.test(department) || /交通|運輸/.test(department)) return false;
+  let used = [];
+  if (record.channelKey === "exam_distribution" || record.channelKey === "tech_application") {
+    const weights = String(record.weightedSubjectsText || (record.weightedSubjects || []).map((item) => item.subject || item.raw).join("、")).replace(/\s+/g, "");
+    used = weights ? [weights] : [];
+  } else if (record.channelKey === "personal_application") {
+    used = (record.cacDetail?.screeningSubjects || [])
       .filter((item) => [item.standard, item.screening_multiplier, item.score_weight].some((v) => v && v !== "--"))
       .map((item) => String(item.subject || "").replace(/\s+/g, ""));
-    return used.some((subject) => /數學A|數A/.test(subject)) && !used.some((subject) => /社/.test(subject));
+  } else if (record.channelKey === "star_recommendation") {
+    const tests = record.starAdmissionResult?.testRequirements?.length ? record.starAdmissionResult.testRequirements : (record.cacDetail?.testRequirements || []);
+    used = tests.filter((item) => item.standard && item.standard !== "--").map((item) => String(item.subject || ""));
   }
-  if (record.channelKey === "star_recommendation") {
-    const tests = (record.starAdmissionResult?.testRequirements || []).filter((item) => item.standard);
-    return tests.some((item) => /數學A/.test(item.subject)) && !tests.some((item) => /社會/.test(item.subject));
-  }
-  return false;
+  if (!used.length) return false;
+  const social = used.some((subject) => /社|歷史|地理|公民/.test(subject));
+  if (mode === "social") return social;
+  if (mode === "no-social") return !social;
+  return !social && used.some((subject) => /數學A|數A|數學甲|數甲/.test(subject));
 }
 
 // 「不分系」分頁的三個按鈕，依入學後可選系的範圍細分。

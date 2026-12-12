@@ -723,7 +723,16 @@ body.back-to-top-visible .compare-tray { right: 84px; }
 .advanced-domain.is-current { background: #fff; color: #c2352d; box-shadow: 0 1px 3px rgba(16, 42, 67, .12); }
 .advanced-domain:focus-visible { outline: 3px solid #176b88; outline-offset: 2px; }
 /* 已選數量：取代分頁右上角的小點。 */
-.advanced-category-tabs .hot-tab.has-selection::after { content: none; }
+/* 領域內各分組的小標題（學類只有兩層：領域 → 學類）。 */
+.advanced-group-label {
+  margin: 10px 0 6px;
+  color: var(--muted, #667085);
+  font-size: 12px;
+  font-weight: 800;
+}
+.advanced-domain-row + .advanced-group-label,
+.advanced-group-label[hidden] + .hot-panel + .advanced-group-label:not([hidden]) { margin-top: 2px; }
+.advanced-group-label[hidden] { display: none; }
 .advanced-count {
   display: inline-grid;
   place-items: center;
