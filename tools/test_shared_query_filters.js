@@ -25,6 +25,16 @@ for (const keyword of ['台大 電機', '臺大，電機', '電機 台大', '台
   assert(ctx.queryKeywordMatches(electric, keyword), keyword);
 }
 assert(!ctx.queryKeywordMatches(electric, '台大 法律'));
+// 不加空白也找得到：拆成「學校＋科系」各自比對（中央資工、資工中央），簡稱只認指定的全名。
+const ncuCsie = records.find(r => r.schoolName === '國立中央大學' && r.departmentName === '資訊工程學系');
+for (const keyword of ['中央資工', '資工中央', '中央大學資工', '中大資工']) assert(ctx.queryKeywordMatches(ncuCsie, keyword), keyword);
+for (const keyword of ['台大電機', '臺大電機', '電機台大']) assert(ctx.queryKeywordMatches(electric, keyword), keyword);
+assert(!ctx.queryKeywordMatches(electric, '清大電機'));
+assert(!ctx.queryKeywordMatches(ncuCsie, '中央資管'));
+const ntnu = records.find(r => r.schoolName === '國立臺灣師範大學');
+assert(!ctx.queryKeywordMatches(ntnu, '台大'), '台大不能對到台灣師範大學');
+const resources = records.find(r => /資源工程/.test(r.departmentName) && !/資訊工程/.test(r.departmentName));
+if (resources) assert(!ctx.queryKeywordMatches(resources, resources.schoolName.replace('國立', '').slice(0, 2) + '資工'), '資工不能對到資源工程');
 assert(!ctx.queryKeywordMatches(electric, '清大 電機'));
 assert(ctx.queryKeywordMatches({ schoolName: '國立清華大學', departmentName: '資訊工程學系' }, '清大 資工'));
 assert(ctx.queryKeywordMatches(electric, ''));

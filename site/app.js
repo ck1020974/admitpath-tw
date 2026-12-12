@@ -8759,14 +8759,48 @@ function recordSearchText(record) {
   ].join(" "));
 }
 
+// 關鍵字：空白或逗號分開的每個詞都要對上。一個詞沒對上時，試著拆成「學校＋科系」（中央資工、台大電機、資工中央），
+// 學校、科系分開比對，可以用簡稱（學校：北科、高醫、中央；科系：資工、應數、物治）。
 function queryKeywordMatches(record, keyword) {
   if (!String(keyword || "").trim()) return true;
-  const aliases = { 台大: "台灣大學", 清大: "清華大學", 交大: "陽明交通大學", 成大: "成功大學",
-    政大: "政治大學", 師大: "師範大學", 資工: "資訊工程", 資管: "資訊管理", 企管: "企業管理", 財金: "財務金融" };
-  const text = recordSearchText(record).replace(/臺/g, "台");
+  // 學校簡稱：寫在這裡的只認這所學校（「台大」不會對到台灣師範大學）；其餘用「字依序出現、中間最多隔一字」比對（中央、東吳、北醫）。
+  const schoolAliases = { 台大: "台灣大學", 清大: "清華大學", 交大: "陽明交通大學", 陽明: "陽明交通大學", 成大: "成功大學",
+    政大: "政治大學", 師大: "台灣師範大學", 北大: "台北大學", 中大: "中央大學", 興大: "中興大學", 台科: "台灣科技大學",
+    北科: "台北科技大學", 中科大: "台中科技大學", 高科: "高雄科技大學", 雲科: "雲林科技大學", 北醫: "台北醫學大學",
+    高醫: "高雄醫學大學", 中醫: "中國醫藥大學", 北教大: "台北教育大學", 北藝大: "台北藝術大學", 嘉大: "嘉義大學",
+    暨大: "暨南國際大學", 彰師: "彰化師範大學", 高師: "高雄師範大學", 輔大: "輔仁大學", 文大: "文化大學" };
+  // 科系簡稱：只認這裡寫的全名，避免「資工」對到「資源工程」。
+  const departmentAliases = { 資工: ["資訊工程"], 資管: ["資訊管理"], 資科: ["資訊科學"], 資安: ["資訊安全"], 企管: ["企業管理"],
+    財金: ["財務金融"], 財管: ["財務管理"], 國企: ["國際企業"], 化工: ["化學工程"], 環工: ["環境工程"], 工工: ["工業工程"],
+    工管: ["工業管理", "工業工程與管理"], 醫工: ["醫學工程"], 應數: ["應用數學"], 生科: ["生命科學"], 生醫: ["生物醫學"],
+    物治: ["物理治療"], 職治: ["職能治療"], 醫技: ["醫學檢驗"], 公衛: ["公共衛生"], 社工: ["社會工作"], 公行: ["公共行政"],
+    大傳: ["大眾傳播"], 圖資: ["圖書資訊"], 中文: ["中國文學", "中文"], 台文: ["台灣文學"], 外文: ["外國語文"],
+    英文: ["英國語文", "英語", "英文"], 日文: ["日本語文", "日文", "日語"], 電物: ["電子物理"] };
+  const clean = (value) => normalize(value).replace(/臺/g, "台");
+  const text = clean(recordSearchText(record));
+  const school = clean(record.schoolName);
+  const department = clean(record.departmentName);
+  const abbreviates = (short, full) => {
+    let from = 0;
+    for (let index = 0; index < short.length; index += 1) {
+      const at = full.indexOf(short[index], from);
+      if (at < 0 || (index && at - from > 1)) return false;
+      from = at + 1;
+    }
+    return true;
+  };
+  const schoolMatches = (part) => schoolAliases[part] ? school.includes(schoolAliases[part]) : (school.includes(part) || abbreviates(part, school));
+  const departmentMatches = (part) => (departmentAliases[part] || [part]).some((name) => department.includes(name));
   return String(keyword).trim().split(/[\s,，、]+/).filter(Boolean).every(term => {
-    const normalized = normalize(term).replace(/臺/g, "台");
-    return text.includes(aliases[normalized] || normalized);
+    const normalized = clean(term);
+    if (text.includes(schoolAliases[normalized] || departmentAliases[normalized]?.[0] || normalized)) return true;
+    if (schoolAliases[normalized] || departmentAliases[normalized]) return schoolMatches(normalized) || departmentMatches(normalized);
+    for (let cut = 2; cut <= normalized.length - 2; cut += 1) {
+      const head = normalized.slice(0, cut);
+      const tail = normalized.slice(cut);
+      if ((schoolMatches(head) && departmentMatches(tail)) || (departmentMatches(head) && schoolMatches(tail))) return true;
+    }
+    return false;
   });
 }
 
