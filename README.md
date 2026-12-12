@@ -4,7 +4,7 @@
 
 ## 網站入口
 
-[直接開啟 YUHSIN](https://ck1020974.github.io/admitpath-tw/)
+[直接開啟 YUHSIN](https://yuhsin.github.io/)
 
 ## 本機預覽
 
