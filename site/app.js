@@ -1203,9 +1203,13 @@ async function init() {
   state.dataStatus = "ready";
   // 追蹤清單要等全部年度到齊才還原，否則較舊年度的校系會被當成「已不存在」而從清單移除。
   state.compareReady = false;
-  const olderYears = loadOlderYears().catch(error => console.error(error));
   const route = parseRoute(window.location?.hash);
-  if (routeNeedsOlderYears(route)) await olderYears;
+  // 一般情況先把畫面畫出來，再於背景載入其餘年度，避免解析大檔時拖慢第一次顯示。
+  const needsOlderNow = routeNeedsOlderYears(route);
+  const olderYears = needsOlderNow
+    ? loadOlderYears().catch(error => console.error(error))
+    : afterFirstPaint().then(() => loadOlderYears()).catch(error => console.error(error));
+  if (needsOlderNow) await olderYears;
   hydrateSchoolFilter();
   hydratePlacementFilters();
   if (state.pendingHomeEntry) {
@@ -1528,7 +1532,7 @@ function activateHomeEntry(entry) {
   applyFilters();
 }
 
-// 首頁先載入最近兩個年度，較舊的年度在背景接著載入，讓第一次開啟更快。
+// 首頁只先載入各管道最新一年（校系查詢預設看的），其餘年度在背景接著載入，讓第一次開啟更快。
 // 特殊選才有哪些年度、特選報名門檻是哪一年，讀 data/data_years.json（tools/build_site_data.js 依實際檔案產生）；
 // 讀不到時才用下面的預設值。
 let SPECIAL_ADMISSION_YEARS = [116, 115, 114];
@@ -1550,7 +1554,7 @@ async function loadDataYears() {
 async function loadData() {
   await loadDataYears();
   const [records, results, groups, gsatStandards, categoryInsights, categoryRepresentatives] = await Promise.all([
-    fetchRecords("recent"),
+    fetchRecords("latest"),
     fetchJson("./data/distribution_results.json"),
     fetchJson(`./data/group_departments.json?g=${GROUP_VERSION}`),
     fetchJson("./data/ceec_gsat_five_standard_scores.json"),
@@ -1564,7 +1568,9 @@ async function loadData() {
   state.specialRequirements = SPECIAL_REQUIREMENTS_YEAR
     ? await fetchJson(`./data/special_requirements_${SPECIAL_REQUIREMENTS_YEAR}.json`).catch(() => null)
     : null;
-  state.specialItems = await fetchSpecialAdmissions(SPECIAL_ADMISSION_YEARS.filter(year => state.loadedYears.has(year)));
+  // 特殊選才先載入最新一年（校系查詢預設看的），往年在背景載入。
+  state.loadedSpecialYears = new Set(SPECIAL_ADMISSION_YEARS.slice(0, 1));
+  state.specialItems = await fetchSpecialAdmissions([...state.loadedSpecialYears]);
   state.results = results;
   state.groups = groups;
   state.gsatStandards = gsatStandards;
@@ -1594,20 +1600,29 @@ function rebuildRecords() {
   if (els.sideRecordCount) els.sideRecordCount.textContent = `${fmt.format(state.records.filter(record => specialAdmissionModeAllows(record, "exclude") && recordInWorkbenchYear(record, "latest")).length)} 筆資料`;
 }
 
+// 等瀏覽器把目前畫面畫出來之後再繼續（背景工作不要卡住第一次顯示）。
+function afterFirstPaint() {
+  return new Promise(resolve => {
+    if (typeof requestAnimationFrame !== "function" || typeof setTimeout !== "function") return resolve();
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+}
+
 // 背景載入較舊的年度；失敗時下次需要再重試。
 function loadOlderYears() {
   if (state.olderYearsLoad) return state.olderYearsLoad;
   state.olderYears = "loading";
   state.olderYearsLoad = (async () => {
-    const years = SPECIAL_ADMISSION_YEARS.filter(year => !state.loadedYears.has(year));
+    const years = SPECIAL_ADMISSION_YEARS.filter(year => !state.loadedSpecialYears?.has(year));
     const [records, special, qualityReport] = await Promise.all([
-      fetchRecords("older"),
+      fetchRecords("rest"),
       fetchSpecialAdmissions(years),
       fetchJson("./data/apply114_quality_report.json").catch(() => null),
     ]);
     applySieveCorrections(records);
     state.baseRecords = [...state.baseRecords, ...records];
     records.forEach(record => state.loadedYears.add(Number(record.year)));
+    years.forEach(year => state.loadedSpecialYears?.add(year));
     state.specialItems = [...state.specialItems, ...special];
     state.qualityReport = qualityReport;
     rebuildRecords();
@@ -1621,16 +1636,27 @@ function loadOlderYears() {
 }
 
 // 篩選指定了還沒載入的年度（例如 114）時，先顯示載入中。
+// 首頁只先載入各管道最新一年：選了較舊的年度，或落點分析要看的管道還沒有「有結果」的年度時，先顯示載入中。
 function olderYearsPending() {
   if (state.olderYears === "ready" || !state.loadedYears) return false;
-  return [state.filters?.year, state.placement?.year].some(year => year && year !== "all" && !state.loadedYears.has(Number(year)));
+  if (yearNeedsOlderData(state.filters?.year, state.filters?.channel)) return true;
+  const channel = state.placement?.channel;
+  if (state.view === "placement" && channel && !state.records.some(record => record.channelKey === channel && !record.resultsPending)) return true;
+  return yearNeedsOlderData(state.placement?.year, channel);
+}
+
+// 指定年度比某個管道（全部管道時看每個管道）的最新年度舊，那一年的資料還在背景載入。
+function yearNeedsOlderData(year, channel) {
+  if (!year || year === "all" || year === "latest" || !/^\d+$/.test(String(year))) return false;
+  const newest = newestYearByChannel();
+  const years = !channel || channel === "all" ? [...newest.values()] : [newest.get(channel) || 0];
+  return years.some(latest => Number(year) < latest);
 }
 
 // 分享連結指到較舊年度的校系或年度時，先等舊年度載入完成再套用。
 function routeNeedsOlderYears(route) {
   if (!state.loadedYears || state.olderYears === "ready") return false;
-  const year = route?.filters?.year;
-  if (year && year !== "all" && !state.loadedYears.has(Number(year))) return true;
+  if (yearNeedsOlderData(route?.filters?.year, route?.filters?.channel)) return true;
   return Boolean(route?.record) && !state.records.some(record => record.id === route.record);
 }
 
@@ -1701,11 +1727,11 @@ async function fetchJson(path) {
   return response.json();
 }
 
-// 部署時由 tools/build_site_data.js 產生精簡版資料，依年度拆成
-// records_core_recent.json（最近兩年）與 records_core_older.json（更早）。
+// 部署時由 tools/build_site_data.js 產生精簡版資料，拆成
+// records_core_latest.json（各管道最新一年）與 records_core_rest.json（其餘年度）。
 // 本機預覽若尚未拆分，就讀完整檔，再依同樣規則切開。
 let allRecordsRequest;
-async function fetchRecords(part = "recent") {
+async function fetchRecords(part = "latest") {
   try {
     return await fetchJson(`./data/records_core_${part}.json`);
   } catch (error) {
@@ -1715,8 +1741,9 @@ async function fetchRecords(part = "recent") {
       return fetchJson("./data/admissions_records.json");
     });
     const all = await allRecordsRequest;
-    const latest = Math.max(...all.map(record => Number(record.year) || 0));
-    return all.filter(record => (Number(record.year) >= latest - 1) === (part === "recent"));
+    const newest = new Map();
+    all.forEach(record => newest.set(record.channelKey, Math.max(newest.get(record.channelKey) || 0, Number(record.year) || 0)));
+    return all.filter(record => (Number(record.year) === newest.get(record.channelKey)) === (part === "latest"));
   }
 }
 

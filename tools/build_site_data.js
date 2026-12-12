@@ -15,6 +15,8 @@ const sourcePath = path.join(dataDir, 'admissions_records.json');
 const corePath = path.join(dataDir, 'records_core.json');
 const recentPath = path.join(dataDir, 'records_core_recent.json');
 const olderPath = path.join(dataDir, 'records_core_older.json');
+const latestPath = path.join(dataDir, 'records_core_latest.json');
+const restPath = path.join(dataDir, 'records_core_rest.json');
 const detailDir = path.join(dataDir, 'records_detail');
 const BUCKETS = 64;
 
@@ -115,7 +117,14 @@ function build({ check = false } = {}) {
   });
   if (check) return { records: records.length };
   fs.writeFileSync(corePath, JSON.stringify(cores));
-  // 首頁先載入最近兩個年度，較舊年度在背景載入（對應 site/app.js 的 fetchRecords）。
+  // 首頁只先載入「各管道最新一年」（校系查詢預設看的資料），其餘年度在背景載入（對應 site/app.js 的 fetchRecords）。
+  // 和 site/app.js 的 newestYearByChannel 相同：依 channelKey 算最新年度（軍校 115 屬個申，個申最新是 116，放在背景載入）。
+  const newest = new Map();
+  for (const core of cores) newest.set(core.channelKey, Math.max(newest.get(core.channelKey) || 0, Number(core.year) || 0));
+  const isLatest = core => Number(core.year) === newest.get(core.channelKey);
+  fs.writeFileSync(latestPath, JSON.stringify(cores.filter(isLatest)));
+  fs.writeFileSync(restPath, JSON.stringify(cores.filter(core => !isLatest(core))));
+  // 舊版 app.js（瀏覽器快取裡可能還有）讀的是 recent／older，保留一段時間。
   const latest = Math.max(...cores.map(core => Number(core.year) || 0));
   const isRecent = core => Number(core.year) >= latest - 1;
   fs.writeFileSync(recentPath, JSON.stringify(cores.filter(isRecent)));

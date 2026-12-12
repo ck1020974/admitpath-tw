@@ -28,6 +28,8 @@ site/data/admissions_records.json
 site/data/records_core.json
 site/data/records_core_recent.json
 site/data/records_core_older.json
+site/data/records_core_latest.json
+site/data/records_core_rest.json
 site/data/data_years.json
 site/dept/
 site/data/student-sync-catalog.json
