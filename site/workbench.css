@@ -806,3 +806,9 @@ body.back-to-top-visible .compare-tray { right: 84px; }
 }
 .advanced-school-results .advanced-empty { margin: 0; padding: 10px 12px; }
 .advanced-school-selection { margin-top: 10px; }
+
+/* 精準篩選「學校」：上排學校類型、下排個別學校，中間用細線分開。 */
+.advanced-school-picks {
+  padding-top: 12px;
+  border-top: 1px dashed var(--line, #e4e7ec);
+}

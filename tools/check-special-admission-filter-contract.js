@@ -13,7 +13,7 @@ function fail(message) {
 }
 
 [
-  "data-special-admission-filter",
+  "data-special-identity",
   "data-placement-special",
 ].forEach((pattern) => {
   if (!source.includes(pattern)) fail(`Missing special admission UI hook: ${pattern}`);

@@ -1833,12 +1833,14 @@ function quickFilterTarget() {
 
 // 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
 // 精準篩選「學校」分兩區：學校類型（一群學校）放上面，其餘是個別學校。
-const SCHOOL_GROUP_SCOPES = ["central", "medical", "teacher", "tech", "military"];
+const SCHOOL_GROUP_SCOPES = ["tcj", "tcjcp", "central", "medical", "teacher", "tech", "military"];
 
-// 不是學類、而是招生方式的按鈕：放在精準篩選「招生類型」，和學類是「且」的關係（見 quickCategoriesMatch）。
+// 不是學類、而是招生方式的按鈕：放在精準篩選「特殊條件」（雙聯另由 dualDegreeOnly 判斷），和學類是「且」的關係（見 quickCategoriesMatch）。
 const SPECIAL_PROGRAM_CATEGORIES = [
-  ["APCS", "APCS", "APCS 組，或篩選、檢定有採計 APCS 的校系"],
-  ["跨系招生組", "跨系招生（希望等）", "臺大希望組、成大成星、中央向日葵等跨系招生組：入學後在組內幾個系中選系"],
+  ["APCS", "採計APCS", "APCS 組，或篩選、檢定有採計 APCS 的校系"],
+  ["全英語授課", "全英語授課", "全英語學士班、英語專班、國際學士學位學程"],
+  ["跨系招生組", "跨系招生", "臺大希望組、成大成星、中央向日葵等跨系招生組：入學後在組內幾個系中選系"],
+  ["公費生", "公費生", "公費生招生組別：醫學系公費、師資培育公費、連江公費等"],
 ];
 
 // 精準篩選「學類」兩層：先選領域，下面直接列出領域內各分組的學類；分組鍵對應 index.html 的 data-hot-tab／data-hot-panel。
@@ -1851,9 +1853,11 @@ const CATEGORY_DOMAINS = [
 
 function schoolDetailScopes() {
   return [
+    ["tcj", "台清交", "台大、清大、交大"], ["tcjcp", "台清交成政", "台大、清大、交大、成大、政大"],
     ["ntu", "台大"], ["nthu", "清大"], ["nycu", "交大"], ["ncku", "成大"], ["nccu", "政大"],
-    ["ntnu", "師大"], ["ntpu", "北大"], ["central", "中字輩", "中央、中興、中山、中正"], ["scu", "東吳"], ["fju", "輔大"],
-    ["ntust", "台科"], ["ntut", "北科"], ["medical", "醫大", "北醫、中山醫、中國醫、高醫、馬偕醫、國防醫"],
+    ["ntnu", "師大"], ["ntpu", "北大"], ["ncu", "中央"], ["nchu", "中興"], ["nsysu", "中山"], ["ccu", "中正"],
+    ["ntust", "台科"], ["ntut", "北科"], ["scu", "東吳"], ["fju", "輔大"], ["tku", "淡江"], ["fcu", "逢甲"], ["thu", "東海"],
+    ["central", "中字輩", "中央、中興、中山、中正"], ["medical", "醫大", "北醫、中山醫、中國醫、高醫、馬偕醫、國防醫"],
     ["teacher", "師範", "彰師、高師與教育大學（不含臺師大）"], ["tech", "科大", "四技申請的科技大學與技術學院"], ["military", "軍校", "國防大學、國防醫學大學"],
   ];
 }
@@ -1983,13 +1987,6 @@ function renderAdvancedFilterDrawer() {
   els.advancedFilterBody.innerHTML = `
     <section class="advanced-section">
       <div class="advanced-section-head">
-        <h3>低要求科目</h3>
-        <span>排除篩選或加權的校系，但仍可能要求五標</span>
-      </div>
-      ${advancedSubjectGroupsHtml(advanced)}
-    </section>
-    <section class="advanced-section">
-      <div class="advanced-section-head">
         <h3>學類</h3>
         <span>先選領域，再選學類，可複選</span>
       </div>
@@ -1998,35 +1995,44 @@ function renderAdvancedFilterDrawer() {
     <section class="advanced-section">
       <div class="advanced-section-head">
         <h3>學校</h3>
-        <span>可複選，符合任一項即列出</span>
       </div>
-      <h4 class="advanced-subhead">學校類型</h4>
       <div class="advanced-chip-row">
         ${schoolDetailScopes().filter(([key]) => SCHOOL_GROUP_SCOPES.includes(key)).map(([key, label, title]) => chip("data-advanced-scope", key, label, scopes.includes(key), title)).join("")}
       </div>
-      <h4 class="advanced-subhead">個別學校<small>搜尋加入最多 10 間</small></h4>
-      <div class="advanced-chip-row">
+      <div class="advanced-chip-row advanced-school-picks">
         ${schoolDetailScopes().filter(([key]) => !SCHOOL_GROUP_SCOPES.includes(key)).map(([key, label, title]) => chip("data-advanced-scope", key, label, scopes.includes(key), title)).join("")}
       </div>
       <div class="advanced-school-search">
-        <input id="advancedSchoolSearch" type="search" autocomplete="off" placeholder="${pickedSchools.length >= 10 ? "已選 10 間" : "搜尋學校，例如：成大、東吳、001"}" aria-label="搜尋學校" ${pickedSchools.length >= 10 ? "disabled" : ""}>
+        <input id="advancedSchoolSearch" type="search" autocomplete="off" placeholder="搜尋其他學校，例如：長庚、銘傳、001" aria-label="搜尋學校">
         <div class="advanced-school-results" id="advancedSchoolResults" role="listbox" aria-label="學校搜尋結果"></div>
       </div>
       ${pickedSchools.length ? `<div class="advanced-current advanced-school-selection">${pickedSchools.map((name) => `<button type="button" class="advanced-current-chip" data-remove-advanced-school="${escapeAttr(name)}" aria-label="移除 ${escapeAttr(name)}">${escapeHtml(name)} ×</button>`).join("")}</div>` : ""}
     </section>
     <section class="advanced-section">
       <div class="advanced-section-head">
+        <h3>低要求科目</h3>
+        <span>排除篩選或加權的校系，但仍可能要求五標</span>
+      </div>
+      ${advancedSubjectGroupsHtml(advanced)}
+    </section>
+    <section class="advanced-section">
+      <div class="advanced-section-head">
+        <h3>特殊條件</h3>
+      </div>
+      <div class="advanced-chip-row">
+        ${SPECIAL_PROGRAM_CATEGORIES.slice(0, 2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
+        ${chip("data-advanced-dual", "1", "雙聯學制", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
+        ${SPECIAL_PROGRAM_CATEGORIES.slice(2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
+      </div>
+    </section>
+    <section class="advanced-section">
+      <div class="advanced-section-head">
         <h3>招生類型</h3>
-        <span>預設排除希望、旭日、成星等特殊組</span>
+        <span>預設排除特殊身分組別</span>
       </div>
       <div class="advanced-chip-row">
-        ${[["exclude", "一般校系"], ["include", "含特殊組"], ["only", "只看特殊組"]]
-          .map(([value, label]) => chip("data-special-admission-filter", value, label, advanced.specialAdmissionMode === value)).join("")}
-      </div>
-      <h4 class="advanced-subhead">特定招生<small>和學類同時成立</small></h4>
-      <div class="advanced-chip-row">
-        ${SPECIAL_PROGRAM_CATEGORIES.map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
-        ${chip("data-advanced-dual", "1", "雙聯", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
+        ${chip("data-special-identity", "general", "一般校系", advanced.specialAdmissionMode !== "only")}
+        ${chip("data-special-identity", "special", "特殊身分組別", advanced.specialAdmissionMode !== "exclude", "希望、旭日、成星等經濟或文化不利學生的招生組別")}
       </div>
     </section>
     <div class="advanced-drawer-actions">
@@ -2096,7 +2102,6 @@ function renderSchoolSearchResults() {
   box.querySelectorAll("[data-add-advanced-school]").forEach((button) => {
     button.addEventListener("click", () => {
       const draft = state.quickDraft;
-      if (picked.length >= 10) return;
       draft.schoolScope = toggleShortcutValue(draft.schoolScope, `school:${button.dataset.addAdvancedSchool}`, "all");
       renderAdvancedFilterDrawer();
       els.advancedFilterBody.querySelector("#advancedSchoolSearch")?.focus();
@@ -2156,9 +2161,16 @@ function bindAdvancedFilterEvents() {
       renderAdvancedFilterDrawer();
     });
   });
-  body.querySelectorAll("[data-special-admission-filter]").forEach((button) => {
+  // 一般校系／特殊身分組別各自開關：兩個都選＝都看；至少要留一個。
+  body.querySelectorAll("[data-special-identity]").forEach((button) => {
     button.addEventListener("click", () => {
-      advancedDraft().specialAdmissionMode = button.dataset.specialAdmissionFilter || "exclude";
+      const draft = advancedDraft();
+      let general = draft.specialAdmissionMode !== "only";
+      let special = draft.specialAdmissionMode !== "exclude";
+      if (button.dataset.specialIdentity === "general") general = !general;
+      else special = !special;
+      if (!general && !special) return;
+      draft.specialAdmissionMode = general && special ? "include" : special ? "only" : "exclude";
       renderAdvancedFilterDrawer();
     });
   });
@@ -2588,7 +2600,7 @@ function quickCategoriesMatch(record, value) {
   };
   // 學類之間是「或」；APCS、跨系招生這類招生方式另成一組，和學類是「且」（例如 資工＋APCS ＝ 資工的 APCS 組）。
   const chosen = shortcutList(value);
-  const programs = chosen.filter((category) => ["APCS", "跨系招生組"].includes(category)); // 同 SPECIAL_PROGRAM_CATEGORIES
+  const programs = chosen.filter((category) => ["APCS", "全英語授課", "跨系招生組", "公費生"].includes(category)); // 同 SPECIAL_PROGRAM_CATEGORIES
   if (programs.length && programs.length < chosen.length) {
     const categories = chosen.filter((category) => !programs.includes(category));
     return quickCategoriesMatch(record, programs.join(",")) && quickCategoriesMatch(record, categories.join(","));
@@ -2599,6 +2611,8 @@ function quickCategoriesMatch(record, value) {
     if (undeclaredShortcutKind(category)) return undeclaredKind(department) === undeclaredShortcutKind(category);
     if (category === "APCS") return isApcsProgram(record);
     if (category === "財經理組") return isQuantFinanceProgram(record);
+    if (category === "全英語授課") return /全英|英語授課|英語專班|國際學士/.test(department);
+    if (category === "公費生") return /公費/.test(department);
     if (category === "財經採計社會") return isQuantFinanceProgram(record, "social");
     if (category === "財經不採社會") return isQuantFinanceProgram(record, "no-social");
     const rule = quickButtonRule(category);
@@ -4228,7 +4242,17 @@ function placementSchoolScopeAllows(record, scope = "all") {
     military: ["國防大學", "國防醫學大學", "國防醫學院"],
     scu: ["東吳大學"],
     fju: ["輔仁大學"],
+    ncu: ["國立中央大學"],
+    nchu: ["國立中興大學"],
+    nsysu: ["國立中山大學"],
+    ccu: ["國立中正大學"],
+    tku: ["淡江大學"],
+    fcu: ["逢甲大學"],
+    thu: ["東海大學"],
   };
+  // 台清交、台清交成政：由個別學校組成。
+  const combos = { tcj: ["ntu", "nthu", "nycu"], tcjcp: ["ntu", "nthu", "nycu", "ncku", "nccu"] };
+  if (combos[scope]) return combos[scope].some((key) => schoolScopes[key].some((name) => normalize(name) === normalize(record.schoolName)));
   if (schoolScopes[scope]) return schoolScopes[scope].some((name) => normalize(name) === normalize(record.schoolName));
   return true;
 }
