@@ -694,7 +694,62 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   padding: 0;
   margin: 0;
 }
-.advanced-category-tabs .hot-panel[hidden] { display: none; }
+.advanced-category-tabs .hot-panel[hidden],
+.advanced-category-tabs .hot-tab[hidden] { display: none; }
+/* 領域：學類的第一層，做成一排等寬的分段按鈕。 */
+.advanced-domain-row {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: #f1f5f8;
+}
+.advanced-domain {
+  flex: 1 1 auto;
+  min-height: 36px;
+  white-space: nowrap;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #5b6f82;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.advanced-domain:hover { color: #29485a; }
+.advanced-domain.is-current { background: #fff; color: #c2352d; box-shadow: 0 1px 3px rgba(16, 42, 67, .12); }
+.advanced-domain:focus-visible { outline: 3px solid #176b88; outline-offset: 2px; }
+/* 已選數量：取代分頁右上角的小點。 */
+.advanced-category-tabs .hot-tab.has-selection::after { content: none; }
+.advanced-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #0e8f91;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+/* 精準篩選區塊內的小標題（學校類型／個別學校、特定招生）。 */
+.advanced-subhead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 -4px;
+  color: #29485a;
+  font-size: 13px;
+  font-weight: 800;
+}
+.advanced-section-head + .advanced-subhead { margin-top: 0; }
+.advanced-subhead small { color: var(--muted, #667085); font-size: 12px; font-weight: 700; }
 .advanced-category-tabs .hot-tab-row {
   padding-bottom: 10px;
   margin-bottom: 10px;

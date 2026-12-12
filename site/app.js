@@ -1832,6 +1832,23 @@ function quickFilterTarget() {
 }
 
 // 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
+// 精準篩選「學校」分兩區：學校類型（一群學校）放上面，其餘是個別學校。
+const SCHOOL_GROUP_SCOPES = ["central", "medical", "teacher", "tech", "military"];
+
+// 不是學類、而是招生方式的按鈕：放在精準篩選「招生類型」，和學類是「且」的關係（見 quickCategoriesMatch）。
+const SPECIAL_PROGRAM_CATEGORIES = [
+  ["APCS", "APCS", "APCS 組，或篩選、檢定有採計 APCS 的校系"],
+  ["跨系招生組", "跨系招生（希望等）", "臺大希望組、成大成星、中央向日葵等跨系招生組：入學後在組內幾個系中選系"],
+];
+
+// 精準篩選「學類」先選領域，再選分頁；分頁鍵對應 index.html 的 data-hot-tab。
+const CATEGORY_DOMAINS = [
+  ["stem", "理工", ["electrical-cs", "engineering", "science"]],
+  ["bio-med", "醫藥生科", ["medicine", "medical-tech", "life-science"]],
+  ["social", "文法商社", ["business", "law-politics", "social", "education", "humanities", "communication"]],
+  ["arts", "藝術・不分系", ["arts", "undeclared"]],
+];
+
 function schoolDetailScopes() {
   return [
     ["ntu", "台大"], ["nthu", "清大"], ["nycu", "交大"], ["ncku", "成大"], ["nccu", "政大"],
@@ -1846,7 +1863,8 @@ function quickCategoryLabel(value) {
   const template = globalThis.document?.getElementById?.("categoryTabsTemplate");
   const button = [...(template?.content?.querySelectorAll?.("[data-placement-popular-category]") || [])]
     .find((item) => item.dataset.placementPopularCategory === value);
-  return button?.textContent.trim() || value;
+  const special = SPECIAL_PROGRAM_CATEGORIES.find(([key]) => key === value);
+  return button?.textContent.trim() || special?.[1] || value;
 }
 
 // 精準篩選摘要也列出學類、學校細項與雙聯：這些在外面已經沒有按鈕可看。
@@ -1965,26 +1983,30 @@ function renderAdvancedFilterDrawer() {
   els.advancedFilterBody.innerHTML = `
     <section class="advanced-section">
       <div class="advanced-section-head">
-        <h3>不採計科目</h3>
-        <span>排除用這科篩選、比序或加權的校系</span>
+        <h3>低要求科目</h3>
+        <span>排除用這科篩選、比序或加權的校系；只要求檢定（例如均標）的仍保留</span>
       </div>
       ${advancedSubjectGroupsHtml(advanced)}
     </section>
     <section class="advanced-section">
       <div class="advanced-section-head">
         <h3>學類</h3>
-        <span>可複選</span>
+        <span>先選領域，再選學類，可複選</span>
       </div>
       <div class="advanced-category-tabs" id="advancedCategoryTabs"></div>
     </section>
     <section class="advanced-section">
       <div class="advanced-section-head">
         <h3>學校</h3>
-        <span>可複選，個別學校最多 10 間</span>
+        <span>可複選，符合任一項即列出</span>
       </div>
+      <h4 class="advanced-subhead">學校類型</h4>
       <div class="advanced-chip-row">
-        ${schoolDetailScopes().map(([key, label, title]) => chip("data-advanced-scope", key, label, scopes.includes(key), title)).join("")}
-        ${chip("data-advanced-dual", "1", "雙聯", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
+        ${schoolDetailScopes().filter(([key]) => SCHOOL_GROUP_SCOPES.includes(key)).map(([key, label, title]) => chip("data-advanced-scope", key, label, scopes.includes(key), title)).join("")}
+      </div>
+      <h4 class="advanced-subhead">個別學校<small>搜尋加入最多 10 間</small></h4>
+      <div class="advanced-chip-row">
+        ${schoolDetailScopes().filter(([key]) => !SCHOOL_GROUP_SCOPES.includes(key)).map(([key, label, title]) => chip("data-advanced-scope", key, label, scopes.includes(key), title)).join("")}
       </div>
       <div class="advanced-school-search">
         <input id="advancedSchoolSearch" type="search" autocomplete="off" placeholder="${pickedSchools.length >= 10 ? "已選 10 間" : "搜尋學校，例如：成大、東吳、001"}" aria-label="搜尋學校" ${pickedSchools.length >= 10 ? "disabled" : ""}>
@@ -2000,6 +2022,11 @@ function renderAdvancedFilterDrawer() {
       <div class="advanced-chip-row">
         ${[["exclude", "一般校系"], ["include", "含特殊組"], ["only", "只看特殊組"]]
           .map(([value, label]) => chip("data-special-admission-filter", value, label, advanced.specialAdmissionMode === value)).join("")}
+      </div>
+      <h4 class="advanced-subhead">特定招生<small>和學類同時成立</small></h4>
+      <div class="advanced-chip-row">
+        ${SPECIAL_PROGRAM_CATEGORIES.map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
+        ${chip("data-advanced-dual", "1", "雙聯", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
       </div>
     </section>
     <div class="advanced-drawer-actions">
@@ -2025,12 +2052,35 @@ function mountAdvancedCategoryTabs(quick) {
     button.classList.toggle("active", on);
     button.setAttribute("aria-pressed", String(on));
   });
+  // 分頁與領域旁顯示已選幾項。
+  const counts = {};
   host.querySelectorAll("[data-hot-tab]").forEach((tab) => {
-    const panel = host.querySelector(`[data-hot-panel="${tab.dataset.hotTab}"]`);
-    tab.classList.toggle("has-selection", Boolean(panel?.querySelector(".placement-chip.active")));
+    const key = tab.dataset.hotTab;
+    const count = host.querySelectorAll(`[data-hot-panel="${key}"] .placement-chip.active`).length;
+    counts[key] = count;
+    tab.classList.toggle("has-selection", count > 0);
+    if (count) tab.insertAdjacentHTML("beforeend", `<b class="advanced-count">${count}</b>`);
   });
+  const row = host.querySelector(".hot-tab-row");
+  row?.insertAdjacentHTML("beforebegin", `<div class="advanced-domain-row" role="tablist" aria-label="學類領域">${CATEGORY_DOMAINS.map(([key, label, tabs]) => {
+    const count = tabs.reduce((sum, tab) => sum + (counts[tab] || 0), 0);
+    return `<button type="button" class="advanced-domain" role="tab" data-category-domain="${key}" aria-selected="false">${escapeHtml(label)}${count ? `<b class="advanced-count">${count}</b>` : ""}</button>`;
+  }).join("")}</div>`);
   const first = host.querySelector("[data-hot-tab].has-selection") || host.querySelector("[data-hot-tab]");
-  showHotTab(host, quick.tab || first?.dataset.hotTab);
+  showAdvancedCategoryTab(host, quick.tab || first?.dataset.hotTab);
+}
+
+// 顯示某個學類分頁，並只列出它所屬領域的分頁。
+function showAdvancedCategoryTab(host, tabKey) {
+  if (!host || !tabKey) return;
+  const domain = CATEGORY_DOMAINS.find(([, , tabs]) => tabs.includes(tabKey)) || CATEGORY_DOMAINS[0];
+  host.querySelectorAll("[data-category-domain]").forEach((button) => {
+    const current = button.dataset.categoryDomain === domain[0];
+    button.classList.toggle("is-current", current);
+    button.setAttribute("aria-selected", String(current));
+  });
+  host.querySelectorAll("[data-hot-tab]").forEach((tab) => { tab.hidden = !domain[2].includes(tab.dataset.hotTab); });
+  showHotTab(host, tabKey);
 }
 
 function advancedDraft() {
@@ -2071,7 +2121,23 @@ function bindAdvancedFilterEvents() {
   body.querySelectorAll("[data-hot-tab]").forEach((tab) => {
     tab.addEventListener("click", () => {
       state.quickDraft.tab = tab.dataset.hotTab;
-      showHotTab(body.querySelector("#advancedCategoryTabs"), tab.dataset.hotTab);
+      showAdvancedCategoryTab(body.querySelector("#advancedCategoryTabs"), tab.dataset.hotTab);
+    });
+  });
+  body.querySelectorAll("[data-category-domain]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const host = body.querySelector("#advancedCategoryTabs");
+      const tabs = CATEGORY_DOMAINS.find(([key]) => key === button.dataset.categoryDomain)?.[2] || [];
+      // 切到領域時，先開這個領域裡有已選學類的分頁。
+      const tab = tabs.find((key) => host.querySelector(`[data-hot-tab="${key}"].has-selection`)) || tabs[0];
+      state.quickDraft.tab = tab;
+      showAdvancedCategoryTab(host, tab);
+    });
+  });
+  body.querySelectorAll("[data-advanced-program]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.quickDraft.quickCategory = toggleShortcutValue(state.quickDraft.quickCategory, button.dataset.advancedProgram);
+      renderAdvancedFilterDrawer();
     });
   });
   body.querySelectorAll("#advancedCategoryTabs [data-placement-popular-category]").forEach((button) => {
@@ -2531,8 +2597,15 @@ function quickCategoriesMatch(record, value) {
     新聞廣告: ["新聞學類", "廣告公關學類"],
     獸醫寵物: ["獸醫學類", "寵物"],
   };
+  // 學類之間是「或」；APCS、跨系招生這類招生方式另成一組，和學類是「且」（例如 資工＋APCS ＝ 資工的 APCS 組）。
+  const chosen = shortcutList(value);
+  const programs = chosen.filter((category) => ["APCS", "跨系招生組"].includes(category)); // 同 SPECIAL_PROGRAM_CATEGORIES
+  if (programs.length && programs.length < chosen.length) {
+    const categories = chosen.filter((category) => !programs.includes(category));
+    return quickCategoriesMatch(record, programs.join(",")) && quickCategoriesMatch(record, categories.join(","));
+  }
   const department = String(record.departmentName || "").replace(/\s+/g, "");
-  return shortcutList(value).some((category) => {
+  return chosen.some((category) => {
     if (mergedButtons[category]) return mergedButtons[category].some((part) => quickCategoriesMatch(record, part));
     if (undeclaredShortcutKind(category)) return undeclaredKind(department) === undeclaredShortcutKind(category);
     if (category === "APCS") return isApcsProgram(record);

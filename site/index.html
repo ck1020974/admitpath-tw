@@ -437,7 +437,8 @@
       <button type="button" class="placement-chip" data-placement-popular-category="APCS" data-category-event="apcs" aria-pressed="false" title="APCS 組，或篩選、檢定有採計 APCS 的校系">APCS</button>
     </div>
   </template>
-  <!-- 精準篩選「學類」：一次顯示一個分頁。按鈕的比對規則見 app.js 的 quickButtonRule。 -->
+  <!-- 精準篩選「學類」：先選領域（app.js 的 CATEGORY_DOMAINS），再選分頁，一次顯示一個分頁。按鈕的比對規則見 app.js 的 quickButtonRule。
+       APCS、跨系招生組（希望）在「招生類型」，不在這裡。 -->
   <template id="categoryTabsTemplate">
     <div class="placement-popular-categories hot-tab-row" role="tablist" aria-label="學類分類">
       <span class="placement-popular-label placement-hot-label">熱門</span>
@@ -464,8 +465,6 @@
       <button type="button" class="placement-chip" data-placement-popular-category="資訊工程學類" data-category-event="computer-science" aria-pressed="false" title="資訊工程、資訊科學、電腦科學（純 AI、資安的系組在旁邊兩顆）">資工</button>
       <button type="button" class="placement-chip" data-placement-popular-category="人工智慧" data-category-event="ai" aria-pressed="false" title="人工智慧（AI）、智慧計算">AI</button>
       <button type="button" class="placement-chip" data-placement-popular-category="資訊安全" data-category-event="cybersecurity" aria-pressed="false" title="資訊安全、資安組">資安</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理（商管分頁也有這顆）">資管</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="APCS" data-category-event="apcs" aria-pressed="false" title="APCS 組，或篩選、檢定有採計 APCS 的校系">APCS</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="engineering" aria-label="工程" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
@@ -485,7 +484,6 @@
       <button type="button" class="placement-chip" data-placement-popular-category="化學" data-category-event="chemistry" aria-pressed="false" title="化學、應用化學（不含化學工程）">化學</button>
       <button type="button" class="placement-chip" data-placement-popular-category="統計" data-category-event="statistics" aria-pressed="false" title="統計、資料科學、數據科學">統計</button>
       <button type="button" class="placement-chip" data-placement-popular-category="地球科學學類" data-category-event="earth-science" aria-pressed="false" title="地球科學、大氣、海洋、地質，加上地理">地科地理</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="財經理組" data-category-event="quant-finance" aria-pressed="false" title="財金、經濟、精算、管理科學中，採計數A或數甲、不採計社會的招生組別">財經（理組）</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="medicine" aria-label="醫藥" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
@@ -507,7 +505,7 @@
       <button type="button" class="placement-chip" data-placement-popular-category="視光" data-category-event="optometry" aria-pressed="false" title="視光學系">視光</button>
       <button type="button" class="placement-chip" data-placement-popular-category="食品營養學類" data-category-event="nutrition" aria-pressed="false" title="營養、保健營養">營養</button>
       <button type="button" class="placement-chip" data-placement-popular-category="公共衛生" data-category-event="public-health" aria-pressed="false" title="公共衛生，含職業安全衛生、消防、衛生福利">公衛職安</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="醫務管理學類" data-category-event="health-administration" aria-pressed="false" title="醫務管理、健康產業管理（商管分頁也有這顆）">醫務管理</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="醫務管理學類" data-category-event="health-administration" aria-pressed="false" title="醫務管理、健康產業管理">醫務管理</button>
       <button type="button" class="placement-chip" data-placement-popular-category="化妝品" data-category-event="cosmetics" aria-pressed="false" title="化妝品、化粧品科學、美容美髮">化妝品</button>
       <button type="button" class="placement-chip" data-placement-popular-category="生醫工程學類" data-category-event="biomedical-engineering" aria-pressed="false" title="生物醫學工程、醫學工程">醫學工程</button>
     </div>
@@ -523,7 +521,7 @@
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="business" aria-label="商管" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
       <button type="button" class="placement-chip" data-placement-popular-category="企業管理學類" data-category-event="business" aria-pressed="false" title="企業管理、工商管理、經營管理">企管</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理（電資分頁也有這顆）">資管</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="資訊管理學類" data-category-event="information-management" aria-pressed="false" title="資訊管理">資管</button>
       <button type="button" class="placement-chip" data-placement-popular-category="財務金融學類" data-category-event="finance" aria-pressed="false" title="財務金融、財務管理、金融">財金</button>
       <button type="button" class="placement-chip" data-placement-popular-category="經濟學類" data-category-event="economics" aria-pressed="false" title="經濟學系，含政治經濟、農業經濟">經濟</button>
       <button type="button" class="placement-chip" data-placement-popular-category="會計學類" data-category-event="accounting" aria-pressed="false" title="會計">會計</button>
@@ -531,9 +529,9 @@
       <button type="button" class="placement-chip" data-placement-popular-category="行銷經營學類" data-category-event="marketing" aria-pressed="false" title="行銷">行銷</button>
       <button type="button" class="placement-chip" data-placement-popular-category="觀光事業學類" data-category-event="hospitality" aria-pressed="false" title="觀光、休閒、遊憩、運動管理">觀光休閒</button>
       <button type="button" class="placement-chip" data-placement-popular-category="餐旅管理學類" data-category-event="restaurant-hotel" aria-pressed="false" title="餐旅、餐飲、旅館、烘焙">餐旅</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="醫務管理學類" data-category-event="health-administration" aria-pressed="false" title="醫務管理、健康產業管理（醫技分頁也有這顆）">醫務管理</button>
       <button type="button" class="placement-chip" data-placement-popular-category="運輸物流學類" data-category-event="logistics" aria-pressed="false" title="運輸、物流、交通管理、航運管理">運輸物流</button>
       <button type="button" class="placement-chip" data-placement-popular-category="保險財稅" data-category-event="insurance-tax" aria-pressed="false" title="風險管理與保險、財政、財稅、稅務">保險財稅</button>
+      <button type="button" class="placement-chip" data-placement-popular-category="財經理組" data-category-event="quant-finance" aria-pressed="false" title="財金、經濟、精算、管理科學中，採計數A或數甲、不採計社會的招生組別">財經（理組）</button>
     </div>
     <div class="placement-popular-categories hot-panel" role="tabpanel" data-hot-panel="law-politics" aria-label="法政" hidden>
       <span class="placement-popular-label" aria-hidden="true"></span>
@@ -596,7 +594,6 @@
       <span class="placement-popular-label" aria-hidden="true"></span>
       <button type="button" class="placement-chip" data-placement-popular-category="全校不分系" data-category-event="undeclared-school" aria-pressed="false" title="全校不分系、大一大二不分系、書院、博雅等：入學後可在全校選系">全校</button>
       <button type="button" class="placement-chip" data-placement-popular-category="學院不分系" data-category-event="undeclared-college" aria-pressed="false" title="理學院學士班、工學院學士班、學院大一不分系等：入學後在該學院內選系">學院</button>
-      <button type="button" class="placement-chip" data-placement-popular-category="跨系招生組" data-category-event="undeclared-cross" aria-pressed="false" title="臺大希望組、成大成星、中央向日葵等跨系招生組：入學後在組內幾個系中選系">希望</button>
     </div>
   </template>
     <footer class="site-foot">
