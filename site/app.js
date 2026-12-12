@@ -1871,7 +1871,7 @@ function quickCategoryLabel(value) {
 // 精準篩選摘要也列出學類、學校細項與雙聯：這些在外面已經沒有按鈕可看。
 function quickFilterSummaryParts(filters) {
   if (!filters) return [];
-  const hot = ["資訊工程學類", "電機工程學類", "財務金融學類", "企業管理學類", "經濟學類", "醫學學類", "物理治療學類", "機械工程學類", "心理學類", "法律學類"];
+  const hot = ["資訊工程學類", "電機工程學類", "財經", "企業管理學類", "醫學學類", "物理治療學類", "機械工程學類", "心理學類", "法律學類", "英語文學類"];
   const labels = new Map(schoolDetailScopes().map(([key, label]) => [key, label]));
   const parts = shortcutList(filters.quickCategory).filter((value) => !hot.includes(value)).map(quickCategoryLabel);
   shortcutList(filters.schoolScope).forEach((scope) => {
@@ -2609,6 +2609,8 @@ function quickCategoriesMatch(record, value) {
     新聞廣告: ["新聞學類", "廣告公關學類"],
     獸醫寵物: ["獸醫學類", "寵物"],
     其他外語: ["日語文學類", "韓文", "歐語", "中東語", "東南亞"],
+    // 熱門列的「財經」：財金、經濟兩個學類，加上精準篩選兩顆財經涵蓋的精算、保險等系。
+    財經: ["財務金融學類", "經濟學類", "財經採計社會", "財經不採社會"],
   };
   // 學類（含不分系）之間是「或」；其他條件的 APCS、全英語、公費生要全部符合，並和學類是「且」（例如 資工＋APCS ＝ 資工的 APCS 組）。
   const chosen = shortcutList(value);
