@@ -5,6 +5,7 @@
 // 合併後的 admissions_records.json 供覆核頁與工具腳本使用。
 // 用法：node tools/build_site_data.js        產生拆分檔
 //       node tools/build_site_data.js --check 只檢查拆分後能否完整還原
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -122,7 +123,46 @@ function build({ check = false } = {}) {
   fs.rmSync(detailDir, { recursive: true, force: true });
   fs.mkdirSync(detailDir, { recursive: true });
   chunks.forEach((chunk, index) => fs.writeFileSync(path.join(detailDir, `${index}.json`), JSON.stringify(chunk)));
+  writeDataYears();
   return { records: records.length, coreBytes: fs.statSync(corePath).size, sourceBytes: fs.statSync(sourcePath).size };
+}
+
+// 網站要載入哪些年度的特殊選才檔、哪一年的特選報名門檻，由 site/data 裡實際有的檔案決定，
+// 新增 special_admissions_117.json、special_requirements_117.json 後不必改 site/app.js。
+const dataYearsPath = path.join(dataDir, 'data_years.json');
+function yearsOfFiles(pattern) {
+  return fs.readdirSync(dataDir).map(name => pattern.exec(name)?.[1]).filter(Boolean).map(Number).sort((a, b) => b - a);
+}
+// files：每個資料檔依內容算出的版本號。網站用它當下載網址的 ?v=，檔案內容改了瀏覽器才重新下載，
+// 沒改的檔案繼續用快取；更新資料時不必再手動改 site/app.js 的 DATA_VERSION。
+function fileVersions() {
+  const files = {};
+  const add = (name) => {
+    files[name] = crypto.createHash('sha1').update(fs.readFileSync(path.join(dataDir, name))).digest('hex').slice(0, 12);
+  };
+  fs.readdirSync(dataDir).filter(name => name.endsWith('.json') && name !== 'data_years.json').sort().forEach(add);
+  if (fs.existsSync(detailDir)) fs.readdirSync(detailDir).filter(name => name.endsWith('.json')).sort().forEach(name => add(`records_detail/${name}`));
+  return files;
+}
+
+function latestTrendFile(prefix) {
+  const pattern = new RegExp(`^${prefix}_trends_(\\d{3})_(\\d{3})\\.json$`);
+  return fs.readdirSync(dataDir).filter(name => pattern.test(name))
+    .sort((a, b) => Number(pattern.exec(b)[2]) - Number(pattern.exec(a)[2]) || Number(pattern.exec(b)[1]) - Number(pattern.exec(a)[1]))[0] || null;
+}
+
+function writeDataYears() {
+  const specialRequirementsYears = yearsOfFiles(/^special_requirements_(\d{3})\.json$/);
+  const manifest = {
+    specialAdmissionYears: yearsOfFiles(/^special_admissions_(\d{3})\.json$/),
+    specialRequirementsYear: specialRequirementsYears[0] || null,
+    // 趨勢檔取每個管道年份最新的一份（例如之後新增 apply_trends_114_116.json 就自動改用它）。
+    trendFiles: Object.fromEntries(Object.entries({ personal_application: 'apply', star_recommendation: 'star', exam_distribution: 'distribution' })
+      .map(([channel, prefix]) => [channel, latestTrendFile(prefix)]).filter(([, name]) => name)),
+    files: fileVersions(),
+  };
+  fs.writeFileSync(dataYearsPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  return manifest;
 }
 
 function sortKeys(value) {

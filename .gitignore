@@ -7,6 +7,7 @@ docs/*
 !docs/student-login-setup.md
 !docs/student-backend-roadmap.md
 !docs/deep-curriculum-items.md
+!docs/data-update.md
 !docs/audits/
 
 # Generated OCR assets and scratch work
@@ -27,5 +28,6 @@ site/data/admissions_records.json
 site/data/records_core.json
 site/data/records_core_recent.json
 site/data/records_core_older.json
+site/data/data_years.json
 site/data/student-sync-catalog.json
 site/data/records_detail/

@@ -18,4 +18,10 @@ assert(workflow.includes("actions/upload-pages-artifact@v5"), "Workflow should u
 assert(workflow.includes("path: ./site"), "Workflow should deploy the site directory, not the repository root");
 assert(workflow.includes("actions/deploy-pages@"), "Workflow should deploy the Pages artifact");
 
+// 資料與程式更新後瀏覽器要抓到新版：資料檔版本號由 build_site_data.js 產生，CSS／JS 版本號部署時蓋上。
+assert(workflow.includes("node tools/build_site_data.js"), "Workflow should build site data (data_years.json carries per-file data versions)");
+assert(workflow.includes("node tools/stamp_asset_versions.js"), "Workflow should stamp CSS/JS asset versions from file contents");
+assert(workflow.indexOf("stamp_asset_versions") > workflow.indexOf("run_tests"), "Stamp asset versions after tests, right before upload");
+assert(!/data_years\.json/.test(workflow.split("Remove internal review pages")[1]?.split("Upload website")[0] || ""), "data_years.json must be deployed");
+
 console.log("Pages deployment contract check passed.");

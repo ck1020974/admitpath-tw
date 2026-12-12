@@ -19,7 +19,7 @@ const ctx = { state: { records, groups, results: {}, view: 'workbench', linkedGr
 };
 vm.createContext(ctx);
 vm.runInContext('let advancedFilterDraft = null;', ctx);
-for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'refreshQueryYears', 'renderQueryShortcuts', 'showHotTab', 'setSchoolDetailOpen',
+for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'refreshQueryYears', 'newestYearByChannel', 'recordInWorkbenchYear', 'workbenchYearOptions', 'renderQueryShortcuts', 'showHotTab', 'setSchoolDetailOpen',
   'placementSchoolScopeAllows', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'quickButtonRule', 'isApcsProgram', 'isQuantFinanceProgram', 'undeclaredShortcutKind', 'undeclaredKind', 'groupRowsToNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup', 'recordMatchesQuickFilters', 'applyFilters', 'moveSchoolIntoScope', 'toggleShortcutValue', 'quickFilterTarget',
   'placementMatchesFilters', 'defaultPlacementState', 'placementProfile', 'placementSubjects', 'defaultAdvancedFilters',
   'cloneAdvancedFilters', 'currentAdvancedFilters', 'clearOuterSchoolFilters', 'openAdvancedFilters', 'closeAdvancedFilters',
@@ -27,6 +27,7 @@ for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'ref
   'advancedSubjectKeysFromText', 'shortSubject', 'normalizeSubject']) {
   vm.runInContext(source.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}'))[0], ctx);
 }
+vm.runInContext(source.match(/const WORKBENCH_YEAR_COUNT = [^\n]+/)[0], ctx);
 for (const view of ['workbench', 'placement']) {
   ctx.state.view = view;
   const outer = { year: '115', channel: 'personal_application', school: '國立臺灣大學', schoolScope: 'ntu',

@@ -32,7 +32,6 @@ for (const code of [
   fn('normalize'),
   (source.match(/const techNameKey = [^\n]+/) || ['const techNameKey = () => "";'])[0],
   pick(/const TREND_YEARS = [^\n]+/, 'TREND_YEARS'),
-  pick(/const TREND_VERSION = [^\n]+/, 'TREND_VERSION'),
   pick(/const TREND_FILES = \{[\s\S]*?\n\};/, 'TREND_FILES'),
   'const trendFileRequests = new Map();',
   fn('ensureTrendIndex'),

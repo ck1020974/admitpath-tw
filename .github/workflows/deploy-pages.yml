@@ -34,6 +34,9 @@ jobs:
         run: node tools/build_student_sync_catalog.js
       - name: Run tests
         run: node tools/run_tests.js
+      # CSS／JS 網址的版本號依檔案內容自動產生，改程式後不必手動改 index.html。
+      - name: Stamp asset versions
+        run: node tools/stamp_asset_versions.js
       # 內部覆核頁與只供工具腳本用的大檔，留在 repo 但不放上網站。
       - name: Remove internal review pages and build-only data
         run: |

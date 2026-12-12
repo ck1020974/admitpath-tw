@@ -27,7 +27,7 @@ const state = {
   compareFilters: { year: "all", channel: "all" },
   placement: null,
   filters: {
-    year: "all",
+    year: "latest",
     channel: "all",
     school: "all",
     schoolScope: "all",
@@ -48,7 +48,9 @@ const els = {};
 let advancedFilterDraft = null;
 
 const fmt = new Intl.NumberFormat("zh-Hant-TW");
+// 資料檔沒有在 data/data_years.json 列出版本號時才用這個（見 fetchJson）。
 const DATA_VERSION = "20261211-116-rules";
+let DATA_FILE_VERSIONS = {};
 // 十八學群對應（group_departments.json）另有版本號：只改學群資料時更新這裡，不必讓整份校系資料重新下載。
 const GROUP_VERSION = "20261203-strict-match";
 const COMPARE_STORAGE_KEY = "admitpath-tw:compare:v1";
@@ -1513,12 +1515,8 @@ function activateHomeEntry(entry) {
   }
   if (!channel) return;
   state.filters.channel = channel;
-  const channelYears = state.records.filter(record => record.channelKey === channel).map(record => record.year);
-  if (channel === "special_selection" || channel === "tech_application" || (state.filters.year !== "all" && !channelYears.includes(Number(state.filters.year)))) {
-    state.filters.year = String(Math.max(...channelYears));
-    els.yearFilter.value = state.filters.year;
-    state.filters.channelYearAuto = true;
-  }
+  // 首頁入口一律從最新年度開始看。
+  state.filters.year = "latest";
   state.filters.keyword = "";
   state.linkedGroup = "";
   state.linkedCategory = "";
@@ -1529,10 +1527,27 @@ function activateHomeEntry(entry) {
   applyFilters();
 }
 
-// 首頁先載入最近兩個年度（目前 115、116），較舊的年度（114）在背景接著載入，讓第一次開啟更快。
-const SPECIAL_ADMISSION_YEARS = [116, 115, 114];
+// 首頁先載入最近兩個年度，較舊的年度在背景接著載入，讓第一次開啟更快。
+// 特殊選才有哪些年度、特選報名門檻是哪一年，讀 data/data_years.json（tools/build_site_data.js 依實際檔案產生）；
+// 讀不到時才用下面的預設值。
+let SPECIAL_ADMISSION_YEARS = [116, 115, 114];
+let SPECIAL_REQUIREMENTS_YEAR = 116;
+
+async function loadDataYears() {
+  // 這個小檔每次都向伺服器確認，其他資料檔才知道有沒有更新。
+  const manifest = await fetch("./data/data_years.json", { cache: "no-cache" }).then(response => response.ok ? response.json() : null).catch(() => null);
+  if (manifest?.files && typeof manifest.files === "object") DATA_FILE_VERSIONS = manifest.files;
+  Object.entries(manifest?.trendFiles || {}).forEach(([channel, name]) => {
+    if (channel in TREND_FILES && /^[\w-]+\.json$/.test(name)) TREND_FILES[channel] = `./data/${name}`;
+  });
+  if (Array.isArray(manifest?.specialAdmissionYears) && manifest.specialAdmissionYears.length) {
+    SPECIAL_ADMISSION_YEARS = manifest.specialAdmissionYears.map(Number).filter(Boolean).sort((a, b) => b - a);
+  }
+  if (manifest && "specialRequirementsYear" in manifest) SPECIAL_REQUIREMENTS_YEAR = Number(manifest.specialRequirementsYear) || null;
+}
 
 async function loadData() {
+  await loadDataYears();
   const [records, results, groups, gsatStandards, categoryInsights, categoryRepresentatives] = await Promise.all([
     fetchRecords("recent"),
     fetchJson("./data/distribution_results.json"),
@@ -1545,7 +1560,9 @@ async function loadData() {
   state.baseRecords = records;
   state.loadedYears = new Set(records.map(record => Number(record.year)));
   // 特殊選才報名門檻（依簡章人工整理）；檔案缺漏時不影響其他資料。
-  state.specialRequirements = await fetchJson("./data/special_requirements_116.json").catch(() => null);
+  state.specialRequirements = SPECIAL_REQUIREMENTS_YEAR
+    ? await fetchJson(`./data/special_requirements_${SPECIAL_REQUIREMENTS_YEAR}.json`).catch(() => null)
+    : null;
   state.specialItems = await fetchSpecialAdmissions(SPECIAL_ADMISSION_YEARS.filter(year => state.loadedYears.has(year)));
   state.results = results;
   state.groups = groups;
@@ -1669,11 +1686,12 @@ function buildRecordIndexes() {
   });
 }
 
-// 檔名帶有 DATA_VERSION，資料更新時改版本號即可讓瀏覽器重新下載；
-// 其餘時間沿用瀏覽器快取，第二次開啟不必再下載整份資料。
+// 下載網址帶版本號：data_years.json 裡有這個檔案依內容算出的版本號就用它（檔案改了才重新下載），
+// 沒有時用 DATA_VERSION。其餘時間沿用瀏覽器快取，第二次開啟不必再下載整份資料。
 async function fetchJson(path) {
   const separator = path.includes("?") ? "&" : "?";
-  const response = await fetch(`${path}${separator}v=${DATA_VERSION}`);
+  const name = path.replace(/^\.\/data\//, "").split("?")[0];
+  const response = await fetch(`${path}${separator}v=${DATA_FILE_VERSIONS[name] || DATA_VERSION}`);
   if (!response.ok) {
     const error = new Error(`Cannot load ${path}`);
     error.status = response.status;
@@ -1730,29 +1748,13 @@ function mergeRecordDetail(record, detail) {
   record.detailLoaded = true;
 }
 
-// 切到特殊選才時，預設看最新年度（116），學生仍可自己改回其他年度。
-function latestYearForChannel(channel) {
-  const years = state.records.filter(record => record.channelKey === channel).map(record => record.year);
-  return years.length ? String(Math.max(...years)) : "all";
-}
-
-// 換管道：切到特選時年度自動跳到最新年度；離開特選時，若年度是自動跳的就改回全部年度（學生自己選的年度保留）。
+// 換管道：年度照舊；選的年度這個管道沒有時，applyFilters 會改回「最新年度」。
 function setWorkbenchChannel(channel) {
-  if (state.filters.channel === channel) return;
   state.filters.channel = channel;
-  if (channel === "special_selection") {
-    state.filters.year = latestYearForChannel("special_selection");
-    state.filters.channelYearAuto = true;
-  } else if (state.filters.channelYearAuto) {
-    state.filters.year = "all";
-    state.filters.channelYearAuto = false;
-  }
   if (els.channelFilter) els.channelFilter.value = channel;
-  if (els.yearFilter) els.yearFilter.value = state.filters.year;
 }
 
 function updateFilter() {
-  if (state.filters.year !== els.yearFilter.value) state.filters.channelYearAuto = false;
   state.filters.year = els.yearFilter.value;
   setWorkbenchChannel(els.channelFilter.value);
   if (state.filters.school !== els.schoolFilter.value) state.filters.schoolScope = "all";
@@ -1763,10 +1765,10 @@ function updateFilter() {
 }
 
 function resetFilters() {
-  state.filters = { year: "all", channel: "all", school: "all", schoolScope: "all", region: "", quickCategory: "", dualDegreeOnly: false, keyword: "", advanced: defaultAdvancedFilters() };
+  state.filters = { year: "latest", channel: "all", school: "all", schoolScope: "all", region: "", quickCategory: "", dualDegreeOnly: false, keyword: "", advanced: defaultAdvancedFilters() };
   advancedFilterDraft = null;
   resetExplorerState("overview");
-  els.yearFilter.value = "all";
+  els.yearFilter.value = "latest";
   els.channelFilter.value = "all";
   els.schoolFilter.value = "all";
   els.keywordInput.value = "";
@@ -2914,7 +2916,7 @@ function filterUsageEntries(filters, advanced) {
   const entries = new Set();
   const add = (name, value) => { if (value !== undefined && value !== null && value !== "" && value !== "all" && value !== false) entries.add(`${name}=${value === true ? "on" : value}`); };
   add("channel", filters.channel);
-  add("year", filters.year);
+  if (filters.year !== "latest") add("year", filters.year);
   add("school", filters.school);
   String(filters.schoolScope || "").split(",").filter(Boolean).forEach((value) => add("scope", value));
   String(filters.region || "").split(",").filter(Boolean).forEach((value) => add("region", value));
@@ -2956,7 +2958,7 @@ function applyFilters() {
   const groupNeedles = getGroupNeedles(state.linkedGroup);
   const categoryNeedles = getCategoryNeedles(state.linkedGroup, state.linkedCategory);
   state.filtered = state.records.filter((record) => {
-    if (state.filters.year !== "all" && String(record.year) !== state.filters.year) return false;
+    if (!recordInWorkbenchYear(record, state.filters.year)) return false;
     if (state.filters.channel !== "all" && record.channelKey !== state.filters.channel) return false;
     // 先比學類再比學群：學類條件少、先篩掉大部分，結果不變。
     if (categoryNeedles.size && !matchesGroup(record, categoryNeedles)) return false;
@@ -3133,9 +3135,47 @@ function showHotTab(host, key) {
   host.querySelectorAll("[data-hot-panel]").forEach(panel => { panel.hidden = panel.dataset.hotPanel !== key; });
 }
 
+// ── 校系查詢的年度 ──
+// 預設「最新年度」：每個管道各看自己最新的一年（例如個申、繁星看 116 簡章，分發還沒公告 116 就看 115）。
+// 年度選單只列全站最近兩個年度（今年、去年）；更早的年度留在資料裡，給校系詳情的趨勢與落點分析用。
+// 年度全部由資料算出：匯入新年度（例如 117）後選單與預設會自動跟著換，不必改程式。
+const WORKBENCH_YEAR_COUNT = 2;
+
+function newestYearByChannel() {
+  if (state.newestYearsSource !== state.records) {
+    const newest = new Map();
+    for (const record of state.records || []) {
+      const year = Number(record.year) || 0;
+      if (year > (newest.get(record.channelKey) || 0)) newest.set(record.channelKey, year);
+    }
+    state.newestYears = newest;
+    state.newestYearsSource = state.records;
+  }
+  return state.newestYears;
+}
+
+function recordInWorkbenchYear(record, year) {
+  if (!year || year === "all") return true;
+  if (year === "latest") return Number(record.year) === newestYearByChannel().get(record.channelKey);
+  return String(record.year) === year;
+}
+
+function workbenchYearOptions(channel) {
+  const all = [...new Set((state.records || []).map(record => Number(record.year)).filter(Boolean))].sort((a, b) => b - a);
+  const recent = all.slice(0, WORKBENCH_YEAR_COUNT);
+  const own = new Set((state.records || []).filter(record => !channel || channel === "all" || record.channelKey === channel).map(record => Number(record.year)));
+  return recent.filter(year => own.has(year)).map(String);
+}
+
 function refreshQueryYears(select, filters) {
   if (!select || !state.records.length) return;
   const forPlacement = select === els.placementYearFilter;
+  if (!forPlacement) {
+    const years = workbenchYearOptions(filters.channel);
+    if (!years.includes(filters.year)) filters.year = "latest";
+    placementFilterOptions(select, years, "最新年度", filters.year, year => `${year}年度`, "latest");
+    return;
+  }
   const years = [...new Set(state.records
     .filter(record => !forPlacement || !record.resultsPending)
     .filter(record => !filters.channel || filters.channel === "all" || record.channelKey === filters.channel)
@@ -3186,7 +3226,7 @@ function routeHash() {
   if (state.view === "workbench") {
     Object.entries(ROUTE_FILTER_KEYS).forEach(([param, key]) => {
       const value = state.filters[key];
-      if (value && value !== "all") params.set(param, value === true ? "1" : value);
+      if (value && value !== "all" && value !== "latest") params.set(param, value === true ? "1" : value);
     });
   }
   if (state.view === "explorer" && state.selectedGroup && state.selectedExplorerStage !== "overview") {
@@ -3258,7 +3298,8 @@ function applyRoute(route) {
   state.applyingRoute = true;
   try {
     if (route.view === "workbench") {
-      const year = /^\d{3}$/.test(route.filters.year) ? route.filters.year : "all";
+      // 年度不在選單裡（例如舊連結的 114）時，refreshQueryYears 會改回最新年度。
+      const year = /^\d{3}$/.test(route.filters.year) ? route.filters.year : "latest";
       const channel = [...els.channelFilter.options].some((option) => option.value === route.filters.channel) ? route.filters.channel : "all";
       const school = [...els.schoolFilter.options].some((option) => option.value === route.filters.school) ? route.filters.school : "all";
       Object.assign(state.filters, { year, channel, school, keyword: route.filters.keyword,
@@ -3577,11 +3618,11 @@ function hydratePlacementCategoryFilter() {
   hydratePlacementResultFilters();
 }
 
-function placementFilterOptions(select, items, allLabel, value, label = (item) => item) {
+function placementFilterOptions(select, items, allLabel, value, label = (item) => item, allValue = "all") {
   if (!select) return;
   select.replaceChildren();
   const all = document.createElement("option");
-  all.value = "all";
+  all.value = allValue;
   all.textContent = allLabel;
   select.appendChild(all);
   items.forEach((item) => {
@@ -4428,7 +4469,7 @@ function renderTable() {
 // 工作臺上方：年度與管道的快速選項、「重設」只在有篩選時出現、追蹤清單浮動列。
 function workbenchFiltersActive() {
   const f = state.filters;
-  return f.year !== "all" || f.channel !== "all" || f.school !== "all" || Boolean(f.keyword)
+  return f.year !== "latest" || f.channel !== "all" || f.school !== "all" || Boolean(f.keyword)
     || Boolean(f.schoolScope && f.schoolScope !== "all") || Boolean(f.region) || Boolean(f.quickCategory) || Boolean(f.dualDegreeOnly)
     || Boolean(state.linkedGroup) || Boolean(advancedFilterSummaryText());
 }
@@ -6409,7 +6450,7 @@ function carryExplorerListToWorkbench() {
   state.linkedCategory = state.selectedCategory;
   Object.assign(state.filters, {
     channel: model.channel?.key || "all",
-    year: model.year ? String(model.year) : "all",
+    year: model.year ? String(model.year) : "latest",
     school: f.school,
     schoolScope: f.schoolScope,
     region: f.region,
@@ -7514,13 +7555,13 @@ function starTrendHtml(record) {
   });
 }
 
-// 各管道 113–115 趨勢檔（依校名＋系組名串接，系組代碼改變也對得上）；第一次打開該管道詳情才下載。
-// 趨勢檔另有版本號：更新趨勢資料時改 TREND_VERSION，瀏覽器就會重新下載，不必讓整份核心資料重抓。
-const TREND_VERSION = "20261208-apply-overrides";
+// 各管道近三年趨勢檔（依校名＋系組名串接，系組代碼改變也對得上）；第一次打開該管道詳情才下載。
+// 用哪一份由 data/data_years.json 的 trendFiles 決定（新增新年份的趨勢檔後自動改用），讀不到時用下面的預設檔。
+// 版本號依檔案內容自動產生（見 fetchJson），更新趨勢資料不必改這裡。
 const TREND_FILES = {
-  personal_application: `./data/apply_trends_113_115.json?t=${TREND_VERSION}`,
-  star_recommendation: `./data/star_trends_113_115.json?t=${TREND_VERSION}`,
-  exam_distribution: `./data/distribution_trends_113_115.json?t=${TREND_VERSION}`,
+  personal_application: "./data/apply_trends_113_115.json",
+  star_recommendation: "./data/star_trends_113_115.json",
+  exam_distribution: "./data/distribution_trends_113_115.json",
 };
 const trendFileRequests = new Map();
 state.trendIndexes = {};

@@ -14,11 +14,12 @@ const ctx = { state: { records, groups, filters: { advanced: {} }, placement: {}
   renderPlacementAnalysis() {}, hydratePlacementResultFilters() {}, renderAdvancedFilterDrawer() {},
 };
 vm.createContext(ctx);
-for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'refreshQueryYears', 'renderQueryShortcuts', 'showHotTab', 'setSchoolDetailOpen',
+for (const name of ['normalize', 'recordSearchText', 'queryKeywordMatches', 'refreshQueryYears', 'newestYearByChannel', 'recordInWorkbenchYear', 'workbenchYearOptions', 'renderQueryShortcuts', 'showHotTab', 'setSchoolDetailOpen',
   'placementSchoolScopeAllows', 'isInternationalDualDegree', 'quickCategoryNeedles', 'categorySelectionNames', 'cachedGroupNeedles', 'shortcutList', 'schoolScopesAllow', 'regionsAllow', 'quickCategoriesMatch', 'quickButtonRule', 'isApcsProgram', 'isQuantFinanceProgram', 'undeclaredShortcutKind', 'undeclaredKind', 'groupRowsToNeedles', 'stripSchoolCampus', 'groupKey', 'withoutCampus', 'isSameDepartmentTrack', 'recordDepartmentKeys', 'matchesGroup', 'recordMatchesQuickFilters', 'applyFilters', 'moveSchoolIntoScope', 'toggleShortcutValue', 'quickFilterTarget',
   'placementMatchesFilters', 'defaultPlacementState', 'placementProfile', 'placementSubjects', 'resetPlacementFilters', 'defaultAdvancedFilters']) {
   vm.runInContext(source.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}'))[0], ctx);
 }
+vm.runInContext(source.match(/const WORKBENCH_YEAR_COUNT = [^\n]+/)[0], ctx);
 const electric = records.find(r => r.id === '115-personal_application-001572-115_apply');
 for (const keyword of ['台大 電機', '臺大，電機', '電機 台大', '台灣大學 電機', '001572 電機', '  台大   電機  ']) {
   assert(ctx.queryKeywordMatches(electric, keyword), keyword);
@@ -27,10 +28,26 @@ assert(!ctx.queryKeywordMatches(electric, '台大 法律'));
 assert(!ctx.queryKeywordMatches(electric, '清大 電機'));
 assert(ctx.queryKeywordMatches({ schoolName: '國立清華大學', departmentName: '資訊工程學系' }, '清大 資工'));
 assert(ctx.queryKeywordMatches(electric, ''));
-ctx.refreshQueryYears({}, { channel: 'personal_application', year: '117' });
-assert.equal(renderedYears.selected, 'all');
-assert.equal(renderedYears.label, '全部年度');
-assert.deepEqual(Array.from(renderedYears.years), ['116', '115', '114']);
+// 校系查詢：年度選單是「最新年度」＋全站最近兩年；不在選單的年度（舊連結的 114、還沒有的 117）改回最新年度。
+const allYears = [...new Set(records.map(r => Number(r.year)))].sort((a, b) => b - a).map(String);
+const recentYears = allYears.slice(0, 2);
+for (const year of ['117', allYears[2]]) {
+  const filters = { channel: 'personal_application', year };
+  ctx.refreshQueryYears({}, filters);
+  assert.equal(renderedYears.selected, 'latest');
+  assert.equal(filters.year, 'latest');
+}
+assert.equal(renderedYears.label, '最新年度');
+assert.deepEqual(Array.from(renderedYears.years), recentYears);
+// 「最新年度」每個管道各看自己最新一年：分發還沒有新年度時看前一年，不會整個消失。
+const newestOf = (key) => Math.max(...records.filter(r => r.channelKey === key).map(r => Number(r.year)));
+for (const key of ['personal_application', 'star_recommendation', 'exam_distribution', 'tech_application']) {
+  const hits = records.filter(r => r.channelKey === key && ctx.recordInWorkbenchYear(r, 'latest'));
+  assert(hits.length > 0 && hits.every(r => Number(r.year) === newestOf(key)), key);
+}
+// 分發的年度選單只列它有的年度。
+ctx.refreshQueryYears({}, { channel: 'exam_distribution', year: 'latest' });
+assert(Array.from(renderedYears.years).every(year => records.some(r => r.channelKey === 'exam_distribution' && String(r.year) === year)));
 // 落點分析的年度選單不列簡章剛公告、尚無結果的年度。
 ctx.els.placementYearFilter = {};
 ctx.refreshQueryYears(ctx.els.placementYearFilter, { channel: 'personal_application', year: '116' });
@@ -38,15 +55,16 @@ assert.equal(renderedYears.selected, 'all');
 assert.deepEqual(Array.from(renderedYears.years), ['115', '114']);
 ctx.refreshQueryYears({}, { channel: 'exam_distribution', year: '115' });
 assert.equal(renderedYears.selected, '115');
+ctx.els.placementYearFilter = {};
 // 相同查詢條件在兩頁得到同一批校系；落點評分只發生在篩選之後。
 for (const filters of [
   { keyword: '台大 電機' }, { keyword: '清大 資工' },
   { school: '國立臺灣大學' }, { schoolScope: 'ntu', quickCategory: '電機工程學類' },
-  { year: '114', keyword: '英文', schoolScope: 'nthu' },
+  { year: '115', keyword: '英文', schoolScope: 'nthu' },
   { dualDegreeOnly: true },
   { quickCategory: '心理學類' }, { quickCategory: '法律學類' },
 ]) {
-  const shared = { year: 'all', channel: 'personal_application', school: 'all', schoolScope: 'all', quickCategory: '', keyword: '', ...filters };
+  const shared = { year: '115', channel: 'personal_application', school: 'all', schoolScope: 'all', quickCategory: '', keyword: '', ...filters };
   ctx.state.filters = { ...shared, advanced: {} };
   // 落點分析的「申請」預設含四技；和工作台的「個人申請」比對時只看一般大學。
   ctx.state.placement = { ...ctx.defaultPlacementState(), ...shared, applyScope: 'university', stage: 'results' };
@@ -60,8 +78,8 @@ for (const filters of [
 }
 // 四技申請：工作台選「四技申請」與落點分析只看科大，同樣條件得到同一批校系。
 for (const filters of [{ school: '國立臺灣科技大學' }, { quickCategory: '電機工程學類' }, { year: '115', keyword: '餐飲' }]) {
-  ctx.state.filters = { year: 'all', channel: 'tech_application', school: 'all', schoolScope: 'all', quickCategory: '', keyword: '', ...filters, advanced: {} };
-  ctx.state.placement = { ...ctx.defaultPlacementState(), year: 'all', school: 'all', keyword: '', ...filters, applyScope: 'tech', stage: 'results' };
+  ctx.state.filters = { year: '115', channel: 'tech_application', school: 'all', schoolScope: 'all', quickCategory: '', keyword: '', ...filters, advanced: {} };
+  ctx.state.placement = { ...ctx.defaultPlacementState(), year: '115', school: 'all', keyword: '', ...filters, applyScope: 'tech', stage: 'results' };
   ctx.applyFilters();
   const expected = records.filter(r => ctx.placementMatchesFilters(r, ctx.placementProfile()))
     .sort((a, b) => Number(b.year) - Number(a.year)).map(r => r.id);
