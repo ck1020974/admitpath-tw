@@ -1358,9 +1358,7 @@ function bindEvents() {
   });
   document.querySelectorAll("[data-channel-pick]").forEach((button) => {
     button.addEventListener("click", () => {
-      els.channelFilter.value = button.dataset.channelPick;
-      state.filters.channel = button.dataset.channelPick;
-      if (state.filters.channel === "special_selection") state.filters.year = latestYearForChannel("special_selection");
+      setWorkbenchChannel(button.dataset.channelPick);
       setView("workbench");
       applyFilters();
     });
@@ -1433,6 +1431,9 @@ function bindEvents() {
     else if (event.key === "Escape") closeDrawer();
   });
   document.getElementById("closeAdvancedFiltersButton").addEventListener("click", closeAdvancedFilters);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && els.advancedFilterDrawer?.classList.contains("open")) closeAdvancedFilters();
+  });
   document.addEventListener("pointerdown", (event) => {
     const advancedDrawer = els.advancedFilterDrawer;
     if (advancedDrawer?.classList.contains("open") && !advancedDrawer.contains(event.target)) closeAdvancedFilters();
@@ -1516,6 +1517,7 @@ function activateHomeEntry(entry) {
   if (channel === "special_selection" || channel === "tech_application" || (state.filters.year !== "all" && !channelYears.includes(Number(state.filters.year)))) {
     state.filters.year = String(Math.max(...channelYears));
     els.yearFilter.value = state.filters.year;
+    state.filters.channelYearAuto = true;
   }
   state.filters.keyword = "";
   state.linkedGroup = "";
@@ -1734,14 +1736,25 @@ function latestYearForChannel(channel) {
   return years.length ? String(Math.max(...years)) : "all";
 }
 
-function updateFilter() {
-  const channelChanged = state.filters.channel !== els.channelFilter.value;
-  state.filters.year = els.yearFilter.value;
-  state.filters.channel = els.channelFilter.value;
-  if (channelChanged && state.filters.channel === "special_selection") {
+// 換管道：切到特選時年度自動跳到最新年度；離開特選時，若年度是自動跳的就改回全部年度（學生自己選的年度保留）。
+function setWorkbenchChannel(channel) {
+  if (state.filters.channel === channel) return;
+  state.filters.channel = channel;
+  if (channel === "special_selection") {
     state.filters.year = latestYearForChannel("special_selection");
-    els.yearFilter.value = state.filters.year;
+    state.filters.channelYearAuto = true;
+  } else if (state.filters.channelYearAuto) {
+    state.filters.year = "all";
+    state.filters.channelYearAuto = false;
   }
+  if (els.channelFilter) els.channelFilter.value = channel;
+  if (els.yearFilter) els.yearFilter.value = state.filters.year;
+}
+
+function updateFilter() {
+  if (state.filters.year !== els.yearFilter.value) state.filters.channelYearAuto = false;
+  state.filters.year = els.yearFilter.value;
+  setWorkbenchChannel(els.channelFilter.value);
   if (state.filters.school !== els.schoolFilter.value) state.filters.schoolScope = "all";
   state.filters.school = els.schoolFilter.value;
   state.filters.keyword = els.keywordInput.value.trim();
@@ -1852,7 +1865,7 @@ const ADVANCED_CHANNEL_OPTIONS = [
 ];
 
 // 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
-// 身分只看個申：外面選了繁星、分發、四技、特選時，身分按鈕變灰，已選的身分也先不套用。
+// 身分只看個申：外面選了繁星、分發、四技、特選時，精準篩選不顯示身分這排，已選的身分也先不套用。
 function identityApplies(channel = appliedChannel()) {
   return !channel || channel === "all" || channel === "personal_application";
 }
@@ -2052,7 +2065,7 @@ function renderAdvancedFilterDrawer() {
       <div class="advanced-section-head">
         <h3>學校</h3>
       </div>
-      <div class="advanced-chip-row">
+      <div class="advanced-chip-row advanced-school-groups">
         ${schoolDetailScopes().filter(([key]) => SCHOOL_GROUP_SCOPES.includes(key)).map(([key, label, title]) => chip("data-advanced-scope", key, label, scopes.includes(key), title)).join("")}
       </div>
       <div class="advanced-chip-row advanced-school-picks">
@@ -2081,12 +2094,10 @@ function renderAdvancedFilterDrawer() {
           ${chip("data-advanced-dual", "1", "雙聯", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
           ${SPECIAL_PROGRAM_CATEGORIES.slice(2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
         </div>
-        <div class="advanced-condition-grid">
+        ${identityApplies(channel) ? `<div class="advanced-condition-grid">
           <span class="advanced-row-label">身分</span>
-          ${IDENTITY_OPTIONS.map(([value, title]) => identityApplies(channel)
-            ? chip("data-special-identity", value, value, (advanced.identities || []).includes(value), title)
-            : `<button type="button" class="advanced-chip" disabled title="只適用個人申請">${escapeHtml(value)}</button>`).join("")}
-        </div>
+          ${IDENTITY_OPTIONS.map(([value, title]) => chip("data-special-identity", value, value, (advanced.identities || []).includes(value), title)).join("")}
+        </div>` : ""}
       </div>
     </section>
     <div class="advanced-drawer-actions">
@@ -2253,14 +2264,7 @@ function bindAdvancedFilterEvents() {
       const { schoolScope, quickCategory, dualDegreeOnly, channel } = state.quickDraft;
       Object.assign(quickFilterTarget(), { schoolScope, quickCategory, dualDegreeOnly, school: "all" });
       // 精準篩選裡選的管道寫回外面的下拉選單（走和外面改下拉一樣的流程，例如特選切到最新年度）。
-      if (state.view !== "placement" && channel && channel !== state.filters.channel && els.channelFilter) {
-        state.filters.channel = channel;
-        els.channelFilter.value = channel;
-        if (channel === "special_selection") {
-          state.filters.year = latestYearForChannel("special_selection");
-          if (els.yearFilter) els.yearFilter.value = state.filters.year;
-        }
-      }
+      if (state.view !== "placement" && channel) setWorkbenchChannel(channel);
     }
     closeAdvancedFilters();
     applyFilters();

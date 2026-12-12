@@ -844,3 +844,20 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   white-space: nowrap;
   min-width: 0;
 }
+
+/* 學校類型、個別學校都一排六顆等寬：類型一排、18 校剛好三排，不留空洞 */
+.advanced-chip-row.advanced-school-groups,
+.advanced-chip-row.advanced-school-picks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.advanced-school-groups .advanced-chip,
+.advanced-school-picks .advanced-chip {
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  min-width: 0;
+  padding-left: 2px;
+  padding-right: 2px;
+}
