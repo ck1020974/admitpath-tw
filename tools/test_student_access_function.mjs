@@ -25,3 +25,9 @@ assert.equal((await handler(request({studentId:'ZZ00001',password:'fixture'}))).
 assert.equal(requests.length,1,'rate limit is checked before looking up account details');
 assert.equal((await handler(request({studentId:'ZZ00001',password:''}))).status,401);
 console.log('Student Edge Function: origin restriction, CORS, server-side rate limiting, validated credentials and management-key isolation passed.');
+// 部署設定：新網址與舊網址（搬家過渡期）都要允許。
+{
+  const { readFileSync } = await import('node:fs');
+  const entry = readFileSync(new URL('../supabase/functions/student-access/index.ts', import.meta.url), 'utf8');
+  for (const site of ['https://yuhsin.github.io', 'https://ck1020974.github.io']) assert.ok(entry.includes(`'${site}'`), `student-access allows ${site}`);
+}
