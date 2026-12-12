@@ -52,12 +52,12 @@ for (const departmentName of ['財務金融學系', '財務工程與精算數學
 }
 const categories = [...html.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
 // 學類分頁每個學類只放一處（資管在商管、醫務管理在醫技）；跨系招生組移到精準篩選「招生類型」（app.js 的 SPECIAL_PROGRAM_CATEGORIES），不在 HTML 裡。
-assert.equal(new Set(categories).size, 101);
+assert.equal(new Set(categories).size, 100);
 const tabsTemplate = html.slice(html.indexOf('id="categoryTabsTemplate"'), html.indexOf('</template>', html.indexOf('id="categoryTabsTemplate"')));
 const tabCategories = [...tabsTemplate.matchAll(/data-placement-popular-category="([^"]+)"/g)].map(match => match[1]);
 assert.equal(tabCategories.length, new Set(tabCategories).size, 'no duplicate category buttons');
 assert(!tabCategories.includes('APCS') && !tabCategories.includes('跨系招生組'), 'admission programs live in 招生類型');
-assert(categories.includes('APCS'), 'APCS still in the hot row');
+assert(!categories.includes('APCS'), 'APCS only in 特殊條件');
 assert(!tabCategories.includes('財經理組') && tabCategories.includes('財經採計社會') && tabCategories.includes('財經不採社會'), 'finance split by 社會');
 // 不分系依可選系範圍細分；單一系的特殊招生（晨光招生(生命科學系)）不算跨系招生組。
 const undeclared = (category) => records.filter(r => context.placementMatchesFilters(r, { ...profile, quickCategory: category })).map(r => r.schoolName + r.departmentName);

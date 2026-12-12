@@ -1843,7 +1843,7 @@ const SPECIAL_PROGRAM_CATEGORIES = [
   ["公費生", "公費生", "公費生招生組別：醫學系公費、師資培育公費、連江公費等"],
 ];
 
-// 精準篩選「學類」兩層：先選領域，下面直接列出領域內各分組的學類；分組鍵對應 index.html 的 data-hot-tab／data-hot-panel。
+// 精準篩選「學類」兩層：先選領域，下面依序列出領域內全部學類（不分組）；分組鍵對應 index.html 的 data-hot-tab／data-hot-panel。
 const CATEGORY_DOMAINS = [
   ["stem", "理工", ["electrical-cs", "engineering", "science"]],
   ["bio-med", "醫藥生科", ["medicine", "medical-tech", "life-science"]],
@@ -1874,7 +1874,7 @@ function quickCategoryLabel(value) {
 // 精準篩選摘要也列出學類、學校細項與雙聯：這些在外面已經沒有按鈕可看。
 function quickFilterSummaryParts(filters) {
   if (!filters) return [];
-  const hot = ["資訊工程學類", "電機工程學類", "財務金融學類", "企業管理學類", "經濟學類", "醫學學類", "物理治療學類", "機械工程學類", "心理學類", "APCS"];
+  const hot = ["資訊工程學類", "電機工程學類", "財務金融學類", "企業管理學類", "經濟學類", "醫學學類", "物理治療學類", "機械工程學類", "心理學類", "法律學類"];
   const labels = new Map(schoolDetailScopes().map(([key, label]) => [key, label]));
   const parts = shortcutList(filters.quickCategory).filter((value) => !hot.includes(value)).map(quickCategoryLabel);
   shortcutList(filters.schoolScope).forEach((scope) => {
@@ -2010,7 +2010,7 @@ function renderAdvancedFilterDrawer() {
     </section>
     <section class="advanced-section">
       <div class="advanced-section-head">
-        <h3>低要求科目</h3>
+        <h3>不採計科目</h3>
         <span>排除篩選或加權的校系，但仍可能要求五標</span>
       </div>
       ${advancedSubjectGroupsHtml(advanced)}
@@ -2058,12 +2058,11 @@ function mountAdvancedCategoryTabs(quick) {
     button.classList.toggle("active", on);
     button.setAttribute("aria-pressed", String(on));
   });
-  // 不顯示分頁列：每個分組上方改放小標題，領域旁顯示已選幾項。
+  // 不顯示分頁列與分組名稱：領域內的學類依序排成一整片，領域旁顯示已選幾項。
   const counts = {};
   host.querySelectorAll("[data-hot-tab]").forEach((tab) => {
     const key = tab.dataset.hotTab;
     counts[key] = host.querySelectorAll(`[data-hot-panel="${key}"] .placement-chip.active`).length;
-    host.querySelector(`[data-hot-panel="${key}"]`)?.insertAdjacentHTML("beforebegin", `<p class="advanced-group-label" data-group-label="${key}">${escapeHtml(tab.textContent.trim())}</p>`);
   });
   host.querySelector(".hot-tab-row")?.remove();
   host.insertAdjacentHTML("afterbegin", `<div class="advanced-domain-row" role="tablist" aria-label="學類領域">${CATEGORY_DOMAINS.map(([key, label, tabs]) => {
@@ -2084,7 +2083,6 @@ function showAdvancedCategoryDomain(host, domainKey) {
     button.setAttribute("aria-selected", String(current));
   });
   host.querySelectorAll("[data-hot-panel]").forEach((panel) => { panel.hidden = !domain[2].includes(panel.dataset.hotPanel); });
-  host.querySelectorAll("[data-group-label]").forEach((label) => { label.hidden = !domain[2].includes(label.dataset.groupLabel); });
 }
 
 function advancedDraft() {
