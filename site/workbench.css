@@ -811,6 +811,13 @@ body.back-to-top-visible .compare-tray { right: 84px; }
   border-top: 1px dashed var(--line, #e4e7ec);
 }
 
-/* 不採計項目：管道分頁下的一行說明、分發的「學測／分科」列名。 */
-.advanced-hint { margin: -2px 0 0; color: var(--muted, #667085); font-size: 12px; font-weight: 700; }
-.advanced-row-label { min-width: 32px; color: #29485a; font-size: 12px; font-weight: 800; }
+/* 不採計項目：列名＋最多 7 顆等寬按鈕，每列一排不換行。 */
+.advanced-subject-table { display: grid; gap: 6px; }
+.advanced-subject-grid {
+  display: grid;
+  grid-template-columns: 30px repeat(7, minmax(36px, 52px));
+  align-items: center;
+  gap: 5px;
+}
+.advanced-subject-grid .advanced-chip { min-width: 0; min-height: 34px; padding: 0 2px; font-size: 13px; }
+.advanced-row-label { color: var(--muted, #667085); font-size: 12px; font-weight: 800; }

@@ -1172,10 +1172,10 @@ const CATEGORY_NAME_ALIASES = window.GroupIntroductions.aliases;
 // 精準篩選「不採計項目」：先選管道，每個管道各自設定，只套用在該管道的校系。
 // 存成「管道:項目」（例如 個申:數A、分發:數甲、特選:面試）；沒有前綴的舊設定套用全部管道。
 const ADVANCED_EXCLUDE_TABS = [
-  { key: "個申", channel: "personal_application", hint: "排除用這科篩選或加權的校系", rows: [["", ["國文", "英文", "數A", "數B", "社會", "自然", "英聽", "術科"]]] },
-  { key: "繁星", channel: "star_recommendation", hint: "排除用這科比序或檢定的校系", rows: [["", ["國文", "英文", "數A", "數B", "社會", "自然", "術科"]]] },
+  { key: "個申", channel: "personal_application", hint: "排除用這科篩選或加權的校系", rows: [["學測", ["國文", "英文", "數A", "數B", "社會", "自然"]], ["其他", ["英聽", "術科"]]] },
+  { key: "繁星", channel: "star_recommendation", hint: "排除用這科比序或檢定的校系", rows: [["學測", ["國文", "英文", "數A", "數B", "社會", "自然"]], ["其他", ["術科"]]] },
   { key: "分發", channel: "exam_distribution", hint: "排除採計這科的校系", rows: [["學測", ["國文", "英文", "數A", "數B", "社會", "自然"]], ["分科", ["數甲", "物理", "化學", "生物", "歷史", "地理", "公民"]], ["其他", ["術科"]]] },
-  { key: "特選", channel: "special_selection", hint: "排除需要這項的校系", rows: [["", ["面試", "筆試", "實作"]]] },
+  { key: "特選", channel: "special_selection", hint: "排除需要這項的校系", rows: [["甄選", ["面試", "筆試", "實作"]]] },
 ];
 
 
@@ -1843,7 +1843,8 @@ const SPECIAL_PROGRAM_CATEGORIES = [
 const CATEGORY_DOMAINS = [
   ["stem", "理工", ["electrical-cs", "engineering", "science"]],
   ["bio-med", "醫藥生科", ["medicine", "medical-tech", "life-science"]],
-  ["social", "文法商社", ["business", "law-politics", "social", "education", "humanities"]],
+  ["business", "商管", ["business"]],
+  ["humanities", "人文社會", ["law-politics", "social", "education", "humanities"]],
   ["arts", "藝術傳播", ["communication", "arts"]],
 ];
 
@@ -2208,18 +2209,19 @@ function advancedSubjectGroupsHtml(advanced) {
   const chosen = advanced.excludedSubjects || [];
   const tabs = ADVANCED_EXCLUDE_TABS.map((item) => {
     const count = chosen.filter((value) => value.startsWith(`${item.key}:`)).length;
-    return `<button type="button" class="advanced-domain ${item.key === current ? "is-current" : ""}" role="tab" aria-selected="${item.key === current}" data-advanced-subject-tab="${item.key}">${item.key}${count ? `<b class="advanced-count">${count}</b>` : ""}</button>`;
+    return `<button type="button" class="advanced-domain ${item.key === current ? "is-current" : ""}" role="tab" aria-selected="${item.key === current}" data-advanced-subject-tab="${item.key}" title="${escapeAttr(item.hint)}">${item.key}${count ? `<b class="advanced-count">${count}</b>` : ""}</button>`;
   }).join("");
+  // 一列一排、不換行：列名＋最多 7 顆等寬按鈕，排成表格。說明只放在分頁的 title。
   const rows = tab.rows.map(([label, items]) => `
-    <div class="advanced-chip-row">
-      ${label ? `<span class="advanced-row-label">${escapeHtml(label)}</span>` : ""}
+    <div class="advanced-subject-grid">
+      <span class="advanced-row-label">${escapeHtml(label)}</span>
       ${items.map((item) => {
         const value = `${tab.key}:${item}`;
         const on = chosen.includes(value);
         return `<button type="button" class="advanced-chip ${on ? "active" : ""}" data-advanced-subject="${escapeAttr(value)}" aria-pressed="${on}">${escapeHtml(item)}</button>`;
       }).join("")}
     </div>`).join("");
-  return `<div class="advanced-domain-row" role="tablist" aria-label="入學管道">${tabs}</div><p class="advanced-hint">${escapeHtml(tab.hint)}</p>${rows}`;
+  return `<div class="advanced-domain-row" role="tablist" aria-label="入學管道">${tabs}</div><div class="advanced-subject-table">${rows}</div>`;
 }
 
 function advancedSchoolOptions() {
@@ -2618,6 +2620,7 @@ function quickCategoriesMatch(record, value) {
     社會民族: ["社會學", "民族"],
     新聞廣告: ["新聞學類", "廣告公關學類"],
     獸醫寵物: ["獸醫學類", "寵物"],
+    其他外語: ["日語文學類", "韓文", "歐語", "中東語", "東南亞"],
   };
   // 學類之間是「或」；APCS、跨系招生這類招生方式另成一組，和學類是「且」（例如 資工＋APCS ＝ 資工的 APCS 組）。
   const chosen = shortcutList(value);
