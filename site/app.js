@@ -1830,6 +1830,12 @@ function quickFilterTarget() {
 }
 
 // 外面只留公立、私立、頂大；其餘學校細項在精準篩選裡。
+// 身分只看個申：外面選了繁星、分發、四技、特選時，身分按鈕變灰，已選的身分也先不套用。
+function identityApplies() {
+  const channel = state.view === "placement" ? state.placement?.channel : state.filters?.channel;
+  return !channel || channel === "all" || channel === "personal_application";
+}
+
 // 其他條件「身分」：選自己的身分，列出這個身分可用的個人申請機會（只看個申：只有個申資料寫明名額種類）。多選是「或」。
 const IDENTITY_OPTIONS = [
   ["經濟弱勢", "低收入戶、中低收入戶、特殊境遇家庭：弱勢專屬組（希望組、成星等）、願景計畫外加名額、扶弱措施（只看個人申請）"],
@@ -1979,7 +1985,7 @@ function advancedFilterSummaryText() {
   if (advanced.excludedSubjects.length) parts.push(`不採計 ${advanced.excludedSubjects.map((value) => value.replace(":", "")).join("、")}`);
   if (advanced.specialAdmissionMode === "include") parts.push("含特殊組");
   if (advanced.specialAdmissionMode === "only") parts.push("特殊身分組");
-  if (advanced.identities?.length) parts.push(...advanced.identities);
+  if (advanced.identities?.length && identityApplies()) parts.push(...advanced.identities);
   if (advanced.groups.length) parts.push(...advanced.groups);
   if (advanced.schools.length) parts.push(...advanced.schools);
   parts.push(...quickFilterSummaryParts(quickFilterTarget()));
@@ -2037,7 +2043,9 @@ function renderAdvancedFilterDrawer() {
         </div>
         <div class="advanced-condition-grid">
           <span class="advanced-row-label">身分</span>
-          ${IDENTITY_OPTIONS.map(([value, title]) => chip("data-special-identity", value, value, (advanced.identities || []).includes(value), title)).join("")}
+          ${IDENTITY_OPTIONS.map(([value, title]) => identityApplies()
+            ? chip("data-special-identity", value, value, (advanced.identities || []).includes(value), title)
+            : `<button type="button" class="advanced-chip" disabled title="只適用個人申請">${escapeHtml(value)}</button>`).join("")}
         </div>
       </div>
     </section>
@@ -2100,7 +2108,10 @@ function renderSchoolSearchResults() {
   const box = els.advancedFilterBody.querySelector("#advancedSchoolResults");
   if (!input || !box) return;
   const picked = shortcutList(state.quickDraft?.schoolScope).filter((scope) => scope.startsWith("school:")).map((scope) => scope.slice(7));
-  const results = schoolSearchResults(input.value, picked);
+  // 上面已有按鈕的個別學校（台大、成大……）不再出現在搜尋結果，避免重複選。
+  const chipKeys = schoolDetailScopes().map(([key]) => key).filter((key) => !SCHOOL_GROUP_SCOPES.includes(key));
+  const results = schoolSearchResults(input.value, picked)
+    .filter((school) => !chipKeys.some((key) => placementSchoolScopeAllows({ schoolName: school.name }, key)));
   box.innerHTML = results.map((school) => `<button type="button" class="advanced-school-option" role="option" data-add-advanced-school="${escapeAttr(school.name)}"><span>${escapeHtml(school.code || "")}</span>${escapeHtml(school.name)}</button>`).join("")
     || (input.value.trim() ? `<p class="advanced-empty">找不到符合的學校</p>` : "");
   box.querySelectorAll("[data-add-advanced-school]").forEach((button) => {
@@ -2264,7 +2275,7 @@ function recordMatchesAdvancedFilters(record) {
     .some((value) => String(value || "").split(",").some((item) => item === "跨系招生組" || item === "不分系"));
   const specialMode = advanced.specialAdmissionMode || "exclude";
   // 選了身分：只看個申裡這個身分可用的機會；弱勢專屬組由身分決定要不要列出。
-  if (advanced.identities?.length) {
+  if (advanced.identities?.length && identityApplies()) {
     if (!identityOpportunityMatches(record, advanced.identities)) return false;
   } else if (!specialAdmissionModeAllows(record, wantsCrossRecruitment && specialMode === "exclude" ? "include" : specialMode)) return false;
   // 排除科目＝這科不拿來篩選／比序／採計；只有檢定門檻（例如均標）或二階採計的校系仍保留。
