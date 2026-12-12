@@ -1830,7 +1830,7 @@ function quickFilterTarget() {
 // 精準篩選「學校」分兩區：學校類型（一群學校）放上面，其餘是個別學校。
 const SCHOOL_GROUP_SCOPES = ["top", "central", "medical", "teacher", "tech", "military"];
 
-// 不是學類、而是招生方式的按鈕：放在精準篩選「特殊條件」（雙聯另由 dualDegreeOnly 判斷），和學類是「且」的關係（見 quickCategoriesMatch）。
+// 不是學類、而是招生方式的按鈕：放在精準篩選「其他條件」（雙聯另由 dualDegreeOnly 判斷），和學類是「且」的關係（見 quickCategoriesMatch）。
 // 唯一例外是「不分系」：本身就代表入學後再選系，單獨篩選，和學類是「或」。
 const SPECIAL_PROGRAM_CATEGORIES = [
   ["APCS", "採計APCS", "APCS 組，或篩選、檢定有採計 APCS 的校系"],
@@ -1966,7 +1966,7 @@ function advancedFilterSummaryText() {
   const parts = [];
   if (advanced.excludedSubjects.length) parts.push(`不採計 ${advanced.excludedSubjects.map((value) => value.replace(":", "")).join("、")}`);
   if (advanced.specialAdmissionMode === "include") parts.push("含特殊組");
-  if (advanced.specialAdmissionMode === "only") parts.push("只看特殊組");
+  if (advanced.specialAdmissionMode === "only") parts.push("特殊身分組");
   if (advanced.groups.length) parts.push(...advanced.groups);
   if (advanced.schools.length) parts.push(...advanced.schools);
   parts.push(...quickFilterSummaryParts(quickFilterTarget()));
@@ -2013,22 +2013,14 @@ function renderAdvancedFilterDrawer() {
     </section>
     <section class="advanced-section">
       <div class="advanced-section-head">
-        <h3>特殊條件</h3>
+        <h3>其他條件</h3>
       </div>
-      <div class="advanced-chip-row">
+      <div class="advanced-condition-grid">
         ${SPECIAL_PROGRAM_CATEGORIES.slice(0, 2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
         ${chip("data-advanced-dual", "1", "雙聯學制", Boolean(quick.dualDegreeOnly), "海外雙聯／雙學士招生學程")}
-        ${SPECIAL_PROGRAM_CATEGORIES.slice(2).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
-      </div>
-    </section>
-    <section class="advanced-section">
-      <div class="advanced-section-head">
-        <h3>招生類型</h3>
-        <span>預設排除特殊身分組別</span>
-      </div>
-      <div class="advanced-chip-row">
-        ${chip("data-special-identity", "general", "一般校系", advanced.specialAdmissionMode !== "only")}
-        ${chip("data-special-identity", "special", "特殊身分組別", advanced.specialAdmissionMode !== "exclude", "希望、旭日、成星等經濟或文化不利學生的招生組別")}
+        ${SPECIAL_PROGRAM_CATEGORIES.slice(2, 3).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
+        ${chip("data-special-identity", "special", "特殊身分組", advanced.specialAdmissionMode === "only", "只看希望、旭日、成星等經濟或文化不利學生組別；沒選時排除這些組別")}
+        ${SPECIAL_PROGRAM_CATEGORIES.slice(3).map(([value, label, title]) => chip("data-advanced-program", value, label, shortcutList(quick.quickCategory).includes(value), title)).join("")}
       </div>
     </section>
     <div class="advanced-drawer-actions">
@@ -2161,16 +2153,11 @@ function bindAdvancedFilterEvents() {
       renderAdvancedFilterDrawer();
     });
   });
-  // 一般校系／特殊身分組別各自開關：兩個都選＝都看；至少要留一個。
+  // 特殊身分組：按下只看特殊身分組，放開排除（預設）。
   body.querySelectorAll("[data-special-identity]").forEach((button) => {
     button.addEventListener("click", () => {
       const draft = advancedDraft();
-      let general = draft.specialAdmissionMode !== "only";
-      let special = draft.specialAdmissionMode !== "exclude";
-      if (button.dataset.specialIdentity === "general") general = !general;
-      else special = !special;
-      if (!general && !special) return;
-      draft.specialAdmissionMode = general && special ? "include" : special ? "only" : "exclude";
+      draft.specialAdmissionMode = draft.specialAdmissionMode === "only" ? "exclude" : "only";
       renderAdvancedFilterDrawer();
     });
   });
@@ -2427,7 +2414,8 @@ function specialAdmissionInfo(record) {
 }
 
 function specialAdmissionModeAllows(record, mode = "exclude") {
-  if (record.channelKey === 'special_selection') return true;
+  // 特選不分一般／特殊身分組；按了「特殊身分組」只看一般管道裡的弱勢組別。
+  if (record.channelKey === 'special_selection') return mode !== "only";
   const special = specialAdmissionInfo(record).special;
   if (mode === "include") return true;
   if (mode === "only") return special;
@@ -2622,12 +2610,13 @@ function quickCategoriesMatch(record, value) {
     獸醫寵物: ["獸醫學類", "寵物"],
     其他外語: ["日語文學類", "韓文", "歐語", "中東語", "東南亞"],
   };
-  // 學類之間是「或」；APCS、跨系招生這類招生方式另成一組，和學類是「且」（例如 資工＋APCS ＝ 資工的 APCS 組）。
+  // 學類（含不分系）之間是「或」；其他條件的 APCS、全英語、公費生要全部符合，並和學類是「且」（例如 資工＋APCS ＝ 資工的 APCS 組）。
   const chosen = shortcutList(value);
   const programs = chosen.filter((category) => ["APCS", "全英語授課", "公費生"].includes(category)); // 同 SPECIAL_PROGRAM_CATEGORIES，不含不分系
-  if (programs.length && programs.length < chosen.length) {
+  if (programs.length && chosen.length > 1) {
     const categories = chosen.filter((category) => !programs.includes(category));
-    return quickCategoriesMatch(record, programs.join(",")) && quickCategoriesMatch(record, categories.join(","));
+    return programs.every((program) => quickCategoriesMatch(record, program))
+      && (!categories.length || quickCategoriesMatch(record, categories.join(",")));
   }
   const department = String(record.departmentName || "").replace(/\s+/g, "");
   return chosen.some((category) => {

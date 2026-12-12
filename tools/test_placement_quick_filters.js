@@ -157,6 +157,8 @@ const byNameCategories = ['半導體', '中文', '設計', '化學', '企業管�
 for (const category of byNameCategories) assert(byName(category).length > 0, category);
 // 不分系＝全校、學院不分系加跨系招生組，單獨篩選：和學類是「或」。
 assert(byNameUndeclaredCheck(), 'undeclared stands alone');
+// 其他條件要全部符合：APCS＋全英語只剩兩者皆是的校系。
+assert(byName('APCS,全英語授課').every(d => byName('APCS').includes(d) && byName('全英語授課').includes(d)), 'programs AND each other');
 // APCS 與跨系招生組是招生方式，和學類同時選時取交集。
 assert(byName('財經採計社會').length > 0 && byName('財經不採社會').length > 0, 'finance groups');
 assert(byName('資訊工程學類,APCS').length > 0 && byName('資訊工程學類,APCS').length < byName('APCS').length, 'program AND category');
