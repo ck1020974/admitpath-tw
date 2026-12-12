@@ -1301,6 +1301,7 @@ function bindElements() {
     "detailPrevButton",
     "detailNextButton",
     "detailOfficialLink",
+    "detailPageLink",
     "advancedFilterDrawer",
     "advancedFilterBody",
     "advancedFilterSummary",
@@ -1589,8 +1590,8 @@ function rebuildRecords() {
   const special = AdmissionCatalog.initialize(state.baseRecords, state.specialItems).map(record => previous.get(record.id) || record);
   state.records = [...state.baseRecords, ...special];
   buildRecordIndexes();
-  // 頁尾筆數與校系查詢預設（未篩選）的筆數一致：預設不含公費生、原住民等特殊招生組。
-  if (els.sideRecordCount) els.sideRecordCount.textContent = `${fmt.format(state.records.filter(record => specialAdmissionModeAllows(record, "exclude")).length)} 筆資料`;
+  // 頁尾筆數與校系查詢預設（未篩選）的筆數一致：各管道最新年度，不含公費生、原住民等特殊招生組。
+  if (els.sideRecordCount) els.sideRecordCount.textContent = `${fmt.format(state.records.filter(record => specialAdmissionModeAllows(record, "exclude") && recordInWorkbenchYear(record, "latest")).length)} 筆資料`;
 }
 
 // 背景載入較舊的年度；失敗時下次需要再重試。
@@ -6800,7 +6801,20 @@ function markDetailCurrent(id) {
   (trigger?.closest(".rec-row, [data-detail-card]") || trigger)?.classList.add("is-detail-current");
 }
 
+// 個申、繁星最新年度的校系有自己的靜態網頁（tools/build_dept_pages.js 產生），可以分享、Google 也搜得到。
+function detailPagePath(record) {
+  const slug = { personal_application: "apply", star_recommendation: "star" }[record?.channelKey];
+  if (!slug || record.militaryAdmission || !record.programCode) return "";
+  if (Number(record.year) !== newestYearByChannel().get(record.channelKey)) return "";
+  return `./dept/${slug}/${record.programCode}/`;
+}
+
 function updateDetailOfficialLink(record) {
+  if (els.detailPageLink) {
+    const page = detailPagePath(record);
+    els.detailPageLink.hidden = !page;
+    if (page) els.detailPageLink.href = page;
+  }
   const link = els.detailOfficialLink;
   if (!link) return;
   const url = record.detailUrl || record.specialSelection?.url || record.sourceUrl || "";

@@ -13,25 +13,38 @@ function hashOf(file) {
   return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
 }
 
-function stamp(html, htmlDir) {
+function stamp(html, htmlDir, hashes = new Map()) {
   let count = 0;
-  const text = html.replace(/((?:href|src)=")(\.\/[^"?#]+\.(?:css|js))\?v=[^"]*(")/g, (match, before, url, after) => {
+  const text = html.replace(/((?:href|src)=")((?:\.\.?\/)+[^"?#]+\.(?:css|js))\?v=[^"]*(")/g, (match, before, url, after) => {
     const file = path.join(htmlDir, url);
     if (!fs.existsSync(file)) return match;
     count += 1;
-    return `${before}${url}?v=${hashOf(file)}${after}`;
+    if (!hashes.has(file)) hashes.set(file, hashOf(file));
+    return `${before}${url}?v=${hashes.get(file)}${after}`;
   });
   return { text, count };
 }
 
 if (require.main === module) {
   const check = process.argv.includes('--check');
-  for (const name of fs.readdirSync(siteDir).filter(item => item.endsWith('.html'))) {
-    const file = path.join(siteDir, name);
-    const { text, count } = stamp(fs.readFileSync(file, 'utf8'), siteDir);
+  // site/*.html 與部署時產生的校系頁 site/dept/**/*.html。
+  const files = fs.readdirSync(siteDir).filter(item => item.endsWith('.html')).map(name => path.join(siteDir, name));
+  const walk = (dir) => fs.existsSync(dir) && fs.readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else if (entry.name.endsWith('.html')) files.push(full);
+  });
+  walk(path.join(siteDir, 'dept'));
+  let total = 0;
+  const hashes = new Map();
+  for (const file of files) {
+    const name = path.relative(siteDir, file);
+    const { text, count } = stamp(fs.readFileSync(file, 'utf8'), path.dirname(file), hashes);
+    total += count;
     if (!check) fs.writeFileSync(file, text);
-    if (count) console.log(`${name}: ${count} asset versions ${check ? 'checked' : 'stamped'}`);
+    if (count && !name.startsWith('dept')) console.log(`${name}: ${count} asset versions ${check ? 'checked' : 'stamped'}`);
   }
+  console.log(`${files.length} pages, ${total} asset versions ${check ? 'checked' : 'stamped'}.`);
 }
 
 module.exports = { stamp, hashOf };

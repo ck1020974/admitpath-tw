@@ -1,0 +1,43 @@
+/* 校系靜態頁（site/dept/，由 tools/build_dept_pages.js 產生）。表格樣式沿用 styles.css、special.css 的詳情頁樣式。 */
+.dept-page { background: #f5f8fc; }
+.dept-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--side); color: #fff; }
+.dept-top a { color: #fff; text-decoration: none; }
+.dept-brand { font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.dept-top nav { display: flex; gap: 16px; font-size: 14px; }
+.dept-top nav a { opacity: .85; white-space: nowrap; }
+.dept-top nav a:hover { opacity: 1; }
+.dept-main { max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; }
+.dept-crumb { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 13px; }
+.dept-crumb a { color: var(--blue); text-decoration: none; }
+.dept-head { margin: 14px 0 16px; }
+.dept-meta { margin: 0 0 4px; color: var(--muted); font-size: 13px; }
+.dept-head h1 { margin: 0; font-size: 24px; line-height: 1.35; }
+.dept-head h1 span { display: inline-block; }
+.dept-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.dept-cta { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius-action); background: #fff; color: var(--ink); font-weight: 700; text-decoration: none; }
+.dept-cta.is-primary { border-color: var(--teal); background: var(--teal); color: #fff; }
+.dept-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(14, 143, 145, .08); color: var(--ink); font-size: 14px; line-height: 1.6; }
+.dept-changes, .dept-siblings, .dept-detail .detail-section { margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.dept-changes h2, .dept-siblings h2 { margin: 0 0 8px; font-size: 16px; }
+.dept-changes ul { margin: 0; padding-left: 18px; line-height: 1.8; }
+.dept-changes b { margin-right: 8px; }
+.dept-detail { padding: 0; overflow: visible; }
+.dept-siblings ul { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.dept-siblings a, .dept-updated a { color: var(--blue); }
+.dept-updated { color: var(--muted); font-size: 13px; }
+.dept-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dept-list.is-schools { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.dept-list a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); text-decoration: none; }
+.dept-list a:hover { border-color: var(--teal); }
+.dept-list small { color: var(--muted); }
+.dept-foot { padding: 20px 16px 32px; color: var(--muted); font-size: 13px; text-align: center; }
+.dept-foot a { color: var(--blue); }
+@media (max-width: 560px) {
+  .dept-top { padding: 10px 14px; }
+  .dept-top nav { gap: 12px; font-size: 13px; }
+  .dept-top nav a:last-child { display: none; }
+  .dept-head h1 { font-size: 21px; }
+  .dept-changes, .dept-siblings, .dept-detail .detail-section { padding: 12px; }
+}
+.dept-detail .sp-footnote { margin: -4px 4px 14px; color: var(--muted); font-size: 13px; }
+.dept-detail .sp-footnote a { color: var(--blue); }

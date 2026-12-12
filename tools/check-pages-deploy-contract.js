@@ -24,4 +24,7 @@ assert(workflow.includes("node tools/stamp_asset_versions.js"), "Workflow should
 assert(workflow.indexOf("stamp_asset_versions") > workflow.indexOf("run_tests"), "Stamp asset versions after tests, right before upload");
 assert(!/data_years\.json/.test(workflow.split("Remove internal review pages")[1]?.split("Upload website")[0] || ""), "data_years.json must be deployed");
 
+assert(workflow.includes("node tools/build_dept_pages.js --update-sitemap"), "Workflow should build department pages and add them to the sitemap");
+assert(workflow.indexOf("build_dept_pages") < workflow.indexOf("stamp_asset_versions"), "Build department pages before stamping asset versions");
+
 console.log("Pages deployment contract check passed.");

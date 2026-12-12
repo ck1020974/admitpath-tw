@@ -32,6 +32,9 @@ jobs:
         run: node tools/build_site_data.js
       - name: Prepare validated tracking catalog
         run: node tools/build_student_sync_catalog.js
+      # 個申、繁星每個校系一個靜態網頁（Google 搜得到），並加進 sitemap.xml。
+      - name: Build department pages
+        run: node tools/build_dept_pages.js --update-sitemap
       - name: Run tests
         run: node tools/run_tests.js
       # CSS／JS 網址的版本號依檔案內容自動產生，改程式後不必手動改 index.html。
